@@ -57,8 +57,8 @@ export interface SessionCharacter {
   cls2: string | null;
   halfBlood: boolean;
   superMunchkin: boolean;
-  curseNext: boolean;
-  curseAlways: boolean;
+  /** Ручной статус проклятия; снимается только администратором. */
+  cursed: boolean;
   dead: boolean;
   // Статистика участия в партии.
   maxPower: number;
@@ -196,7 +196,7 @@ export type Action =
   | { type: "setClass2"; charId: string; value: string }
   | { type: "toggleHalfBlood"; charId: string }
   | { type: "toggleSuperMunchkin"; charId: string }
-  | { type: "toggleCurse"; charId: string; flag: "curseNext" | "curseAlways" }
+  | { type: "toggleCurse"; charId: string }
   | { type: "startBattle"; charId: string }
   | { type: "addHelper"; charId: string }
   | { type: "removeHelper" }
@@ -204,7 +204,7 @@ export type Action =
   | { type: "editMonster"; id: string; power: number }
   | { type: "removeMonster"; id: string }
   | { type: "battleMod"; key: BattleModKey; delta: number }
-  | { type: "finishBattle"; outcome: Outcome; clearCurseNext?: boolean }
+  | { type: "finishBattle"; outcome: Outcome }
   | { type: "markDead"; charId: string }
   | { type: "resetCharacter"; charId: string }
   | { type: "deleteCharacter"; charId: string }

@@ -130,15 +130,9 @@ export function CharacterScreen() {
 
             <div className="divider" />
             <Toggle
-              label="Проклятие на следующий бой"
-              checked={c.curseNext}
-              onChange={() => dispatch(action.toggleCurse(c.id, "curseNext"))}
-              disabled={!curseAllowed}
-            />
-            <Toggle
-              label="Проклятие на каждый бой"
-              checked={c.curseAlways}
-              onChange={() => dispatch(action.toggleCurse(c.id, "curseAlways"))}
+              label="Проклятие"
+              checked={c.cursed}
+              onChange={() => dispatch(action.toggleCurse(c.id))}
               disabled={!curseAllowed}
             />
           </div>

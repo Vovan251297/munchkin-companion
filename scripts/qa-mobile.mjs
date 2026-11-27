@@ -290,8 +290,8 @@ async function curseFlow(browser, width, height) {
       const state = await gameState(page);
       charId = state.characters[state.adminIndex].id;
       await click(page, "Открыть карточку"); await topbar(page, "Карточка персонажа");
-      await page.locator("label.toggle-label").filter({ hasText: "Проклятие на следующий бой" }).click();
-      assert.equal((await gameState(page)).characters.find((c) => c.id === charId).curseNext, true);
+      await page.locator("label.toggle-label").filter({ hasText: "Проклятие" }).click();
+      assert.equal((await gameState(page)).characters.find((c) => c.id === charId).cursed, true);
       await click(page, "Назад"); await topbar(page, "Администратор");
       await click(page, "Начать бой");
       const dialog = page.getByRole("dialog");
@@ -311,15 +311,15 @@ async function curseFlow(browser, width, height) {
       await shotAndCheck(page, width, height, "curse_result", `${width}px curse result`);
       await dialog.getByRole("button", { name: "Побег", exact: true }).click();
       await dialog.locator('.modal-title:text-is("Подтвердите завершение")').waitFor({ timeout: 3000 });
-      await page.getByText("Снять флаг «следующий бой»", { exact: false }).waitFor({ timeout: 3000 });
+      await page.getByText("Проклятия участников не снимаются автоматически", { exact: false }).waitFor({ timeout: 3000 });
       await shotAndCheck(page, width, height, "curse_finish", `${width}px curse finish`);
-      await dialog.getByRole("button", { name: "Снять и завершить", exact: true }).click();
+      await dialog.getByRole("button", { name: "Подтвердить завершение", exact: true }).click();
       await dialog.waitFor({ state: "hidden", timeout: 3000 });
       const done = await gameState(page);
       assert.equal(done.battle, null);
       assert.equal(done.screen, "admin");
       const hero = done.characters.find((c) => c.id === charId);
-      assert.equal(hero.curseNext, false);
+      assert.equal(hero.cursed, true);
       assert.equal(hero.escapes, 1);
     });
   } catch (error) {

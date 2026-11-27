@@ -38,8 +38,7 @@ export function makeChar(id: string, name: string, profileId: string): SessionCh
     cls2: null,
     halfBlood: false,
     superMunchkin: false,
-    curseNext: false,
-    curseAlways: false,
+    cursed: false,
     dead: false,
     maxPower: 1,
     fights: 0,
@@ -298,7 +297,16 @@ export function normalizeState(partial: Partial<GameState>, base: GameState): Ga
     : base.profiles;
 
   const characters: SessionCharacter[] = Array.isArray(partial.characters)
-    ? partial.characters.map((c) => ({ ...makeChar(c.id, c.name, c.profileId), ...c }))
+    ? partial.characters.map((raw) => {
+        const saved = raw as SessionCharacter & { curseNext?: unknown; curseAlways?: unknown };
+        const { curseNext, curseAlways, ...current } = saved;
+        return {
+          ...makeChar(current.id, current.name, current.profileId),
+          ...current,
+          // Миграция v0.2/v0.3: любой старый флаг означает текущее ручное проклятие.
+          cursed: Boolean(saved.cursed || curseNext || curseAlways),
+        };
+      })
     : base.characters;
 
   const settings = normalizeSettings(partial.settings);
@@ -486,12 +494,9 @@ export function canEditIdentity(state: GameState, charId: string): boolean {
   return c.profileId === state.selectedProfileId && !isBattleParticipant(state, charId);
 }
 
-/** Право ставить флаги проклятий: админ — любому, игрок — себе. */
+/** Право ставить и снимать ручное проклятие: только администратор. */
 export function canCurse(state: GameState, charId: string): boolean {
-  const c = findChar(state, charId);
-  if (!c) return false;
-  if (state.role === "admin") return true;
-  return c.profileId === state.selectedProfileId;
+  return state.role === "admin" && !!findChar(state, charId);
 }
 
 /**

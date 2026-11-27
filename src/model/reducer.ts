@@ -107,7 +107,7 @@ function requestCurseAcks(
   char: SessionCharacter,
   participant: "hero" | "helper",
 ): void {
-  if (!char.curseNext && !char.curseAlways) return;
+  if (!char.cursed) return;
   if (!s.battle) return;
   if (!Array.isArray(s.curseAcks)) s.curseAcks = [];
   const key = battleKey(s.battle);
@@ -598,15 +598,13 @@ export function reduce(state: GameState, action: Action, deps: ReducerDeps = def
     }
 
     case "toggleCurse": {
-      const c = findChar(state, action.charId);
-      if (!c || !canCurse(state, action.charId)) return state;
+      if (!canCurse(state, action.charId)) return state;
       const s = cloneState(state);
       const target = findChar(s, action.charId)!;
-      target[action.flag] = !target[action.flag];
+      target.cursed = !target.cursed;
       // Флаг отражает только актуальное наличие проклятия.
       // Полученные/брошенные проклятия считаются отдельными ручными событиями.
-      const label = action.flag === "curseNext" ? "проклятие на следующий бой" : "проклятие на каждый бой";
-      pushEvent(s, deps, `${target.name}: ${label} ${target[action.flag] ? "отмечено" : "снято"}`, target.id, "curse", actorName(s));
+      pushEvent(s, deps, `${target.name}: проклятие ${target.cursed ? "отмечено" : "снято"}`, target.id, "curse", actorName(s));
       return s;
     }
 
@@ -633,7 +631,7 @@ export function reduce(state: GameState, action: Action, deps: ReducerDeps = def
       pushEvent(s, deps, `Начат бой персонажа ${hero.name}`, hero.id, "battle");
       requestCurseAcks(s, deps, hero, "hero");
       s.screen = "battle";
-      s.modal = hero.curseNext || hero.curseAlways
+      s.modal = hero.cursed
         ? { kind: "curse-alert", text: `У персонажа ${hero.name} есть проклятие. Изучите карточку перед боем.` }
         : { kind: "none" };
       syncCurseModal(s);
@@ -651,7 +649,7 @@ export function reduce(state: GameState, action: Action, deps: ReducerDeps = def
       updateMaxPower(s, helper.id);
       pushEvent(s, deps, `${helper.name} добавлен помощником`, helper.id, "battle");
       requestCurseAcks(s, deps, helper, "helper");
-      s.modal = helper.curseNext || helper.curseAlways
+      s.modal = helper.cursed
         ? { kind: "curse-alert", text: `У помощника ${helper.name} есть проклятие. Изучите карточку перед боем.` }
         : { kind: "none" };
       syncCurseModal(s);
@@ -742,16 +740,8 @@ export function reduce(state: GameState, action: Action, deps: ReducerDeps = def
         const helper = findChar(s, battle.helperId);
         if (helper) helper.assists += 1;
       }
-      // Одноразовый флаг снимается только по явному подтверждению и только
-      // у участников этого боя. «Каждый бой» остаётся до ручного изменения.
-      if (action.clearCurseNext) {
-        for (const id of [battle.heroId, battle.helperId]) {
-          const participant = findChar(s, id);
-          if (participant) participant.curseNext = false;
-        }
-      }
-      const key = battleKey(battle);
-      s.curseAcks = (s.curseAcks ?? []).filter((ack) => ack.battleKey !== key);
+      // Проклятие не снимается автоматически: его меняет только администратор.
+      s.curseAcks = [];
       s.battle = null;
       s.timerRunning = false;
       s.timerLeft = s.settings.turnSeconds;
@@ -989,7 +979,7 @@ export const action = {
   setClass2: (charId: string, value: string): Action => ({ type: "setClass2", charId, value }),
   toggleHalfBlood: (charId: string): Action => ({ type: "toggleHalfBlood", charId }),
   toggleSuperMunchkin: (charId: string): Action => ({ type: "toggleSuperMunchkin", charId }),
-  toggleCurse: (charId: string, flag: "curseNext" | "curseAlways"): Action => ({ type: "toggleCurse", charId, flag }),
+  toggleCurse: (charId: string): Action => ({ type: "toggleCurse", charId }),
   startBattle: (charId: string): Action => ({ type: "startBattle", charId }),
   addHelper: (charId: string): Action => ({ type: "addHelper", charId }),
   removeHelper: (): Action => ({ type: "removeHelper" }),
@@ -997,7 +987,7 @@ export const action = {
   editMonster: (id: string, power: number): Action => ({ type: "editMonster", id, power }),
   removeMonster: (id: string): Action => ({ type: "removeMonster", id }),
   battleMod: (key: BattleModKey, delta: number): Action => ({ type: "battleMod", key, delta }),
-  finishBattle: (outcome: Outcome, clearCurseNext = false): Action => ({ type: "finishBattle", outcome, clearCurseNext }),
+  finishBattle: (outcome: Outcome): Action => ({ type: "finishBattle", outcome }),
   markDead: (charId: string): Action => ({ type: "markDead", charId }),
   resetCharacter: (charId: string): Action => ({ type: "resetCharacter", charId }),
   deleteCharacter: (charId: string): Action => ({ type: "deleteCharacter", charId }),

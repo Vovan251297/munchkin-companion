@@ -84,11 +84,11 @@ function ResultModal({ onClose }: { onClose: () => void }) {
   const outcomeLabel = outcomes.find((item) => item.value === outcome)?.label;
   const hero = state.battle ? findChar(state, state.battle.heroId) : undefined;
   const helper = state.battle?.helperId ? findChar(state, state.battle.helperId) : undefined;
-  const cursedNext = [hero, helper].filter((c) => c?.curseNext).map((c) => c!.name);
+  const cursed = [hero, helper].filter((c) => c?.cursed).map((c) => c!.name);
 
-  const finish = (clearCurseNext: boolean) => {
+  const finish = () => {
     if (!outcome) return;
-    dispatch(action.finishBattle(outcome, clearCurseNext));
+    dispatch(action.finishBattle(outcome));
   };
 
   if (!outcome) {
@@ -112,37 +112,22 @@ function ResultModal({ onClose }: { onClose: () => void }) {
   return (
     <Modal title="Подтвердите завершение" onClose={onClose}>
       <p className="muted-note">
-        Исход: <strong>{outcomeLabel}</strong>. Проверьте одноразовые проклятия участников.
+        Исход: <strong>{outcomeLabel}</strong>. Проклятия участников не снимаются автоматически.
       </p>
-      {cursedNext.length > 0 ? (
-        <>
-          <p>
-            Снять флаг «следующий бой» у участников: <strong>{cursedNext.join(", ")}</strong>?
-            Флаг «каждый бой» сохранится до ручного изменения.
-          </p>
-          <div className="modal-actions">
-            <Button variant="primary" onClick={() => finish(true)}>
-              Снять и завершить
-            </Button>
-            <Button onClick={() => finish(false)}>Оставить флаг</Button>
-            <Button variant="ghost" onClick={() => setOutcome(null)}>
-              Назад
-            </Button>
-          </div>
-        </>
-      ) : (
-        <>
-          <p>У участников нет флага «следующий бой».</p>
-          <div className="modal-actions">
-            <Button variant="primary" onClick={() => finish(false)}>
-              Подтвердить завершение
-            </Button>
-            <Button variant="ghost" onClick={() => setOutcome(null)}>
-              Назад
-            </Button>
-          </div>
-        </>
-      )}
+      {cursed.length > 0 ? (
+        <p>
+          Отмеченное проклятие: <strong>{cursed.join(", ")}</strong>. Снимите его вручную в карточке,
+          если оно больше не действует.
+        </p>
+      ) : null}
+      <div className="modal-actions">
+        <Button variant="primary" onClick={finish}>
+          Подтвердить завершение
+        </Button>
+        <Button variant="ghost" onClick={() => setOutcome(null)}>
+          Назад
+        </Button>
+      </div>
     </Modal>
   );
 }
@@ -237,6 +222,7 @@ function CurseAlertModal({ ack, onAck }: { ack: CurseAck; onAck: () => void }) {
         <p>{text}</p>
         <p className="muted-note">
           Изучите карточку перед боем. Приложение не хранит текст карты и не применяет эффекты автоматически.
+          Проклятие сохранится до ручного снятия администратором.
         </p>
       </div>
       <div className="modal-actions">

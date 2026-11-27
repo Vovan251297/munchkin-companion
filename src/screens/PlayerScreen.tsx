@@ -81,7 +81,7 @@ export function PlayerScreen() {
           </Button>
         </div>
         <KpiGrid level={me.level} bonus={me.bonus} />
-        {me.curseNext || me.curseAlways ? <CursePill text="Проклятие отмечено" /> : null}
+        {me.cursed ? <CursePill text="Проклятие отмечено" /> : null}
       </div>
 
       <h2 className="section-title">

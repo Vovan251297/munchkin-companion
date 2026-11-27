@@ -1,13 +1,16 @@
-// Регрессии жизненного цикла проклятий: независимые подтверждения,
-// сохранение после перезагрузки, ручное снятие одноразового флага.
+// Регрессии единого проклятия: ручной флаг, обязательные подтверждения,
+// миграция старых сохранений и жёсткие права игрока.
 import { describe, expect, it } from "vitest";
 import { action, reduce, type ReducerDeps } from "../src/model/reducer";
 import {
+  canCurse,
   createInitialState,
   loadInitialState,
   makeChar,
   persistState,
+  STORAGE_KEY,
   viewerCurseAck,
+  type StorageLike,
 } from "../src/model/state";
 import type { GameState } from "../src/model/types";
 
@@ -17,6 +20,14 @@ function makeDeps(): ReducerDeps {
     now: () => 1_000,
     random: () => 0,
     newId: () => `id-${++n}`,
+  };
+}
+
+function memoryStorage(seed: Record<string, string> = {}): StorageLike {
+  const mem = new Map(Object.entries(seed));
+  return {
+    getItem: (key) => mem.get(key) ?? null,
+    setItem: (key, value) => void mem.set(key, value),
   };
 }
 
@@ -45,26 +56,94 @@ function char(s: GameState, id: string) {
   return s.characters.find((c) => c.id === id)!;
 }
 
-describe("проклятие героя", () => {
-  it("требует отдельного подтверждения админа и владельца, другие игроки модалку не видят", () => {
+describe("единый флаг проклятия", () => {
+  it("админ переключает cursed, пишет событие и не меняет счётчик", () => {
     const deps = makeDeps();
     let s = baseState();
-    char(s, "h1").curseNext = true;
+    expect(canCurse(s, "h1")).toBe(true);
+
+    s = reduce(s, action.toggleCurse("h1"), deps);
+    expect(char(s, "h1").cursed).toBe(true);
+    expect(char(s, "h1").cursesGot).toBe(0);
+    expect(s.events[s.events.length - 1]?.label).toBe("Герой: проклятие отмечено");
+
+    s = reduce(s, action.toggleCurse("h1"), deps);
+    expect(char(s, "h1").cursed).toBe(false);
+    expect(char(s, "h1").cursesGot).toBe(0);
+    expect(s.events[s.events.length - 1]?.label).toBe("Герой: проклятие снято");
+
+    s = reduce(s, action.recordEvent("cursesGot", "h1"), deps);
+    expect(char(s, "h1").cursesGot).toBe(1);
+  });
+
+  it("обычный игрок не может менять cursed, уровень, бонус, бой и таймеры, но может менять свой пол/расу/класс", () => {
+    const deps = makeDeps();
+    let s = baseState();
+    s = reduce(s, action.setRole("player"), deps);
+    s = reduce(s, action.openProfile("p1"), deps);
+    expect(canCurse(s, "h1")).toBe(false);
+
+    expect(reduce(s, action.toggleCurse("h1"), deps)).toBe(s);
+    expect(char(s, "h1").cursed).toBe(false);
+    expect(reduce(s, action.setLevel("h1", 5), deps)).toBe(s);
+    expect(reduce(s, action.setBonus("h1", 5), deps)).toBe(s);
+    const stepped = reduce(s, action.stepLevel("h1", 1), deps);
+    expect(char(stepped, "h1").level).toBe(char(s, "h1").level);
+    expect(reduce(s, action.startBattle("h1"), deps)).toBe(s);
+    expect(reduce(s, action.toggleTimer(), deps)).toBe(s);
+
+    s = reduce(s, action.setGender("h1", "Женский"), deps);
+    s = reduce(s, action.setRace("h1", "Дварф"), deps);
+    s = reduce(s, action.setClass("h1", "Воин"), deps);
+    expect(char(s, "h1").gender).toBe("Женский");
+    expect(char(s, "h1").race).toBe("Дварф");
+    expect(char(s, "h1").cls).toBe("Воин");
+  });
+});
+
+describe("миграция старых сохранений", () => {
+  it("сводит curseNext/curseAlways к cursed и убирает старые поля", () => {
+    const variants = [
+      { flags: { curseNext: true, curseAlways: false }, expected: true },
+      { flags: { curseNext: false, curseAlways: true }, expected: true },
+      { flags: { curseNext: false, curseAlways: false }, expected: false },
+      { flags: { cursed: true }, expected: true },
+    ];
+
+    for (const { flags, expected } of variants) {
+      const storage = memoryStorage({
+        [STORAGE_KEY]: JSON.stringify({
+          profiles: [{ id: "p1", name: "Герой", plays: 0, wins: 0 }],
+          characters: [{ ...makeChar("c1", "Герой", "p1"), ...flags }],
+        }),
+      });
+      const loaded = loadInitialState(storage);
+      const migrated = loaded.characters[0];
+      expect(migrated.cursed).toBe(expected);
+      expect(migrated).not.toHaveProperty("curseNext");
+      expect(migrated).not.toHaveProperty("curseAlways");
+    }
+  });
+});
+
+describe("обязательное подтверждение в бою", () => {
+  it("старт боя с проклятым героем требует подтверждения админа и владельца", () => {
+    const deps = makeDeps();
+    let s = baseState();
+    char(s, "h1").cursed = true;
 
     s = reduce(s, action.startBattle("h1"), deps);
-    expect(s.battle?.heroId).toBe("h1");
+    expect(s.modal.kind).toBe("curse-alert");
     expect(s.curseAcks).toHaveLength(2);
     expect(s.curseAcks.map((ack) => ack.audience).sort()).toEqual(["admin", "owner"]);
     expect(s.curseAcks.every((ack) => !ack.acknowledged)).toBe(true);
 
-    // Админ подтверждает только своё ожидание.
     const adminAck = viewerCurseAck(s)!;
     expect(adminAck.audience).toBe("admin");
     s = reduce(s, action.ackCurse(adminAck.id), deps);
     expect(viewerCurseAck(s)).toBeUndefined();
     expect(s.curseAcks.find((ack) => ack.audience === "owner")?.acknowledged).toBe(false);
 
-    // Владелец при переключении на свой профиль всё ещё обязан подтвердить.
     s = reduce(s, action.setRole("player"), deps);
     s = reduce(s, action.openProfile("p1"), deps);
     const ownerAck = viewerCurseAck(s);
@@ -72,53 +151,31 @@ describe("проклятие героя", () => {
     expect(ownerAck?.ownerProfileId).toBe("p1");
     expect(s.modal.kind).toBe("curse-alert");
 
-    // Чужой игрок не получает чужое подтверждение.
     const otherPlayer = reduce(s, action.openProfile("p3"), deps);
     expect(viewerCurseAck(otherPlayer)).toBeUndefined();
     expect(otherPlayer.modal.kind).toBe("none");
 
-    const ownerDone = reduce(s, action.ackCurse(ownerAck!.id), deps);
-    s = reduce(ownerDone, action.setRole("admin"), deps);
+    s = reduce(s, action.ackCurse(ownerAck!.id), deps);
+    s = reduce(s, action.setRole("admin"), deps);
     expect(viewerCurseAck(s)).toBeUndefined();
   });
 
-  it("подтверждение владельца не закрывает ожидание администратора", () => {
+  it("добавление проклятого помощника тоже поднимает curse-alert", () => {
     const deps = makeDeps();
     let s = baseState();
-    char(s, "h1").curseAlways = true;
-    s = reduce(s, action.startBattle("h1"), deps);
-
-    s = reduce(s, action.setRole("player"), deps);
-    s = reduce(s, action.openProfile("p1"), deps);
-    const ownerAck = viewerCurseAck(s)!;
-    expect(ownerAck.audience).toBe("owner");
-    s = reduce(s, action.ackCurse(ownerAck.id), deps);
-
-    s = reduce(s, action.setRole("admin"), deps);
-    expect(viewerCurseAck(s)?.audience).toBe("admin");
-  });
-});
-
-describe("проклятый помощник", () => {
-  it("при добавлении помощника создаёт независимые подтверждения админа и владельца", () => {
-    const deps = makeDeps();
-    let s = baseState();
-    char(s, "h2").curseAlways = true;
+    char(s, "h2").cursed = true;
 
     s = reduce(s, action.startBattle("h1"), deps);
     expect(s.curseAcks).toHaveLength(0);
 
     s = reduce(s, action.addHelper("h2"), deps);
+    expect(s.modal.kind).toBe("curse-alert");
     expect(s.curseAcks).toHaveLength(2);
     expect(s.curseAcks.every((ack) => ack.participant === "helper")).toBe(true);
     expect(s.curseAcks.every((ack) => ack.charId === "h2")).toBe(true);
 
     const adminAck = viewerCurseAck(s)!;
-    expect(adminAck.audience).toBe("admin");
     s = reduce(s, action.ackCurse(adminAck.id), deps);
-    expect(viewerCurseAck(s)).toBeUndefined();
-
-    // Подтверждение админа не закрывает обязанность владельца помощника.
     s = reduce(s, action.setRole("player"), deps);
     s = reduce(s, action.openProfile("p2"), deps);
     expect(viewerCurseAck(s)?.audience).toBe("owner");
@@ -126,19 +183,12 @@ describe("проклятый помощник", () => {
     const wrongView = reduce(s, action.openProfile("p1"), deps);
     expect(viewerCurseAck(wrongView)).toBeUndefined();
   });
-});
 
-describe("перезагрузка и просмотр", () => {
-  it("сохраняет неподтверждённые ожидания и заново показывает модалку нужному зрителю", () => {
+  it("сохраняет неподтверждённое ожидание после перезагрузки", () => {
     const deps = makeDeps();
-    const mem = new Map<string, string>();
-    const storage = {
-      getItem: (key: string) => mem.get(key) ?? null,
-      setItem: (key: string, value: string) => void mem.set(key, value),
-    };
-
+    const storage = memoryStorage();
     let s = baseState();
-    char(s, "h1").curseAlways = true;
+    char(s, "h1").cursed = true;
     s = reduce(s, action.startBattle("h1"), deps);
     const adminAck = viewerCurseAck(s)!;
     s = reduce(s, action.ackCurse(adminAck.id), deps);
@@ -148,9 +198,8 @@ describe("перезагрузка и просмотр", () => {
     expect(loaded.modal.kind).toBe("none");
     expect(loaded.curseAcks).toHaveLength(2);
     expect(loaded.curseAcks.filter((ack) => !ack.acknowledged)).toHaveLength(1);
-
-    // Админ уже подтвердил, владелец — ещё нет.
     expect(viewerCurseAck(loaded)).toBeUndefined();
+
     const ownerView = reduce(
       reduce(loaded, action.setRole("player"), deps),
       action.openProfile("p1"),
@@ -159,68 +208,50 @@ describe("перезагрузка и просмотр", () => {
     expect(viewerCurseAck(ownerView)?.audience).toBe("owner");
     expect(ownerView.modal.kind).toBe("curse-alert");
 
-    // Повторная перезагрузка уже с точки зрения владельца возвращает модалку.
-    persistState(ownerView, storage);
-    const ownerLoaded = loadInitialState(storage);
+    const ownerLoaded = (() => {
+      const nextStorage = memoryStorage();
+      persistState(ownerView, nextStorage);
+      return loadInitialState(nextStorage);
+    })();
     expect(ownerLoaded.modal.kind).toBe("curse-alert");
     expect(viewerCurseAck(ownerLoaded)?.audience).toBe("owner");
   });
 });
 
 describe("завершение боя", () => {
-  it("по явному подтверждению снимает «следующий бой» только у участников, включая помощника", () => {
+  it("очищает подтверждения, сохраняет cursed и снова предупреждает в следующем бою", () => {
     const deps = makeDeps();
     let s = baseState();
-    Object.assign(char(s, "h1"), { curseNext: true, curseAlways: true });
-    Object.assign(char(s, "h2"), { curseNext: true });
-    char(s, "h3").curseNext = true;
+    char(s, "h1").cursed = true;
+    char(s, "h2").cursed = true;
 
     s = reduce(s, action.startBattle("h1"), deps);
     s = reduce(s, action.addHelper("h2"), deps);
-    expect(char(s, "h3").curseNext).toBe(true);
+    expect(s.curseAcks).toHaveLength(4);
 
-    s = reduce(s, action.finishBattle("win", true), deps);
-    expect(char(s, "h1").curseNext).toBe(false);
-    expect(char(s, "h2").curseNext).toBe(false);
-    // Неучастник боя сохраняет собственный флаг.
-    expect(char(s, "h3").curseNext).toBe(true);
-    // Постоянный флаг не снимается автоматически.
-    expect(char(s, "h1").curseAlways).toBe(true);
-    // Завершённый бой не оставляет висящих подтверждений.
+    s = reduce(s, action.finishBattle("win"), deps);
     expect(s.curseAcks).toHaveLength(0);
-
-    // «Каждый бой» снова требует подтверждения в следующем бою.
-    s = reduce(s, action.startBattle("h1"), deps);
-    expect(s.curseAcks).toHaveLength(2);
-  });
-
-  it("позволяет оставить одноразовый флаг, и он срабатывает в следующем бою", () => {
-    const deps = makeDeps();
-    let s = baseState();
-    char(s, "h1").curseNext = true;
-
-    s = reduce(s, action.startBattle("h1"), deps);
-    s = reduce(s, action.finishBattle("loss", false), deps);
-    expect(char(s, "h1").curseNext).toBe(true);
+    expect(s.modal.kind).toBe("none");
+    expect(char(s, "h1").cursed).toBe(true);
+    expect(char(s, "h2").cursed).toBe(true);
 
     s = reduce(s, action.startBattle("h1"), deps);
     expect(s.curseAcks).toHaveLength(2);
+    expect(s.modal.kind).toBe("curse-alert");
   });
-});
 
-describe("статистика полученных проклятий", () => {
-  it("исправление флагов не увеличивает счётчик, ручное событие увеличивает", () => {
+  it("убирает cursed только ручным действием администратора", () => {
     const deps = makeDeps();
     let s = baseState();
-    expect(char(s, "h1").cursesGot).toBe(0);
+    s = reduce(s, action.toggleCurse("h1"), deps);
+    s = reduce(s, action.startBattle("h1"), deps);
+    s = reduce(s, action.finishBattle("loss"), deps);
+    expect(char(s, "h1").cursed).toBe(true);
 
-    s = reduce(s, action.toggleCurse("h1", "curseNext"), deps);
-    s = reduce(s, action.toggleCurse("h1", "curseAlways"), deps);
-    s = reduce(s, action.toggleCurse("h1", "curseNext"), deps);
-    expect(char(s, "h1").cursesGot).toBe(0);
-
-    s = reduce(s, action.recordEvent("cursesGot", "h1"), deps);
-    expect(char(s, "h1").cursesGot).toBe(1);
-    expect(char(s, "h1").cursesThrown).toBe(0);
+    s = reduce(s, action.toggleCurse("h1"), deps);
+    expect(char(s, "h1").cursed).toBe(false);
+    s = reduce(s, action.startBattle("h1"), deps);
+    expect(s.curseAcks).toHaveLength(0);
+    expect(s.modal.kind).toBe("none");
   });
 });

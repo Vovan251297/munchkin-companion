@@ -68,14 +68,39 @@ describe("CharacterScreen", () => {
     expect(screen.queryByLabelText("Класс 2")).toBeNull();
   });
 
-  it("переключатели проклятий выставляют реальные флаги персонажа", () => {
+  it("переключатель «Проклятие» выставляет и снимает единый флаг", () => {
     render(<CharacterScreen />);
 
-    fireEvent.click(screen.getByRole("switch", { name: "Проклятие на следующий бой" }));
-    expect(charByProfile("p1").curseNext).toBe(true);
+    const curse = screen.getByRole("switch", { name: "Проклятие" });
+    expect(curse).toBeEnabled();
 
-    fireEvent.click(screen.getByRole("switch", { name: "Проклятие на каждый бой" }));
-    expect(charByProfile("p1").curseAlways).toBe(true);
+    fireEvent.click(curse);
+    expect(charByProfile("p1").cursed).toBe(true);
+
+    fireEvent.click(screen.getByRole("switch", { name: "Проклятие" }));
+    expect(charByProfile("p1").cursed).toBe(false);
+  });
+
+  it("обычный игрок видит заблокированное проклятие, но может менять пол, расу и класс", () => {
+    const hero = charByProfile("p1");
+    store.dispatch(action.setRole("player"));
+    store.dispatch(action.openProfile("p1"));
+    store.dispatch(action.openCharacter(hero.id));
+    store.dispatch(action.go("character"));
+    render(<CharacterScreen />);
+
+    const curse = screen.getByRole("switch", { name: "Проклятие" });
+    expect(curse).toBeDisabled();
+    fireEvent.click(curse);
+    expect(charByProfile("p1").cursed).toBe(false);
+
+    fireEvent.change(screen.getByLabelText("Пол"), { target: { value: "Женский" } });
+    fireEvent.change(screen.getByLabelText("Раса"), { target: { value: "Дварф" } });
+    fireEvent.change(screen.getByLabelText("Класс"), { target: { value: "Воин" } });
+
+    expect(charByProfile("p1").gender).toBe("Женский");
+    expect(charByProfile("p1").race).toBe("Дварф");
+    expect(charByProfile("p1").cls).toBe("Воин");
   });
 });
 

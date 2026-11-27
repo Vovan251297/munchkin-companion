@@ -235,22 +235,18 @@ describe("бой", () => {
 
 describe("проклятия", () => {
   it("старт боя с проклятым героем показывает блокирующее уведомление", () => {
-    const s = run(fresh(), action.toggleCurse("c1", "curseNext"), action.startBattle("c1"));
+    const s = run(fresh(), action.toggleCurse("c1"), action.startBattle("c1"));
     expect(s.modal.kind).toBe("curse-alert");
   });
 
   it("присоединение проклятого помощника показывает уведомление", () => {
-    const s = run(fresh(), action.startBattle("c1"), action.toggleCurse("c2", "curseAlways"), action.addHelper("c2"));
+    const s = run(fresh(), action.startBattle("c1"), action.toggleCurse("c2"), action.addHelper("c2"));
     expect(s.modal.kind).toBe("curse-alert");
   });
 
-  it("постоянный флаг снимается вручную", () => {
-    const s = run(
-      fresh(),
-      action.toggleCurse("c1", "curseAlways"),
-      action.toggleCurse("c1", "curseAlways"),
-    );
-    expect(s.characters.find((c) => c.id === "c1")?.curseAlways).toBe(false);
+  it("флаг снимается только вручную", () => {
+    const s = run(fresh(), action.toggleCurse("c1"), action.toggleCurse("c1"));
+    expect(s.characters.find((c) => c.id === "c1")?.cursed).toBe(false);
   });
 });
 

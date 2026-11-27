@@ -121,7 +121,7 @@ export function AdminScreen() {
             />
           </div>
 
-          {c.curseNext || c.curseAlways ? <span className="pill-warning">Есть проклятие</span> : null}
+          {c.cursed ? <span className="pill-warning">Есть проклятие</span> : null}
           {state.battle ? <span className="muted-note">На комнату уже есть активный бой.</span> : null}
           <Button
             variant="primary"
