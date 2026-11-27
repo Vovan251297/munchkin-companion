@@ -1,0 +1,223 @@
+// Доменная модель Munchkin Companion (v0.3).
+// Чистые типы состояния партии, персонажей и действий. Без привязки к React и представлению.
+import type { SessionHistory } from "./history";
+
+export type Gender = "Мужской" | "Женский" | "Не выбран";
+export type Role = "admin" | "player";
+export type Outcome = "win" | "loss" | "escape" | "other";
+
+export type ScreenId =
+  | "home"
+  | "new-character"
+  | "join"
+  | "create-party"
+  | "lobby"
+  | "player"
+  | "admin"
+  | "character"
+  | "battle"
+  | "journal"
+  | "stats"
+  | "rules"
+  | "settings";
+
+export type StatsTab = "party" | "all";
+export type ProfileTab = "main" | "stats";
+export type BattleModKey = "heroBonus" | "heroDebuff" | "monsterBonus" | "monsterDebuff";
+export type TimerKind = "turn" | "fight";
+export type RareEventKey = "stolenGood" | "stolenBad" | "cursesThrown" | "cursesGot";
+
+/** Постоянный профиль игрока (переживает любые партии). */
+export interface CharacterProfile {
+  id: string;
+  name: string;
+  plays: number;
+  wins: number;
+}
+
+/**
+ * Участие персонажа в конкретной партии.
+ * Стартовое состояние: человек, уровень 1, бонус 0, без класса/расы-2,
+ * без проклятий, без Суперманчкина и Полукровки.
+ */
+export interface SessionCharacter {
+  id: string;
+  profileId: string;
+  name: string;
+  level: number;
+  bonus: number;
+  gender: Gender;
+  /** Раса 1 (единственная, когда Полукровка выключена). */
+  race: string;
+  /** Раса 2 — появляется только при включённой Полукровке, пустая до выбора. */
+  race2: string | null;
+  /** Класс 1 (единственный, когда Суперманчкин выключен). */
+  cls: string;
+  /** Класс 2 — появляется только при включённом Суперманчкине, пустой до выбора. */
+  cls2: string | null;
+  halfBlood: boolean;
+  superMunchkin: boolean;
+  curseNext: boolean;
+  curseAlways: boolean;
+  dead: boolean;
+  // Статистика участия в партии.
+  maxPower: number;
+  fights: number;
+  wins: number;
+  losses: number;
+  escapes: number;
+  otherOutcomes: number;
+  assists: number;
+  stolenGood: number;
+  stolenBad: number;
+  cursesGot: number;
+  cursesThrown: number;
+  bestMargin: number;
+  raceChoices: Record<string, number>;
+  classChoices: Record<string, number>;
+  comboChoices: Record<string, number>;
+}
+
+export interface Monster {
+  id: string;
+  name: string;
+  power: number;
+}
+
+export interface Battle {
+  heroId: string;
+  helperId: string | null;
+  monsters: Monster[];
+  heroBonus: number;
+  heroDebuff: number;
+  monsterBonus: number;
+  monsterDebuff: number;
+  startedAt: number;
+}
+
+/**
+ * Ожидание сознательного подтверждения проклятия конкретным зрителем.
+ * Админ и владелец персонажа подтверждают независимо друг от друга.
+ */
+export interface CurseAck {
+  id: string;
+  /** Ключ боя: герой + время старта, чтобы старые подтверждения не влияли на новый бой. */
+  battleKey: string;
+  charId: string;
+  ownerProfileId: string;
+  participant: "hero" | "helper";
+  audience: "admin" | "owner";
+  acknowledged: boolean;
+}
+
+export interface EventRecord {
+  id: string;
+  time: number;
+  label: string;
+  actor: string;
+  entity: string;
+  kind: string;
+}
+
+/** Партия всегда локальная: общий Wi-Fi или точка доступа хоста. */
+export interface PartySettings {
+  epic: boolean;
+  winLevel: number;
+  turnTimer: boolean;
+  fightTimer: boolean;
+  turnSeconds: number;
+  fightSeconds: number;
+}
+
+export type ModalState =
+  | { kind: "none" }
+  | { kind: "monster"; editId: string | null }
+  | { kind: "helper" }
+  | { kind: "result" }
+  | { kind: "action"; action: "reset" | "delete"; charId: string }
+  | { kind: "game-event"; charId: string }
+  | { kind: "new-participant" }
+  | { kind: "curse-alert"; text: string };
+
+export interface GameState {
+  screen: ScreenId;
+  role: Role;
+  selectedProfileId: string;
+  profiles: CharacterProfile[];
+  characters: SessionCharacter[];
+  /** Завершённые участия по постоянным профилям; переживает новые комнаты. */
+  history: SessionHistory;
+  adminIndex: number;
+  activeTurnId: string;
+  activeCharacterId: string;
+  settings: PartySettings;
+  roomCode: string;
+  partyStarted: boolean;
+  battle: Battle | null;
+  curseAcks: CurseAck[];
+  events: EventRecord[];
+  toast: string;
+  statsTab: StatsTab;
+  profileTab: ProfileTab;
+  rulesQuery: string;
+  diceValue: number | null;
+  timerRunning: boolean;
+  timerLeft: number;
+  modal: ModalState;
+}
+
+export type Action =
+  | { type: "go"; screen: ScreenId }
+  | { type: "openProfile"; profileId: string }
+  | { type: "openCharacter"; charId: string }
+  | { type: "createProfile"; name: string }
+  | { type: "joinRoom"; profileId: string; roomCode?: string }
+  | { type: "createRoom" }
+  | { type: "startParty" }
+  | { type: "setRole"; role: Role }
+  | { type: "setEpic"; epic: boolean }
+  | { type: "setWinLevel"; level: number }
+  | { type: "toggleTimerSetting"; kind: TimerKind }
+  | { type: "setTimerSeconds"; kind: TimerKind; seconds: number }
+  | { type: "setProfileTab"; tab: ProfileTab }
+  | { type: "setStatsTab"; tab: StatsTab }
+  | { type: "setRulesQuery"; query: string }
+  | { type: "nextAdmin" }
+  | { type: "prevAdmin" }
+  | { type: "nextTurn" }
+  | { type: "stepLevel"; charId: string; delta: number }
+  | { type: "stepBonus"; charId: string; delta: number }
+  | { type: "setLevel"; charId: string; value: number }
+  | { type: "setBonus"; charId: string; value: number }
+  | { type: "setGender"; charId: string; gender: Gender }
+  | { type: "setRace"; charId: string; value: string }
+  | { type: "setRace2"; charId: string; value: string }
+  | { type: "setClass"; charId: string; value: string }
+  | { type: "setClass2"; charId: string; value: string }
+  | { type: "toggleHalfBlood"; charId: string }
+  | { type: "toggleSuperMunchkin"; charId: string }
+  | { type: "toggleCurse"; charId: string; flag: "curseNext" | "curseAlways" }
+  | { type: "startBattle"; charId: string }
+  | { type: "addHelper"; charId: string }
+  | { type: "removeHelper" }
+  | { type: "addMonster"; power: number }
+  | { type: "editMonster"; id: string; power: number }
+  | { type: "removeMonster"; id: string }
+  | { type: "battleMod"; key: BattleModKey; delta: number }
+  | { type: "finishBattle"; outcome: Outcome; clearCurseNext?: boolean }
+  | { type: "markDead"; charId: string }
+  | { type: "resetCharacter"; charId: string }
+  | { type: "deleteCharacter"; charId: string }
+  | { type: "addParticipant"; name: string }
+  | { type: "recordEvent"; key: RareEventKey; charId: string }
+  | { type: "rollDice" }
+  | { type: "toggleTimer" }
+  | { type: "extendTimer" }
+  | { type: "stopTimer" }
+  | { type: "resetTimer"; kind: TimerKind }
+  | { type: "tickTimer" }
+  | { type: "openModal"; modal: ModalState }
+  | { type: "closeModal" }
+  | { type: "ackCurse"; ackId: string }
+  | { type: "clearToast" }
+  | { type: "toast"; text: string };

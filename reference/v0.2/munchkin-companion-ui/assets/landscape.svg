@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 300" preserveAspectRatio="xMidYMid slice">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#17304a"/><stop offset=".7" stop-color="#102639"/><stop offset="1" stop-color="#0b1b28"/></linearGradient><radialGradient id="moon"><stop stop-color="#dce7ef"/><stop offset="1" stop-color="#a6c1d7"/></radialGradient></defs>
+<rect width="820" height="300" fill="url(#sky)"/><circle cx="676" cy="77" r="49" fill="url(#moon)" opacity=".83"/><circle cx="660" cy="60" r="11" fill="#9fb9cf" opacity=".19"/><circle cx="696" cy="96" r="9" fill="#9fb9cf" opacity=".2"/>
+<path d="M0 172 83 94 130 139 209 61 276 138 327 101 385 153 446 122 522 166 612 130 684 178 760 108 820 154v146H0" fill="#1a3852"/><path d="M0 202 91 143 167 201 243 133 320 190 382 160 478 217 553 147 626 191 706 160 820 206v94H0" fill="#142e43"/>
+<path d="m646 185 12-58h10v-27h7v28h14V92h8v33h13V80h8v45h13l7-42 7 42h13v60z" fill="#081827"/><path d="m644 128 17-15 17 15m2-27 20-15 20 15" stroke="#081827" stroke-width="8"/><path d="M667 143v11m29-14v9m22-5v13" stroke="#d2a85e" stroke-width="3" opacity=".75"/>
+<path d="M0 242 49 210 93 243 155 199 216 243 294 209 342 251 423 219 493 246 564 218 631 250 706 206 820 243v57H0" fill="#0c2230"/><path d="M0 286 30 263 53 284 90 244 138 284 170 254 210 283 247 252 286 285 329 253 361 282 405 254 440 283 480 248 527 285 562 251 604 281 647 244 691 280 725 251 755 284 793 249 820 279v21H0" fill="#071823"/>
+</svg>
