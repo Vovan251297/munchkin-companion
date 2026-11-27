@@ -1,0 +1,58 @@
+/* Дизайн-токены новой темы «Таверна / пергамент» (v0.4+).
+ * Изолированы префиксом --tavern-, чтобы не затрагивать существующие экраны v0.3.
+ * Источник палитры и сетки: reference/master-menu-plan.md и AGENTS.md.
+ */
+
+:root {
+  /* Утверждённая палитра */
+  --tavern-wood: #341D19;
+  --tavern-wood-deep: #241310;
+  --tavern-burgundy: #5E201E;
+  --tavern-burgundy-hover: #702825;
+  --tavern-burgundy-active: #4A1816;
+  --tavern-gold: #DEAD6E;
+  --tavern-gold-bright: #F0C98D;
+  --tavern-parchment: #E5CCAA;
+  --tavern-parchment-light: #EFE0C7;
+  --tavern-parchment-edge: #C9A678;
+  --tavern-bronze: #594929;
+  --tavern-steel: #425258;
+
+  /* Сетка (модуль 4 px) */
+  --tavern-space-1: 4px;
+  --tavern-space-2: 8px;
+  --tavern-space-3: 12px;
+  --tavern-space-4: 16px;
+  --tavern-space-5: 20px;
+  --tavern-space-6: 24px;
+  --tavern-space-7: 28px;
+  --tavern-space-8: 32px;
+
+  --tavern-gutter: 16px;
+  --tavern-gap: 12px;
+  --tavern-max-width: 440px;
+  --tavern-tap-min: 44px;
+  --tavern-menu-btn-height: 60px;
+  --tavern-menu-icon-col: 44px;
+  --tavern-menu-icon-gap: 12px;
+
+  /* Типографика */
+  --tavern-font-serif: "PT Serif", Georgia, "Times New Roman", serif;
+  --tavern-font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+
+  --tavern-text-title: 1.75rem;
+  --tavern-leading-title: 1.2;
+  --tavern-text-card-title: 1.375rem;
+  --tavern-leading-card-title: 1.25;
+  --tavern-text-menu: 1.25rem;
+  --tavern-leading-menu: 1.2;
+  --tavern-text-body: 1rem;
+  --tavern-leading-body: 1.4;
+  --tavern-text-caption: 0.875rem;
+  --tavern-leading-caption: 1.35;
+
+  /* Слои, тени и фокус */
+  --tavern-shadow-card: 0 6px 16px rgba(18, 9, 7, 0.45), 0 2px 4px rgba(18, 9, 7, 0.3);
+  --tavern-shadow-btn: 0 4px 10px rgba(18, 9, 7, 0.4), inset 0 1px 0 rgba(255, 240, 210, 0.18);
+  --tavern-focus-ring: 0 0 0 2px #F0C98D;
+}
