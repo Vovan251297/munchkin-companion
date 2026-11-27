@@ -142,6 +142,10 @@ export type ModalState =
 export interface GameState {
   screen: ScreenId;
   role: Role;
+  /** Постоянный UUID локального игрока на этом устройстве. */
+  localPlayerId: string;
+  /** Последнее успешно подтверждённое имя; "" до первого входа или создания партии. */
+  lastUsedName: string;
   selectedProfileId: string;
   profiles: CharacterProfile[];
   characters: SessionCharacter[];
@@ -171,8 +175,8 @@ export type Action =
   | { type: "openProfile"; profileId: string }
   | { type: "openCharacter"; charId: string }
   | { type: "createProfile"; name: string }
-  | { type: "joinRoom"; profileId: string; roomCode?: string }
-  | { type: "createRoom" }
+  | { type: "joinRoom"; profileId: string; roomCode?: string; playerName?: string }
+  | { type: "createRoom"; hostName?: string }
   | { type: "startParty" }
   | { type: "setRole"; role: Role }
   | { type: "setEpic"; epic: boolean }

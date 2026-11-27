@@ -20,6 +20,7 @@ import {
   battleKey,
   canCurse,
   canEditIdentity,
+  clampInt,
   cloneState,
   comboKey,
   currentChar,
@@ -27,6 +28,10 @@ import {
   heroTotal,
   isBattleParticipant,
   makeChar,
+  MAX_TIMER_SECONDS,
+  MAX_WIN_LEVEL,
+  MIN_TIMER_SECONDS,
+  MIN_WIN_LEVEL,
   monsterTotal,
   personalBattlePower,
   power,
@@ -250,6 +255,8 @@ export function reduce(state: GameState, action: Action, deps: ReducerDeps = def
     }
 
     case "joinRoom": {
+      const playerName = action.playerName?.trim();
+      if (playerName === "") return setToast(cloneState(state), "Введите имя в партии");
       const enteredCode = action.roomCode?.trim().toUpperCase();
       const currentCode = state.roomCode.trim().toUpperCase();
       if (enteredCode !== undefined && enteredCode !== currentCode) {
@@ -263,22 +270,33 @@ export function reduce(state: GameState, action: Action, deps: ReducerDeps = def
       s.role = "player";
       // В уже запущенную демо-партию игрок попадает сразу в свой экран.
       s.screen = s.partyStarted ? "player" : "lobby";
+      if (playerName !== undefined) s.lastUsedName = playerName;
       s.modal = { kind: "none" };
       syncCurseModal(s);
       return s;
     }
 
     case "createRoom": {
+      const hostName = action.hostName?.trim();
+      if (hostName === "") return setToast(cloneState(state), "Введите имя в партии");
       const s = cloneState(state);
       // Сначала архивируем текущую партию и её журнал, только потом
       // сбрасываем участников: прошлая статистика не теряется.
       archiveParticipants(s, deps, s.characters);
       s.partyStarted = false;
       s.role = "admin";
-      // Новая партия: каждый постоянный профиль входит человеком 1-го уровня,
-      // без класса и бонусов. Профили и их история не затираются.
-      // Новые session id + новый код комнаты исключают коллизии архивных ключей.
-      s.characters = s.characters.map((c) => makeChar(deps.newId(), c.name, c.profileId));
+      if (hostName === undefined) {
+        // v0.3: каждый постоянный профиль входит человеком 1-го уровня.
+        s.characters = s.characters.map((c) => makeChar(deps.newId(), c.name, c.profileId));
+      } else {
+        // v0.4: хост всегда играет под своим постоянным localPlayerId.
+        const hostChar = makeChar(deps.newId(), hostName, s.localPlayerId);
+        s.characters = [hostChar];
+        s.selectedProfileId = s.localPlayerId;
+        s.lastUsedName = hostName;
+      }
+      // Профили и их история не затираются. Новые session id и код комнаты
+      // исключают коллизии архивных ключей.
       s.adminIndex = 0;
       s.battle = null;
       s.curseAcks = [];
@@ -321,8 +339,10 @@ export function reduce(state: GameState, action: Action, deps: ReducerDeps = def
     }
 
     case "setWinLevel": {
+      const level = Number(action.level);
+      if (!Number.isFinite(level)) return state;
       const s = cloneState(state);
-      s.settings.winLevel = Math.max(2, Math.min(100, Math.round(action.level)));
+      s.settings.winLevel = clampInt(level, MIN_WIN_LEVEL, MAX_WIN_LEVEL);
       return s;
     }
 
@@ -334,8 +354,10 @@ export function reduce(state: GameState, action: Action, deps: ReducerDeps = def
     }
 
     case "setTimerSeconds": {
+      const seconds = Number(action.seconds);
+      if (!Number.isFinite(seconds)) return state;
       const s = cloneState(state);
-      const value = Math.max(10, Math.min(3600, Math.round(action.seconds)));
+      const value = clampInt(seconds, MIN_TIMER_SECONDS, MAX_TIMER_SECONDS);
       if (action.kind === "turn") s.settings.turnSeconds = value;
       else s.settings.fightSeconds = value;
       return s;
@@ -954,8 +976,12 @@ export const action = {
   openProfile: (profileId: string): Action => ({ type: "openProfile", profileId }),
   openCharacter: (charId: string): Action => ({ type: "openCharacter", charId }),
   createProfile: (name: string): Action => ({ type: "createProfile", name }),
-  joinRoom: (profileId: string, roomCode?: string): Action => ({ type: "joinRoom", profileId, roomCode }),
-  createRoom: (): Action => ({ type: "createRoom" }),
+  joinRoom: (profileId: string, roomCode?: string, playerName?: string): Action =>
+    playerName === undefined
+      ? { type: "joinRoom", profileId, roomCode }
+      : { type: "joinRoom", profileId, roomCode, playerName },
+  createRoom: (hostName?: string): Action =>
+    hostName === undefined ? { type: "createRoom" } : { type: "createRoom", hostName },
   startParty: (): Action => ({ type: "startParty" }),
   setRole: (role: Role): Action => ({ type: "setRole", role }),
   setEpic: (epic: boolean): Action => ({ type: "setEpic", epic }),

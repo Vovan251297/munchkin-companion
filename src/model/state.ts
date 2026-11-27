@@ -24,6 +24,38 @@ export const defaultSettings: PartySettings = {
   fightSeconds: 60,
 };
 
+/** Границы параметров партии по reference/create-party-screen-plan.md. */
+export const MIN_WIN_LEVEL = 2;
+export const MAX_WIN_LEVEL = 30;
+export const MIN_TIMER_SECONDS = 10;
+export const MAX_TIMER_SECONDS = 600;
+
+const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function fallbackUuid(): string {
+  const bytes = Array.from({ length: 16 }, () =>
+    Math.floor(Math.random() * 256).toString(16).padStart(2, "0"),
+  );
+  bytes[6] = ((parseInt(bytes[6], 16) & 0x0f) | 0x40).toString(16).padStart(2, "0");
+  bytes[8] = ((parseInt(bytes[8], 16) & 0x3f) | 0x80).toString(16).padStart(2, "0");
+  return `${bytes[0]}${bytes[1]}${bytes[2]}${bytes[3]}-${bytes[4]}${bytes[5]}-${bytes[6]}${bytes[7]}-${bytes[8]}${bytes[9]}-${bytes[10]}${bytes[11]}${bytes[12]}${bytes[13]}${bytes[14]}${bytes[15]}`;
+}
+
+/** Постоянный идентификатор локального игрока; работает и без crypto.randomUUID. */
+export function generatePlayerId(): string {
+  const cryptoApi = globalThis.crypto as { randomUUID?: () => string } | undefined;
+  const native = cryptoApi?.randomUUID?.();
+  return typeof native === "string" && UUID_V4.test(native) ? native : fallbackUuid();
+}
+
+export function clampInt(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+function validPlayerId(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
 export function makeChar(id: string, name: string, profileId: string): SessionCharacter {
   return {
     id,
@@ -162,6 +194,8 @@ export function createInitialState(now: number = Date.now()): GameState {
   return {
     screen: "home",
     role: "admin",
+    localPlayerId: generatePlayerId(),
+    lastUsedName: "",
     selectedProfileId: "p1",
     profiles: sampleProfiles(),
     characters,
@@ -277,11 +311,23 @@ function normalizeSettings(value: unknown): PartySettings {
   const saved: Record<string, unknown> = isRecord(value) ? value : {};
   return {
     epic: typeof saved.epic === "boolean" ? saved.epic : defaultSettings.epic,
-    winLevel: numberOr(saved.winLevel, defaultSettings.winLevel),
+    winLevel: clampInt(
+      numberOr(saved.winLevel, defaultSettings.winLevel),
+      MIN_WIN_LEVEL,
+      MAX_WIN_LEVEL,
+    ),
     turnTimer: typeof saved.turnTimer === "boolean" ? saved.turnTimer : defaultSettings.turnTimer,
     fightTimer: typeof saved.fightTimer === "boolean" ? saved.fightTimer : defaultSettings.fightTimer,
-    turnSeconds: numberOr(saved.turnSeconds, defaultSettings.turnSeconds),
-    fightSeconds: numberOr(saved.fightSeconds, defaultSettings.fightSeconds),
+    turnSeconds: clampInt(
+      numberOr(saved.turnSeconds, defaultSettings.turnSeconds),
+      MIN_TIMER_SECONDS,
+      MAX_TIMER_SECONDS,
+    ),
+    fightSeconds: clampInt(
+      numberOr(saved.fightSeconds, defaultSettings.fightSeconds),
+      MIN_TIMER_SECONDS,
+      MAX_TIMER_SECONDS,
+    ),
   };
 }
 
@@ -311,6 +357,28 @@ export function normalizeState(partial: Partial<GameState>, base: GameState): Ga
 
   const settings = normalizeSettings(partial.settings);
 
+  const selectedProfileId =
+    typeof partial.selectedProfileId === "string" ? partial.selectedProfileId : base.selectedProfileId;
+  const localPlayerId = validPlayerId(partial.localPlayerId)
+    ? partial.localPlayerId.trim()
+    : generatePlayerId();
+
+  // Миграция v0.3: история старого профиля доступна локальному игроку,
+  // но исходные ключи остаются на месте для совместимости со старыми экранами.
+  const history = normalizeHistory(partial.history);
+  const legacyEntries = history[selectedProfileId];
+  if (localPlayerId !== selectedProfileId && legacyEntries?.length && !history[localPlayerId]) {
+    history[localPlayerId] = legacyEntries.map((entry) => ({
+      ...entry,
+      profileId: localPlayerId,
+      events: entry.events.map((event) => ({ ...event })),
+    }));
+  }
+
+  const savedName = typeof partial.lastUsedName === "string" ? partial.lastUsedName : undefined;
+  const selectedName = profiles.find((p) => p.id === selectedProfileId)?.name;
+  const lastUsedName = savedName ?? (selectedName?.trim() ? selectedName : "");
+
   const curseAcks: CurseAck[] = Array.isArray(partial.curseAcks)
     ? partial.curseAcks.filter((ack) => ack && typeof ack === "object")
     : base.curseAcks;
@@ -320,7 +388,10 @@ export function normalizeState(partial: Partial<GameState>, base: GameState): Ga
     ...partial,
     profiles,
     characters,
-    history: normalizeHistory(partial.history),
+    selectedProfileId,
+    localPlayerId,
+    lastUsedName,
+    history,
     settings,
     curseAcks,
     // Транзиентное состояние UI всегда начинается заново.
