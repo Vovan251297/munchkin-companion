@@ -1,0 +1,120 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { TavernDiceBar, TavernDiceOverlay } from "../src/components/tavern";
+import { App } from "../src/App";
+import { action } from "../src/model/reducer";
+import { store } from "../src/store/store";
+
+describe("TavernDiceOverlay & TavernDiceBar (v0.4)", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    cleanup();
+  });
+
+  it("does not render when rollNonce is 0 or value is null", () => {
+    const { rerender } = render(<TavernDiceOverlay value={null} rollNonce={1} />);
+    expect(document.querySelector(".tavern-dice-overlay")).toBeNull();
+
+    rerender(<TavernDiceOverlay value={4} rollNonce={0} />);
+    expect(document.querySelector(".tavern-dice-overlay")).toBeNull();
+  });
+
+  it("renders 6 faces with exact pip counts and highlights the rolled face", () => {
+    render(<TavernDiceOverlay value={5} rollNonce={1} />);
+
+    const overlay = document.querySelector(".tavern-dice-overlay");
+    expect(overlay).not.toBeNull();
+    expect(overlay?.getAttribute("data-value")).toBe("5");
+    expect(overlay?.getAttribute("data-roll-nonce")).toBe("1");
+
+    const faces = document.querySelectorAll(".tavern-dice-face");
+    expect(faces.length).toBe(6);
+
+    for (let f = 1; f <= 6; f += 1) {
+      const faceEl = document.querySelector(`.tavern-dice-face[data-face="${f}"]`);
+      expect(faceEl?.querySelectorAll(".tavern-dice-pip--on").length).toBe(f);
+    }
+
+    const targetFace = document.querySelector(".tavern-dice-face--target");
+    expect(targetFace?.getAttribute("data-face")).toBe("5");
+    expect(screen.getByText("Выпало: 5")).toBeTruthy();
+  });
+
+  it("dismisses on click, Escape key, or auto-hide timer, and restarts on same-value reroll", () => {
+    vi.useFakeTimers();
+    const onDismiss = vi.fn();
+    const { rerender } = render(<TavernDiceOverlay value={3} rollNonce={1} onDismiss={onDismiss} />);
+
+    expect(document.querySelector(".tavern-dice-overlay")).not.toBeNull();
+
+    fireEvent.click(document.querySelector(".tavern-dice-overlay")!);
+    expect(document.querySelector(".tavern-dice-overlay")).toBeNull();
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+
+    // Повторный бросок с тем же значением 3 и новым rollNonce
+    rerender(<TavernDiceOverlay value={3} rollNonce={2} onDismiss={onDismiss} />);
+    const overlay2 = document.querySelector(".tavern-dice-overlay");
+    expect(overlay2).not.toBeNull();
+    expect(overlay2?.getAttribute("data-roll-nonce")).toBe("2");
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(document.querySelector(".tavern-dice-overlay")).toBeNull();
+    expect(onDismiss).toHaveBeenCalledTimes(2);
+
+    // Автоскрытие по таймеру
+    rerender(<TavernDiceOverlay value={6} rollNonce={3} onDismiss={onDismiss} />);
+    expect(document.querySelector(".tavern-dice-overlay")).not.toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(2200);
+    });
+    expect(document.querySelector(".tavern-dice-overlay")).toBeNull();
+    expect(onDismiss).toHaveBeenCalledTimes(3);
+  });
+
+  it("renders mini die face with pips in TavernDiceBar when lastRoll is set", () => {
+    render(<TavernDiceBar lastRoll={4} onRoll={() => {}} />);
+
+    const mini = document.querySelector(".tavern-dice-mini");
+    expect(mini).not.toBeNull();
+    expect(mini?.getAttribute("data-face")).toBe("4");
+    expect(mini?.querySelectorAll(".tavern-dice-mini-pip--on").length).toBe(4);
+    expect(screen.getByText("d6: 4")).toBeTruthy();
+  });
+
+  it("increments rollNonce in App even when two consecutive rolls produce the same value", () => {
+    store.dispatch(action.createRoom("Гимли"));
+    store.dispatch(action.startParty());
+
+    render(<App />);
+    expect(document.querySelector(".tavern-dice-overlay")).toBeNull();
+
+    let prevValue: number | null = null;
+    let nonce = 0;
+    let sawSameConsecutive = false;
+
+    for (let i = 0; i < 60; i += 1) {
+      act(() => {
+        store.dispatch(action.rollDice());
+      });
+      nonce += 1;
+      const curValue = store.getState().diceValue;
+      const overlay = document.querySelector(".tavern-dice-overlay");
+      expect(overlay?.getAttribute("data-value")).toBe(String(curValue));
+      expect(overlay?.getAttribute("data-roll-nonce")).toBe(String(nonce));
+
+      if (prevValue !== null && curValue === prevValue) {
+        sawSameConsecutive = true;
+        break;
+      }
+      prevValue = curValue;
+    }
+
+    expect(sawSameConsecutive).toBe(true);
+  });
+});

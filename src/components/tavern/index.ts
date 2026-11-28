@@ -6,3 +6,4 @@ export * from "./ParchmentCard";
 export * from "./TavernControls";
 export * from "./TavernBottomNav";
 export * from "./TavernDiceBar";
+export * from "./TavernDiceOverlay";

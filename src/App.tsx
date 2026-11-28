@@ -1,7 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch, useGame } from "./store/store";
 import { action } from "./model/reducer";
 import type { ScreenId } from "./model/types";
+import { TavernDiceOverlay } from "./components/tavern";
 import { HomeScreen } from "./screens/HomeScreen";
 import { NewCharacterScreen } from "./screens/NewCharacterScreen";
 import { JoinScreen } from "./screens/JoinScreen";
@@ -35,6 +36,25 @@ const SCREENS: Record<ScreenId, () => JSX.Element> = {
 export function App() {
   const state = useGame();
   const dispatch = useDispatch();
+  const [rollNonce, setRollNonce] = useState(0);
+
+  let latestDiceEventId: string | null = null;
+  for (let i = state.events.length - 1; i >= 0; i -= 1) {
+    if (state.events[i].kind === "dice") {
+      latestDiceEventId = state.events[i].id;
+      break;
+    }
+  }
+  const prevDiceEventIdRef = useRef<string | null>(latestDiceEventId);
+
+  useEffect(() => {
+    if (latestDiceEventId && latestDiceEventId !== prevDiceEventIdRef.current) {
+      prevDiceEventIdRef.current = latestDiceEventId;
+      setRollNonce((n) => n + 1);
+    } else if (!latestDiceEventId) {
+      prevDiceEventIdRef.current = null;
+    }
+  }, [latestDiceEventId]);
 
   // Реальный таймер: тик каждую секунду, пока идёт отсчёт.
   useEffect(() => {
@@ -71,6 +91,7 @@ export function App() {
         </div>
       ) : null}
       <ModalHost />
+      <TavernDiceOverlay value={state.diceValue} rollNonce={rollNonce} />
     </div>
   );
 }
