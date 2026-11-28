@@ -683,3 +683,282 @@
   margin-top: 2px;
   color: var(--tavern-bronze, #594929);
 }
+
+/* Экран лобби */
+.tavern-lobby-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tavern-gap, 12px);
+  width: 100%;
+  min-width: 0;
+}
+
+.tavern-lobby-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tavern-space-3, 12px);
+  min-width: 0;
+}
+
+.tavern-lobby-code-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tavern-lobby-code-label {
+  font-family: var(--tavern-font-sans);
+  font-size: var(--tavern-text-caption, 0.875rem);
+  color: var(--tavern-bronze, #594929);
+}
+
+.tavern-lobby-code {
+  font-family: var(--tavern-font-serif);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0.14em;
+  font-variant-numeric: tabular-nums;
+  color: var(--tavern-wood, #341D19);
+}
+
+.tavern-lobby-copy-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--tavern-space-2, 8px);
+  flex: 0 0 auto;
+}
+
+.tavern-lobby-copied {
+  font-family: var(--tavern-font-sans);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--tavern-burgundy, #5E201E);
+}
+
+.tavern-lobby-copy-btn {
+  width: var(--tavern-tap-min, 44px);
+  height: var(--tavern-tap-min, 44px);
+  min-width: var(--tavern-tap-min, 44px);
+  min-height: var(--tavern-tap-min, 44px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  border: 1.5px solid var(--tavern-bronze, #594929);
+  border-radius: 8px;
+  background-color: var(--tavern-parchment-light, #EFE0C7);
+  color: var(--tavern-wood, #341D19);
+  cursor: pointer;
+}
+
+.tavern-lobby-copy-btn:hover {
+  filter: brightness(0.96);
+}
+
+.tavern-lobby-copy-btn:focus-visible {
+  outline: 2px solid var(--tavern-gold-bright, #F0C98D);
+  outline-offset: 2px;
+}
+
+.tavern-lobby-params {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-family: var(--tavern-font-sans);
+  font-size: var(--tavern-text-caption, 0.875rem);
+  line-height: var(--tavern-leading-caption, 1.35);
+  color: var(--tavern-wood, #341D19);
+}
+
+.tavern-lobby-net-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: rgba(89, 73, 41, 0.14);
+  border: 1px solid var(--tavern-parchment-edge, #C9A678);
+  font-weight: 700;
+  font-size: 0.75rem;
+  color: var(--tavern-bronze, #594929);
+}
+
+.tavern-lobby-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--tavern-space-2, 8px);
+  font-family: var(--tavern-font-sans);
+  font-size: var(--tavern-text-caption, 0.875rem);
+  line-height: var(--tavern-leading-caption, 1.35);
+  color: var(--tavern-bronze, #594929);
+  min-width: 0;
+}
+
+.tavern-lobby-hint-icon {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--tavern-bronze, #594929);
+}
+
+.tavern-lobby-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--tavern-space-2, 8px);
+  min-width: 0;
+}
+
+.tavern-lobby-member {
+  display: flex;
+  align-items: center;
+  gap: var(--tavern-space-2, 8px);
+  border: 1px solid var(--tavern-parchment-edge, #C9A678);
+  border-radius: 8px;
+  background-color: var(--tavern-parchment-light, #EFE0C7);
+  min-width: 0;
+}
+
+.tavern-lobby-member-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--tavern-tap-min, 44px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 12px;
+  margin: 0;
+  border: none;
+  background: transparent;
+  color: var(--tavern-wood, #341D19);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tavern-lobby-member-btn:disabled {
+  cursor: default;
+}
+
+.tavern-lobby-member-btn:hover:not(:disabled) {
+  background-color: rgba(89, 73, 41, 0.08);
+}
+
+.tavern-lobby-member-btn:focus-visible {
+  outline: 2px solid var(--tavern-gold-bright, #F0C98D);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+
+.tavern-lobby-member-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.tavern-lobby-member-name {
+  font-family: var(--tavern-font-serif);
+  font-size: var(--tavern-text-body, 1rem);
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.tavern-lobby-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-family: var(--tavern-font-sans);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.tavern-lobby-badge--host {
+  background-color: var(--tavern-burgundy, #5E201E);
+  color: var(--tavern-parchment, #E5CCAA);
+}
+
+.tavern-lobby-badge--self {
+  background-color: rgba(89, 73, 41, 0.16);
+  border: 1px solid var(--tavern-bronze, #594929);
+  color: var(--tavern-wood, #341D19);
+}
+
+.tavern-lobby-member-meta {
+  font-family: var(--tavern-font-sans);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  color: var(--tavern-bronze, #594929);
+}
+
+.tavern-lobby-remove-btn {
+  flex: 0 0 auto;
+  width: var(--tavern-tap-min, 44px);
+  height: var(--tavern-tap-min, 44px);
+  min-width: var(--tavern-tap-min, 44px);
+  min-height: var(--tavern-tap-min, 44px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0 4px 0 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tavern-burgundy, #5E201E);
+  cursor: pointer;
+}
+
+.tavern-lobby-remove-btn:hover {
+  background-color: rgba(94, 32, 30, 0.1);
+}
+
+.tavern-lobby-remove-btn:focus-visible {
+  outline: 2px solid var(--tavern-gold-bright, #F0C98D);
+  outline-offset: -2px;
+}
+
+.tavern-lobby-add-btn {
+  width: 100%;
+  min-height: var(--tavern-tap-min, 44px);
+  padding: 8px 12px;
+  margin: 0;
+  border: 1.5px dashed var(--tavern-bronze, #594929);
+  border-radius: 8px;
+  background-color: rgba(239, 224, 199, 0.55);
+  color: var(--tavern-wood, #341D19);
+  font-family: var(--tavern-font-serif);
+  font-size: var(--tavern-text-body, 1rem);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tavern-lobby-add-btn:hover {
+  background-color: var(--tavern-parchment-light, #EFE0C7);
+}
+
+.tavern-lobby-add-btn:focus-visible {
+  outline: 2px solid var(--tavern-gold-bright, #F0C98D);
+  outline-offset: 2px;
+}
+
+.tavern-lobby-wait-text {
+  margin: 0;
+  text-align: center;
+  font-family: var(--tavern-font-serif);
+  font-size: var(--tavern-text-body, 1rem);
+  font-weight: 700;
+  color: var(--tavern-bronze, #594929);
+}
