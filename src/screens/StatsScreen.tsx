@@ -3,9 +3,18 @@ import { action } from "../model/reducer";
 import { aggregateProfile, makeSessionKey } from "../model/history";
 import type { ChoiceLeader, SessionHistoryEntry } from "../model/history";
 import { findChar, findProfile, mostCommon, plural } from "../model/state";
-import { Card, Tabs } from "../ui";
-import { ScreenShell, TopBar } from "../components/Shell";
-import { ProfileStatTiles, StatTiles } from "./shared";
+import {
+  BookIcon,
+  GearIcon,
+  ParchmentCard,
+  ScrollIcon,
+  SwordsIcon,
+  TavernBottomNav,
+  TavernDiceBar,
+  TavernShell,
+  TavernTopBar,
+  UsersIcon,
+} from "../components/tavern";
 
 function formatArchivedAt(timestamp: number): string {
   return new Date(timestamp).toLocaleString("ru-RU", {
@@ -25,56 +34,56 @@ function favoriteLabel(leader: ChoiceLeader | null): string {
 function SessionLog({ entry }: { entry: SessionHistoryEntry }) {
   const events = entry.events ?? [];
   return (
-    <details>
-      <summary className="row" style={{ cursor: "pointer", justifyContent: "space-between" }}>
-        <strong>{entry.name}</strong>
-        <span className="muted">
-          {formatArchivedAt(entry.archivedAt)} · комната {entry.roomCode}
+    <details className="tavern-stats-session">
+      <summary className="tavern-stats-session-summary">
+        <strong className="tavern-stats-session-name">{entry.name}</strong>
+        <span className="tavern-stats-session-meta">
+          {formatArchivedAt(entry.archivedAt)} · {entry.roomCode}
         </span>
       </summary>
-      <div className="stack" style={{ marginTop: 8 }}>
-        <div className="row" style={{ justifyContent: "space-between" }}>
-          <span className="muted">Бои</span>
+      <div className="tavern-stats-session-body">
+        <div className="tavern-stats-kv">
+          <span>Бои</span>
           <strong>
             {entry.fights} · побед {entry.wins} · поражений {entry.losses}
           </strong>
         </div>
-        <div className="row" style={{ justifyContent: "space-between" }}>
-          <span className="muted">Макс. сила / перевес</span>
+        <div className="tavern-stats-kv">
+          <span>Макс. сила / перевес</span>
           <strong>
             {entry.maxPower} / {entry.wins > 0 ? entry.bestMargin : "—"}
           </strong>
         </div>
-        <div className="row" style={{ justifyContent: "space-between" }}>
-          <span className="muted">Ассисты / кражи / проклятия</span>
+        <div className="tavern-stats-kv">
+          <span>Ассисты / кражи / проклятия</span>
           <strong>
-            {entry.assists} / {entry.stolenGood + entry.stolenBad} / {entry.cursesGot + entry.cursesThrown}
+            {entry.assists} / {entry.stolenGood + entry.stolenBad} /{" "}
+            {entry.cursesGot + entry.cursesThrown}
           </strong>
         </div>
-        <div className="row" style={{ justifyContent: "space-between" }}>
-          <span className="muted">Выборы в партии</span>
-          <strong style={{ textAlign: "right" }}>
+        <div className="tavern-stats-kv">
+          <span>Выборы</span>
+          <strong>
             {mostCommon(entry.raceChoices)} · {mostCommon(entry.classChoices)}
           </strong>
         </div>
-        <div className="divider" />
-        <strong>Журнал партии</strong>
-        {events.length === 0 ? (
-          <span className="muted">События не сохранены.</span>
-        ) : (
-          events.map((event) => (
-            <div className="row" key={event.id} style={{ alignItems: "flex-start" }}>
-              <time className="muted">
-                {new Date(event.time).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}
-              </time>
-              <span style={{ flex: 1, minWidth: 0 }}>
-                {event.label}
-                <span className="muted" style={{ display: "block" }}>
-                  {event.actor}
+        {events.length > 0 && (
+          <ul className="tavern-stats-session-events">
+            {events.map((event) => (
+              <li key={event.id} className="tavern-stats-session-event">
+                <time className="tavern-journal-time">
+                  {new Date(event.time).toLocaleTimeString("ru-RU", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </time>
+                <span className="tavern-stats-session-event-text">
+                  {event.label}
+                  {event.actor ? ` (${event.actor})` : ""}
                 </span>
-              </span>
-            </div>
-          ))
+              </li>
+            ))}
+          </ul>
         )}
       </div>
     </details>
@@ -84,115 +93,208 @@ function SessionLog({ entry }: { entry: SessionHistoryEntry }) {
 export function StatsScreen() {
   const state = useGame();
   const dispatch = useDispatch();
-  const active = findChar(state, state.activeCharacterId);
-  const c = active ?? state.characters.find((ch) => ch.profileId === state.selectedProfileId) ?? null;
-  const profileId = c?.profileId ?? state.selectedProfileId;
+  const isAdmin = state.role === "admin";
+  const tableScreen = isAdmin ? "admin" : "player";
+
+  const myChar =
+    state.characters.find((ch) => ch.profileId === state.localPlayerId) ??
+    findChar(state, state.activeCharacterId) ??
+    null;
+  const profileId = myChar?.profileId ?? state.localPlayerId ?? state.selectedProfileId;
   const profile = findProfile(state, profileId);
+
   const allTime = state.statsTab === "all";
   const history = state.history ?? {};
   const archived = history[profileId] ?? [];
-  const currentKey = c ? makeSessionKey(state.roomCode, c.id) : "";
+  const currentKey = myChar ? makeSessionKey(state.roomCode, myChar.id) : "";
   const currentArchived = currentKey
     ? archived.some((entry) => entry.sessionKey === currentKey)
     : false;
+
   const summary = aggregateProfile(
     history,
     profileId,
-    c ? { character: c, roomCode: state.roomCode } : undefined,
+    myChar ? { character: myChar, roomCode: state.roomCode } : undefined,
   );
   const totalParties =
-    (profile?.plays ?? 0) + (state.partyStarted && c && !currentArchived ? 1 : 0);
+    (profile?.plays ?? archived.length) +
+    (state.partyStarted && myChar && !currentArchived ? 1 : 0);
+
+  const playerTitle = myChar?.name ?? (state.lastUsedName || profile?.name || "Игрок");
+
+  const metrics: Array<[string, number | string]> = allTime
+    ? [
+        ["Всего боёв", summary.fights],
+        ["Побед в боях", summary.wins],
+        ["Поражений", summary.losses],
+        ["Смывок", summary.escapes],
+        ["Ассистов", summary.assists],
+        ["Макс. сила", summary.maxPower],
+        ["Макс. перевес", summary.bestMargin ?? "—"],
+        ["Удачных краж", summary.stolenGood],
+        ["Неудачных краж", summary.stolenBad],
+        ["Получено проклятий", summary.cursesGot],
+        ["Брошено проклятий", summary.cursesThrown],
+        ["Всего партий", totalParties],
+        ["Побед в партиях", profile?.wins ?? 0],
+      ]
+    : myChar
+      ? [
+          ["Всего боёв", myChar.fights],
+          ["Побед в боях", myChar.wins],
+          ["Поражений", myChar.losses],
+          ["Смывок", myChar.escapes],
+          ["Ассистов", myChar.assists],
+          ["Макс. сила", myChar.maxPower],
+          ["Макс. перевес", myChar.bestMargin],
+          ["Удачных краж", myChar.stolenGood],
+          ["Неудачных краж", myChar.stolenBad],
+          ["Получено проклятий", myChar.cursesGot],
+          ["Брошено проклятий", myChar.cursesThrown],
+        ]
+      : [];
 
   return (
-    <ScreenShell>
-      <TopBar title="Статистика" onBack={() => dispatch(action.go(c ? "character" : "home"))} />
+    <div className="tavern-table-layout">
+      <TavernShell headerVariant="compact" className="tavern-stats">
+        <TavernTopBar
+          title={allTime ? "История партий" : "Статистика"}
+          subtitle={`${playerTitle} · ${allTime ? "За всё время" : "Текущая партия"}`}
+          onBack={() => dispatch(action.go(state.partyStarted ? "journal" : "home"))}
+        />
 
-      <h2 className="section-title">
-        {c?.name ?? profile?.name ?? "Профиль"} <span className="muted">История персонажа</span>
-      </h2>
-
-      <Tabs
-        label="Период"
-        value={state.statsTab}
-        options={[
-          { value: "party", label: "Текущая партия" },
-          { value: "all", label: "За всё время" },
-        ]}
-        onChange={(v) => dispatch(action.setStatsTab(v as "party" | "all"))}
-      />
-
-      <Card>
-        <div className="row" style={{ justifyContent: "space-between" }}>
-          <span className="muted">{allTime ? "Сводные показатели профиля" : "Показатели партии"}</span>
-          <span className="muted">{allTime ? "Все игры" : "Обычная игра"}</span>
-        </div>
-        <div className="divider" />
-        {allTime ? (
-          <ProfileStatTiles summary={summary} />
-        ) : c ? (
-          <StatTiles c={c} />
-        ) : (
-          <p className="muted-note">Нет активного участия в текущей партии.</p>
-        )}
-        {allTime ? (
-          <>
-            <div className="divider" />
-            <div className="row" style={{ justifyContent: "space-between" }}>
-              <span className="muted">Всего партий</span>
-              <strong>{totalParties}</strong>
-            </div>
-            <div className="row" style={{ justifyContent: "space-between" }}>
-              <span className="muted">Побед в партиях</span>
-              <strong>{profile?.wins ?? 0}</strong>
-            </div>
-          </>
-        ) : null}
-      </Card>
-
-      <h2 className="section-title">Избранные характеристики</h2>
-      <Card>
-        <div className="stack">
-          <div className="row" style={{ justifyContent: "space-between" }}>
-            <span className="muted">Любимая раса</span>
-            <strong>{allTime ? favoriteLabel(summary.favorites.race) : mostCommon(c?.raceChoices ?? {})}</strong>
+        <div className="tavern-stats-stack">
+          <div className="tavern-stats-tabs" role="tablist" aria-label="Период">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!allTime}
+              className={`tavern-stats-tab${!allTime ? " tavern-stats-tab--active" : ""}`}
+              onClick={() => dispatch(action.setStatsTab("party"))}
+            >
+              Текущая партия
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={allTime}
+              className={`tavern-stats-tab${allTime ? " tavern-stats-tab--active" : ""}`}
+              onClick={() => dispatch(action.setStatsTab("all"))}
+            >
+              За всё время
+            </button>
           </div>
-          <div className="divider" />
-          <div className="row" style={{ justifyContent: "space-between" }}>
-            <span className="muted">Любимый класс</span>
-            <strong>{allTime ? favoriteLabel(summary.favorites.class) : mostCommon(c?.classChoices ?? {})}</strong>
-          </div>
-          <div className="divider" />
-          <div className="row" style={{ justifyContent: "space-between" }}>
-            <span className="muted">Комбинация</span>
-            <strong>{allTime ? favoriteLabel(summary.favorites.combo) : mostCommon(c?.comboChoices ?? {})}</strong>
-          </div>
-        </div>
-      </Card>
-      <p className="muted-note">
-        Лидеры определяются по количеству осознанных выборов, а не по времени использования. Начальное состояние в партии
-        не засчитывается; повторный выбор без изменения конфигурации не считается.
-      </p>
 
-      {allTime ? (
-        <>
-          <h2 className="section-title">
-            Прошлые партии <span className="muted">{archived.length}</span>
-          </h2>
-          <Card>
-            {archived.length === 0 ? (
-              <p className="muted-note">Завершённых партий пока нет.</p>
+          <ParchmentCard title="Показатели">
+            {!allTime && (!state.partyStarted || !myChar) ? (
+              <p className="tavern-table-note">Активная партия ещё не начата</p>
             ) : (
-              <div className="stack">
-                {[...archived]
-                  .sort((a, b) => b.archivedAt - a.archivedAt)
-                  .map((entry) => (
-                    <SessionLog key={entry.sessionKey} entry={entry} />
-                  ))}
+              <div className="tavern-stats-grid">
+                {metrics.map(([label, value]) => (
+                  <div className="tavern-stats-tile" key={label}>
+                    <span className="tavern-stats-tile-label">{label}</span>
+                    <strong className="tavern-stats-tile-val">{value}</strong>
+                  </div>
+                ))}
               </div>
             )}
-          </Card>
-        </>
-      ) : null}
-    </ScreenShell>
+          </ParchmentCard>
+
+          <ParchmentCard title="Избранные характеристики">
+            <div className="tavern-stats-favs">
+              <div className="tavern-stats-kv">
+                <span>Любимая раса</span>
+                <strong>
+                  {allTime
+                    ? favoriteLabel(summary.favorites.race)
+                    : mostCommon(myChar?.raceChoices ?? {})}
+                </strong>
+              </div>
+              <div className="tavern-stats-kv">
+                <span>Любимый класс</span>
+                <strong>
+                  {allTime
+                    ? favoriteLabel(summary.favorites.class)
+                    : mostCommon(myChar?.classChoices ?? {})}
+                </strong>
+              </div>
+              <div className="tavern-stats-kv">
+                <span>Комбинация</span>
+                <strong>
+                  {allTime
+                    ? favoriteLabel(summary.favorites.combo)
+                    : mostCommon(myChar?.comboChoices ?? {})}
+                </strong>
+              </div>
+            </div>
+            <p className="tavern-table-note">
+              Лидеры определяются по количеству осознанных выборов, без учёта стартового состояния
+              в партии.
+            </p>
+          </ParchmentCard>
+
+          {allTime && (
+            <ParchmentCard title={`Прошлые партии (${archived.length})`}>
+              {archived.length === 0 ? (
+                <p className="tavern-table-note">Завершённых партий пока нет</p>
+              ) : (
+                <div className="tavern-stats-sessions">
+                  {[...archived]
+                    .sort((a, b) => b.archivedAt - a.archivedAt)
+                    .map((entry) => (
+                      <SessionLog key={entry.sessionKey} entry={entry} />
+                    ))}
+                </div>
+              )}
+            </ParchmentCard>
+          )}
+        </div>
+      </TavernShell>
+
+      {state.partyStarted && (
+        <footer className="tavern-table-footer">
+          <TavernDiceBar
+            lastRoll={state.diceValue}
+            onRoll={() => dispatch(action.rollDice())}
+          />
+
+          <TavernBottomNav
+            items={[
+              {
+                id: "table",
+                label: "Стол",
+                icon: <UsersIcon size={20} />,
+                onClick: () => dispatch(action.go(tableScreen)),
+              },
+              {
+                id: "battle",
+                label: "Бой",
+                icon: <SwordsIcon size={20} />,
+                badge: state.battle ? "⚔" : undefined,
+                onClick: () => dispatch(action.go("battle")),
+              },
+              {
+                id: "journal",
+                label: "Журнал",
+                icon: <ScrollIcon size={20} />,
+                onClick: () => dispatch(action.go("journal")),
+              },
+              {
+                id: "rules",
+                label: "Справочник",
+                icon: <BookIcon size={20} />,
+                onClick: () => dispatch(action.go("rules")),
+              },
+              {
+                id: "settings",
+                label: "Настройки",
+                icon: <GearIcon size={20} />,
+                onClick: () => dispatch(action.go("settings")),
+              },
+            ]}
+          />
+        </footer>
+      )}
+    </div>
   );
 }
