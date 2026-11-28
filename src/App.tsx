@@ -9,8 +9,7 @@ import { NewCharacterScreen } from "./screens/NewCharacterScreen";
 import { JoinScreen } from "./screens/JoinScreen";
 import { CreatePartyScreen } from "./screens/CreatePartyScreen";
 import { LobbyScreen } from "./screens/LobbyScreen";
-import { PlayerScreen } from "./screens/PlayerScreen";
-import { AdminScreen } from "./screens/AdminScreen";
+import { TableScreen } from "./screens/TableScreen";
 import { CharacterScreen } from "./screens/CharacterScreen";
 import { BattleScreen } from "./screens/BattleScreen";
 import { JournalScreen } from "./screens/JournalScreen";
@@ -25,8 +24,8 @@ const SCREENS: Record<ScreenId, () => JSX.Element> = {
   join: JoinScreen,
   "create-party": CreatePartyScreen,
   lobby: LobbyScreen,
-  player: PlayerScreen,
-  admin: AdminScreen,
+  player: TableScreen,
+  admin: TableScreen,
   character: CharacterScreen,
   battle: BattleScreen,
   journal: JournalScreen,
@@ -35,7 +34,7 @@ const SCREENS: Record<ScreenId, () => JSX.Element> = {
   settings: SettingsScreen,
 };
 
-const NAV_SCREENS: ScreenId[] = ["player", "admin", "battle", "journal", "settings"];
+const NAV_SCREENS: ScreenId[] = ["battle", "journal", "settings"];
 
 function navItems(role: "admin" | "player"): NavItem[] {
   return [
@@ -82,7 +81,9 @@ export function App() {
       state.screen !== "home" &&
       state.screen !== "create-party" &&
       state.screen !== "join" &&
-      state.screen !== "lobby" ? (
+      state.screen !== "lobby" &&
+      state.screen !== "admin" &&
+      state.screen !== "player" ? (
         <div className="dice-toolbar" role="group" aria-label="Кубик d6">
           <Button
             variant="primary"
