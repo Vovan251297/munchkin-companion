@@ -12,15 +12,20 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:compact": "vitest run --reporter=dot",
-    "test:ui": "vitest run tests/component.test.tsx"
+    "test:ui": "vitest run tests/component.test.tsx",
+    "cap:sync": "npm run build && npx cap sync android",
+    "cap:android:debug": "npm run cap:sync && node -e \"const { spawnSync } = require('node:child_process'); const command = process.platform === 'win32' ? 'gradlew.bat assembleDebug' : './gradlew assembleDebug'; const result = spawnSync(command, { cwd: 'android', shell: true, stdio: 'inherit' }); process.exit(result.status ?? 1)\""
   },
   "dependencies": {
+    "@capacitor/core": "^8.6.3",
     "@fontsource/pt-serif": "^5.3.0",
     "qrcode": "^1.5.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/cli": "^8.6.3",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.0.1",
     "@types/qrcode": "^1.5.6",

@@ -9,3 +9,10 @@ test-results
 coverage
 artifacts/
 *.zip
+
+# Android / Capacitor build artifacts
+android/app/build/
+android/.gradle/
+android/build/
+android/local.properties
+*.apk

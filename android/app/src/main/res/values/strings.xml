@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Munchkin Companion</string>
+    <string name="title_activity_main">Munchkin Companion</string>
+    <string name="package_name">com.munchkin.companion</string>
+    <string name="custom_url_scheme">com.munchkin.companion</string>
+</resources>
