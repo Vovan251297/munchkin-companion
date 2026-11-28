@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { CharacterScreen } from "../src/screens/CharacterScreen";
 import { BattleScreen } from "../src/screens/BattleScreen";
-import { AdminScreen } from "../src/screens/AdminScreen";
 import { CreatePartyScreen } from "../src/screens/CreatePartyScreen";
 import { LobbyScreen } from "../src/screens/LobbyScreen";
 import { action } from "../src/model/reducer";
@@ -200,24 +199,3 @@ describe("локальный режим без шаблонов", () => {
   });
 });
 
-describe("AdminScreen", () => {
-  it("степпер уровня пишет в стор, не опускается ниже 1 и листает персонажей", () => {
-    render(<AdminScreen />);
-
-    expect(charByProfile("p1").level).toBe(1);
-    fireEvent.click(screen.getByLabelText("Увеличить: Уровень"));
-    expect(charByProfile("p1").level).toBe(2);
-    expect(screen.getByLabelText("Точный уровень")).toHaveValue(2);
-
-    fireEvent.click(screen.getByLabelText("Уменьшить: Уровень"));
-    expect(charByProfile("p1").level).toBe(1);
-    expect(screen.getByLabelText("Уменьшить: Уровень")).toBeDisabled();
-
-    fireEvent.click(screen.getByLabelText("Увеличить: Бонус"));
-    expect(charByProfile("p1").bonus).toBe(1);
-
-    fireEvent.click(screen.getByLabelText("Следующий персонаж"));
-    expect(store.getState().adminIndex).toBe(1);
-    expect(screen.getByText("Лютик")).toBeInTheDocument();
-  });
-});

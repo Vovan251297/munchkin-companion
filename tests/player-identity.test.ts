@@ -38,7 +38,6 @@ function legacySave() {
     roomCode: "OLD01",
     partyStarted: true,
     events: [],
-    activeTurnId: "c1",
     activeCharacterId: "c1",
     role: "admin",
     adminIndex: 0,
@@ -193,7 +192,6 @@ describe("создание комнаты хостом", () => {
       superMunchkin: false,
     });
     expect(s.activeCharacterId).toBe(host.id);
-    expect(s.activeTurnId).toBe(host.id);
     expect(s.adminIndex).toBe(0);
     expect(s.selectedProfileId).toBe(s.localPlayerId);
     expect(s.lastUsedName).toBe("Гимли");

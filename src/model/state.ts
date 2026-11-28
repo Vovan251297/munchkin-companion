@@ -201,7 +201,6 @@ export function createInitialState(now: number = Date.now()): GameState {
     characters,
     history: {},
     adminIndex: 0,
-    activeTurnId: characters[0].id,
     activeCharacterId: characters[0].id,
     settings: { ...defaultSettings },
     roomCode: "7F3K9",
@@ -403,6 +402,9 @@ export function normalizeState(partial: Partial<GameState>, base: GameState): Ga
     timerLeft: settings.turnSeconds,
     battle: partial.battle ?? null,
   };
+
+  // Старые сохранения несут activeTurnId; в v0.4 очереди ходов нет.
+  delete (next as unknown as Record<string, unknown>).activeTurnId;
 
   // Неподтверждённое проклятие — не транзиентное UI-состояние: после
   // перезагрузки модалка должна вернуться тому же зрителю.

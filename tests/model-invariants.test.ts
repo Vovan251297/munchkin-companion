@@ -23,7 +23,6 @@ function baseState(): GameState {
   ];
   s.selectedProfileId = "p1";
   s.adminIndex = 0;
-  s.activeTurnId = "h1";
   s.activeCharacterId = "h1";
   s.events = [];
   s.battle = null;
@@ -167,7 +166,6 @@ describe("права администратора", () => {
 
     expect(reduce(s, action.addParticipant("Новый"), deps)).toBe(s);
     expect(reduce(s, action.deleteCharacter("h2"), deps)).toBe(s);
-    expect(reduce(s, action.nextTurn(), deps)).toBe(s);
     expect(reduce(s, action.nextAdmin(), deps)).toBe(s);
     expect(reduce(s, action.prevAdmin(), deps)).toBe(s);
     expect(reduce(s, action.startParty(), deps)).toBe(s);
@@ -214,8 +212,7 @@ describe("права администратора", () => {
   it("нельзя удалить последнего участника партии", () => {
     const s = baseState();
     s.characters = [hero(s)];
-    s.activeTurnId = "h1";
-    s.activeCharacterId = "h1";
+      s.activeCharacterId = "h1";
 
     const next = reduce(s, action.deleteCharacter("h1"), makeDeps());
     expect(next.characters).toHaveLength(1);

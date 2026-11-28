@@ -199,7 +199,6 @@ const OUTCOME_LABEL: Record<Outcome, string> = {
   win: "победа игроков",
   loss: "поражение игроков",
   escape: "побег",
-  other: "иное завершение",
 };
 
 export function reduce(state: GameState, action: Action, deps: ReducerDeps = defaultDeps): GameState {
@@ -341,7 +340,6 @@ export function reduce(state: GameState, action: Action, deps: ReducerDeps = def
       s.adminIndex = 0;
       s.battle = null;
       s.curseAcks = [];
-      s.activeTurnId = s.characters[0]?.id ?? "";
       s.activeCharacterId = s.characters[0]?.id ?? "";
       s.events = [];
       s.timerRunning = false;
@@ -433,16 +431,6 @@ export function reduce(state: GameState, action: Action, deps: ReducerDeps = def
       if (state.role !== "admin" || state.characters.length === 0) return state;
       const s = cloneState(state);
       s.adminIndex = (s.adminIndex - 1 + s.characters.length) % s.characters.length;
-      return s;
-    }
-
-    case "nextTurn": {
-      if (state.role !== "admin" || state.characters.length === 0) return state;
-      const s = cloneState(state);
-      const i = s.characters.findIndex((c) => c.id === s.activeTurnId);
-      const next = s.characters[(i + 1) % s.characters.length];
-      s.activeTurnId = next.id;
-      pushEvent(s, deps, `Ход перешёл к ${next.name}`, next.id, "turn");
       return s;
     }
 
@@ -784,7 +772,6 @@ export function reduce(state: GameState, action: Action, deps: ReducerDeps = def
         if (action.outcome === "win") hero.wins += 1;
         if (action.outcome === "loss") hero.losses += 1;
         if (action.outcome === "escape") hero.escapes += 1;
-        if (action.outcome === "other") hero.otherOutcomes += 1;
         const delta = heroTotal(s, battle) - monsterTotal(battle);
         if (action.outcome === "win") {
           // Первая подтверждённая победа фиксирует перевес даже отрицательным,
@@ -869,7 +856,6 @@ export function reduce(state: GameState, action: Action, deps: ReducerDeps = def
       s.characters = s.characters.filter((ch) => ch.id !== action.charId);
       s.adminIndex = 0;
       if (s.activeCharacterId === action.charId) s.activeCharacterId = s.characters[0]?.id ?? "";
-      if (s.activeTurnId === action.charId) s.activeTurnId = s.characters[0]?.id ?? "";
       pushEvent(s, deps, `${c.name} удалён из партии`, c.id, "character");
       return s;
     }
@@ -1044,7 +1030,6 @@ export const action = {
   setRulesQuery: (query: string): Action => ({ type: "setRulesQuery", query }),
   nextAdmin: (): Action => ({ type: "nextAdmin" }),
   prevAdmin: (): Action => ({ type: "prevAdmin" }),
-  nextTurn: (): Action => ({ type: "nextTurn" }),
   stepLevel: (charId: string, delta: number): Action => ({ type: "stepLevel", charId, delta }),
   stepBonus: (charId: string, delta: number): Action => ({ type: "stepBonus", charId, delta }),
   setLevel: (charId: string, value: number): Action => ({ type: "setLevel", charId, value }),

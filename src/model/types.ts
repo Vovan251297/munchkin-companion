@@ -4,7 +4,7 @@ import type { SessionHistory } from "./history";
 
 export type Gender = "Мужской" | "Женский" | "Не выбран";
 export type Role = "admin" | "player";
-export type Outcome = "win" | "loss" | "escape" | "other";
+export type Outcome = "win" | "loss" | "escape";
 
 export type ScreenId =
   | "home"
@@ -152,7 +152,6 @@ export interface GameState {
   /** Завершённые участия по постоянным профилям; переживает новые комнаты. */
   history: SessionHistory;
   adminIndex: number;
-  activeTurnId: string;
   activeCharacterId: string;
   settings: PartySettings;
   roomCode: string;
@@ -188,7 +187,6 @@ export type Action =
   | { type: "setRulesQuery"; query: string }
   | { type: "nextAdmin" }
   | { type: "prevAdmin" }
-  | { type: "nextTurn" }
   | { type: "stepLevel"; charId: string; delta: number }
   | { type: "stepBonus"; charId: string; delta: number }
   | { type: "setLevel"; charId: string; value: number }
