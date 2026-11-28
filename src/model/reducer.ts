@@ -40,6 +40,14 @@ import {
 import { archiveCharacters, makeSessionKey } from "./history";
 import { CLASSES, NO_CLASS, RACES, SECOND_CLASSES } from "./constants";
 
+/**
+ * Экшены управления текущей партией. Объявлены здесь, чтобы не менять
+ * общий Action из types.ts: фабрики возвращают Action для совместимости
+ * с существующими dispatch-подписями, а редьюсер принимает расширенный тип.
+ */
+type PartyManagementAction = { type: "reset-party" } | { type: "delete-party" };
+export type ReducerAction = Action | PartyManagementAction;
+
 export interface ReducerDeps {
   now: () => number;
   random: () => number;
@@ -201,7 +209,11 @@ const OUTCOME_LABEL: Record<Outcome, string> = {
   escape: "побег",
 };
 
-export function reduce(state: GameState, action: Action, deps: ReducerDeps = defaultDeps): GameState {
+export function reduce(
+  state: GameState,
+  action: ReducerAction,
+  deps: ReducerDeps = defaultDeps,
+): GameState {
   switch (action.type) {
     case "go": {
       const s = cloneState(state);
@@ -348,6 +360,47 @@ export function reduce(state: GameState, action: Action, deps: ReducerDeps = def
       pushEvent(s, deps, "Создана комната: все персонажи начинают с уровня 1", "party", "party");
       s.screen = "lobby";
       s.modal = { kind: "none" };
+      return s;
+    }
+
+    case "reset-party": {
+      // Новая игра тем же составом: комната, LAN-сессия и история не трогаются.
+      if (state.role !== "admin") return state;
+      const s = cloneState(state);
+      s.characters = s.characters.map((c) => ({
+        ...makeChar(c.id, c.name, c.profileId),
+        gender: c.gender,
+      }));
+      s.battle = null;
+      s.curseAcks = [];
+      s.diceValue = null;
+      s.timerRunning = false;
+      s.timerLeft = s.settings.turnSeconds;
+      s.modal = { kind: "none" };
+      s.events = [];
+      pushEvent(s, deps, "Партия сброшена — начата новая игра", "party", "party");
+      s.toast = "Партия сброшена";
+      return s;
+    }
+
+    case "delete-party": {
+      // Удаление доступно любой роли: зависшую партию можно покинуть без хоста.
+      // Архив не пополняется — текущая партия в историю не попадает.
+      const s = cloneState(state);
+      s.roomCode = "";
+      s.partyStarted = false;
+      s.characters = [];
+      s.activeCharacterId = "";
+      s.localPlayerId = "";
+      s.battle = null;
+      s.curseAcks = [];
+      s.events = [];
+      s.diceValue = null;
+      s.timerRunning = false;
+      s.timerLeft = s.settings.turnSeconds;
+      s.modal = { kind: "none" };
+      s.screen = "home";
+      s.toast = "Партия удалена";
       return s;
     }
 
@@ -1019,6 +1072,8 @@ export const action = {
       : { type: "joinRoom", profileId, roomCode, playerName },
   createRoom: (hostName?: string): Action =>
     hostName === undefined ? { type: "createRoom" } : { type: "createRoom", hostName },
+  resetParty: (): Action => ({ type: "reset-party" } as unknown as Action),
+  deleteParty: (): Action => ({ type: "delete-party" } as unknown as Action),
   startParty: (): Action => ({ type: "startParty" }),
   setRole: (role: Role): Action => ({ type: "setRole", role }),
   setEpic: (epic: boolean): Action => ({ type: "setEpic", epic }),
