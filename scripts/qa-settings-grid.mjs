@@ -182,6 +182,8 @@ async function main() {
       const { action } = await import("/src/model/reducer.ts");
       store.dispatch(action.createRoom("Гимли"));
       store.dispatch(action.startParty());
+      const hero = store.getState().characters[0];
+      store.dispatch(action.setLevel(hero.id, 5));
       store.dispatch(action.toggleTimerSetting("turn"));
       store.dispatch(action.go("settings"));
       store.dispatch(action.toast("Настройки партии сохранены"));
@@ -200,7 +202,7 @@ async function main() {
 
       const m = await measureSettings(page);
       assert.ok(m.overflow <= 1, `Horizontal overflow at ${w}px: ${m.overflow}`);
-      assert.equal(m.cards.length, 2, `Expected 2 cards at ${w}px`);
+      assert.equal(m.cards.length, 3, `Expected 3 cards at ${w}px`);
       assert.ok(m.hasDiceBar, `Expected TavernDiceBar at ${w}px`);
       assert.ok(m.hasBottomNav, `Expected TavernBottomNav at ${w}px`);
 
@@ -264,11 +266,49 @@ async function main() {
       );
     }
 
-    // Scenario 2: Pre-party (from HomeScreen)
+    // Scenario 1b: Party actions (reset + delete) at 390x844
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.evaluate(async () => {
       const { store } = await import("/src/store/store.ts");
       const { action } = await import("/src/model/reducer.ts");
-      store.dispatch(action.createRoom("Гимли"));
+      store.dispatch(action.clearToast());
+    });
+    await page.locator(".tavern-settings-party-actions").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(80);
+    await page.screenshot({ path: path.join(SHOT_DIR, "settings_party_actions_390.png"), fullPage: true });
+
+    await page.click('button:has-text("Сбросить партию")');
+    await page.waitForSelector('[role="dialog"]');
+    assert.equal(
+      await page.locator("#settings-party-confirm-title").textContent(),
+      "Сбросить партию?",
+    );
+    await page.screenshot({ path: path.join(SHOT_DIR, "settings_reset_confirm_390.png") });
+    await page.click('[role="dialog"] button:has-text("Сбросить")');
+    await page.waitForTimeout(80);
+    assert.equal(await page.locator('[role="dialog"]').count(), 0, "Reset confirm dialog must close");
+    const levelAfterReset = await page.evaluate(async () => {
+      const { store } = await import("/src/store/store.ts");
+      return store.getState().characters[0]?.level;
+    });
+    assert.equal(levelAfterReset, 1, `Expected hero level 1 after reset, got ${levelAfterReset}`);
+    console.log("[settings reset party] level reset to 1");
+
+    await page.click('button:has-text("Удалить партию")');
+    await page.waitForSelector('[role="dialog"]');
+    await page.click('[role="dialog"] button:has-text("Удалить")');
+    await page.waitForSelector(".tavern-home");
+    assert.equal(
+      await page.locator('button:has-text("Продолжить партию")').count(),
+      0,
+      "Continue party button must disappear after deleteParty",
+    );
+    console.log("[settings delete party] navigated to HomeScreen without Continue button");
+
+    // Scenario 2: Pre-party (from HomeScreen, no active party)
+    await page.evaluate(async () => {
+      const { store } = await import("/src/store/store.ts");
+      const { action } = await import("/src/model/reducer.ts");
       store.dispatch(action.clearToast());
       store.dispatch(action.go("settings"));
     });

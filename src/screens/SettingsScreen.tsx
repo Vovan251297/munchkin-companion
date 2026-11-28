@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch, useGame } from "../store/store";
 import { action } from "../model/reducer";
+import { useSafeLan } from "../net";
 import {
   BookIcon,
+  CloseIcon,
   GearIcon,
   ParchmentCard,
   ScrollIcon,
@@ -22,10 +24,35 @@ import {
 export function SettingsScreen() {
   const state = useGame();
   const dispatch = useDispatch();
+  const lan = useSafeLan();
   const [confirmClear, setConfirmClear] = useState(false);
+  const [partyConfirm, setPartyConfirm] = useState<"reset" | "delete" | null>(null);
 
   const isAdmin = state.role === "admin";
   const tableScreen = isAdmin ? "admin" : "player";
+  const hasActiveParty = Boolean(state.roomCode || state.characters.length > 0);
+
+  useEffect(() => {
+    if (!partyConfirm) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setPartyConfirm(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [partyConfirm]);
+
+  const handleConfirmResetParty = () => {
+    dispatch(action.resetParty());
+    setPartyConfirm(null);
+  };
+
+  const handleConfirmDeleteParty = () => {
+    lan.disconnectLan();
+    dispatch(action.deleteParty());
+    setPartyConfirm(null);
+  };
 
   const handleClearStorage = () => {
     try {
@@ -177,6 +204,43 @@ export function SettingsScreen() {
             </ParchmentCard>
           )}
 
+          {hasActiveParty && (
+            <ParchmentCard title="Управление партией">
+              <div className="tavern-settings-party-actions">
+                {isAdmin && (
+                  <div className="tavern-settings-party-item">
+                    <TavernButton
+                      variant="parchment"
+                      size="action"
+                      fullWidth
+                      onClick={() => setPartyConfirm("reset")}
+                    >
+                      Сбросить партию
+                    </TavernButton>
+                    <p className="tavern-table-note">
+                      Обнулит уровни, бонусы, расы/классы, проклятия, бой и журнал, но сохранит состав и комнату.
+                    </p>
+                  </div>
+                )}
+
+                <div className="tavern-settings-party-item">
+                  <TavernButton
+                    variant="primary"
+                    size="action"
+                    fullWidth
+                    icon={<TrashIcon size={18} />}
+                    onClick={() => setPartyConfirm("delete")}
+                  >
+                    Удалить партию
+                  </TavernButton>
+                  <p className="tavern-table-note">
+                    Удалит текущую партию без сохранения в историю и закроет LAN-соединение.
+                  </p>
+                </div>
+              </div>
+            </ParchmentCard>
+          )}
+
           <ParchmentCard title="Приложение и данные">
             <p className="tavern-table-note">
               Локальная сеть без интернета · единая тема «Таверна»
@@ -288,6 +352,75 @@ export function SettingsScreen() {
             ]}
           />
         </footer>
+      )}
+
+      {partyConfirm && (
+        <div
+          className="tavern-modal-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPartyConfirm(null);
+          }}
+        >
+          <div
+            className="tavern-modal-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="settings-party-confirm-title"
+          >
+            <ParchmentCard className="tavern-modal-card">
+              <div className="tavern-modal-body">
+                <div
+                  className={
+                    partyConfirm === "delete"
+                      ? "tavern-modal-head tavern-modal-head--danger"
+                      : "tavern-modal-head"
+                  }
+                >
+                  <div className="tavern-modal-title-wrap">
+                    <h2 id="settings-party-confirm-title" className="tavern-modal-title">
+                      {partyConfirm === "reset" ? "Сбросить партию?" : "Удалить партию?"}
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    className="tavern-modal-close"
+                    aria-label="Закрыть"
+                    onClick={() => setPartyConfirm(null)}
+                  >
+                    <CloseIcon size={18} />
+                  </button>
+                </div>
+
+                <p className="tavern-table-note">
+                  {partyConfirm === "reset"
+                    ? "Уровни, бонусы, расы, классы, проклятия, активный бой и журнал будут обнулены. Игроки и LAN-комната останутся."
+                    : "Текущая партия будет удалена без сохранения в историю, а LAN-соединение закрыто."}
+                </p>
+
+                <div className="tavern-settings-confirm-row">
+                  <TavernButton
+                    variant="parchment"
+                    size="action"
+                    fullWidth
+                    onClick={() => setPartyConfirm(null)}
+                  >
+                    Отмена
+                  </TavernButton>
+                  <TavernButton
+                    variant="primary"
+                    size="action"
+                    fullWidth
+                    onClick={
+                      partyConfirm === "reset" ? handleConfirmResetParty : handleConfirmDeleteParty
+                    }
+                  >
+                    {partyConfirm === "reset" ? "Сбросить" : "Удалить"}
+                  </TavernButton>
+                </div>
+              </div>
+            </ParchmentCard>
+          </div>
+        </div>
       )}
     </div>
   );

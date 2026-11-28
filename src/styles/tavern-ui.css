@@ -2543,6 +2543,18 @@
   gap: 8px;
 }
 
+.tavern-settings-party-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tavern-settings-party-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .tavern-settings-confirm {
   padding: 10px;
   border-radius: 8px;

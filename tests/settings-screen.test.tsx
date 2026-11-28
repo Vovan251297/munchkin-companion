@@ -89,4 +89,65 @@ describe("SettingsScreen & Tavern Toast (v0.4)", () => {
     expect(toast.className).toContain("tavern-toast--above-dock");
     expect(toast.textContent).toBe("Настройки сохранены");
   });
+
+  it("shows both reset and delete party buttons for admin, only delete for player, and hides card when no active party", () => {
+    store.dispatch(action.createRoom("Гимли"));
+    store.dispatch(action.startParty());
+    store.dispatch(action.go("settings"));
+
+    const { rerender } = render(<SettingsScreen />);
+    expect(screen.getByRole("heading", { name: "Управление партией" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Сбросить партию" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Удалить партию" })).toBeTruthy();
+
+    store.dispatch(action.setRole("player"));
+    rerender(<SettingsScreen />);
+    expect(screen.getByRole("heading", { name: "Управление партией" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Сбросить партию" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Удалить партию" })).toBeTruthy();
+
+    store.dispatch(action.deleteParty());
+    store.dispatch(action.go("settings"));
+    rerender(<SettingsScreen />);
+    expect(screen.queryByRole("heading", { name: "Управление партией" })).toBeNull();
+  });
+
+  it("resets party progress with confirmation and preserves room, and deletes party without history", () => {
+    store.dispatch(action.createRoom("Гимли"));
+    store.dispatch(action.startParty());
+    const hero = store.getState().characters[0];
+    const roomBefore = store.getState().roomCode;
+    const historyBefore = store.getState().history;
+    store.dispatch(action.setLevel(hero.id, 6));
+    store.dispatch(action.startBattle(hero.id));
+    store.dispatch(action.go("settings"));
+
+    render(<SettingsScreen />);
+
+    // Отмена сброса не меняет состояние
+    fireEvent.click(screen.getByRole("button", { name: "Сбросить партию" }));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Сбросить партию?" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Отмена" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(store.getState().characters[0].level).toBe(6);
+    expect(store.getState().battle).not.toBeNull();
+
+    // Подтверждение сброса обнуляет уровень и бой, но сохраняет комнату
+    fireEvent.click(screen.getByRole("button", { name: "Сбросить партию" }));
+    fireEvent.click(screen.getByRole("button", { name: "Сбросить" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(store.getState().characters[0].level).toBe(1);
+    expect(store.getState().battle).toBeNull();
+    expect(store.getState().roomCode).toBe(roomBefore);
+
+    // Подтверждение удаления переводит на home, очищает комнату/персонажей и не пишет в историю
+    fireEvent.click(screen.getByRole("button", { name: "Удалить партию" }));
+    expect(screen.getByRole("heading", { name: "Удалить партию?" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Удалить" }));
+    expect(store.getState().screen).toBe("home");
+    expect(store.getState().roomCode).toBe("");
+    expect(store.getState().characters).toHaveLength(0);
+    expect(store.getState().history).toEqual(historyBefore);
+  });
 });
