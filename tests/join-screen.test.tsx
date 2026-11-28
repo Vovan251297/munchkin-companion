@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { JoinScreen } from "../src/screens/JoinScreen";
+import { LanProvider } from "../src/net";
 import { action } from "../src/model/reducer";
 import { store } from "../src/store/store";
 
 function resetJoin(lastUsedName = "Гимли") {
   localStorage.clear();
+  window.history.replaceState({}, "", "/");
   store.dispatch(action.createRoom(lastUsedName));
   store.dispatch(action.go("join"));
 }
@@ -16,6 +18,8 @@ beforeEach(() => resetJoin("Гимли"));
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  window.history.replaceState({}, "", "/");
+  vi.unstubAllGlobals();
 });
 
 describe("JoinScreen v0.4", () => {
@@ -81,5 +85,56 @@ describe("JoinScreen v0.4", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Назад" }));
     expect(store.getState().screen).toBe("home");
+  });
+
+  it("автозаполняет адрес хоста и код комнаты из query-параметров ?lan=...&room=... и подключается по WS", () => {
+    window.history.replaceState(
+      {},
+      "",
+      "/?lan=ws%3A%2F%2F192.168.1.42%3A8787&room=7f3k9",
+    );
+
+    const urls: string[] = [];
+    class MockWebSocket {
+      static OPEN = 1;
+      readyState = 0;
+      private listeners = new Map<string, Set<(event?: unknown) => void>>();
+      constructor(url: string) {
+        urls.push(url);
+      }
+      addEventListener(type: string, fn: (event?: unknown) => void) {
+        let set = this.listeners.get(type);
+        if (!set) {
+          set = new Set();
+          this.listeners.set(type, set);
+        }
+        set.add(fn);
+      }
+      removeEventListener(type: string, fn: (event?: unknown) => void) {
+        this.listeners.get(type)?.delete(fn);
+      }
+      send() {}
+      close() {
+        this.readyState = 3;
+      }
+    }
+    vi.stubGlobal("WebSocket", MockWebSocket);
+
+    render(
+      <LanProvider>
+        <JoinScreen />
+      </LanProvider>,
+    );
+
+    expect(screen.getByLabelText("Код комнаты")).toHaveValue("7F3K9");
+    expect(screen.getByLabelText("Адрес хоста (необязательно для офлайн)")).toHaveValue(
+      "ws://192.168.1.42:8787",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Подключиться" }));
+    expect(urls.length).toBe(1);
+    expect(urls[0]).toContain("ws://192.168.1.42:8787");
+    expect(urls[0]).toContain("room=7F3K9");
+    expect(screen.getByRole("button", { name: "Подключение..." })).toBeDisabled();
   });
 });

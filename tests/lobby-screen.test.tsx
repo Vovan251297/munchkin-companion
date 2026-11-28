@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { LobbyScreen } from "../src/screens/LobbyScreen";
+import { LanProvider } from "../src/net";
 import { action } from "../src/model/reducer";
 import { store } from "../src/store/store";
 
@@ -79,5 +80,63 @@ describe("LobbyScreen v0.4", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Назад" }));
     expect(store.getState().screen).toBe("home");
+  });
+
+  it("позволяет хосту открыть комнату по LAN, показывает SVG QR-код и отключает LAN", () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+
+    class MockWebSocket {
+      static OPEN = 1;
+      readyState = 1;
+      private listeners = new Map<string, Set<(event?: unknown) => void>>();
+      constructor(public url: string) {
+        queueMicrotask(() => this.emit("open"));
+      }
+      addEventListener(type: string, fn: (event?: unknown) => void) {
+        let set = this.listeners.get(type);
+        if (!set) {
+          set = new Set();
+          this.listeners.set(type, set);
+        }
+        set.add(fn);
+      }
+      removeEventListener(type: string, fn: (event?: unknown) => void) {
+        this.listeners.get(type)?.delete(fn);
+      }
+      private emit(type: string, event?: unknown) {
+        this.listeners.get(type)?.forEach((fn) => fn(event));
+      }
+      send() {}
+      close() {
+        this.readyState = 3;
+        this.emit("close", { code: 1000, reason: "" });
+      }
+    }
+    vi.stubGlobal("WebSocket", MockWebSocket);
+
+    render(
+      <LanProvider>
+        <LobbyScreen />
+      </LanProvider>,
+    );
+
+    const endpointInput = screen.getByLabelText("Адрес сервера LAN");
+    fireEvent.change(endpointInput, { target: { value: "192.168.1.42:8787" } });
+    fireEvent.click(screen.getByRole("button", { name: "Открыть комнату по LAN" }));
+
+    expect(screen.getByRole("img", { name: "QR-код комнаты" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Скопировать ссылку" }));
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining("lan=ws%3A%2F%2F192.168.1.42%3A8787&room="),
+    );
+    expect(screen.getByText("Ссылка скопирована")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Отключить LAN" }));
+    expect(screen.getByRole("button", { name: "Открыть комнату по LAN" })).toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 });

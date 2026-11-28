@@ -1,6 +1,7 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import { useDispatch, useGame } from "../store/store";
 import { action } from "../model/reducer";
+import { normalizeWsEndpoint, parseLanInvite, useSafeLan } from "../net";
 import {
   ParchmentCard,
   QrCodeIcon,
@@ -13,19 +14,29 @@ import {
 export function JoinScreen() {
   const state = useGame();
   const dispatch = useDispatch();
+  const lan = useSafeLan();
+
+  const initialInvite = useMemo(
+    () => parseLanInvite(typeof window !== "undefined" ? window.location.search : ""),
+    [],
+  );
 
   const [playerName, setPlayerName] = useState(() => state.lastUsedName);
-  const [roomCode, setRoomCode] = useState("");
+  const [roomCode, setRoomCode] = useState(() => initialInvite?.roomCode ?? "");
+  const [endpoint, setEndpoint] = useState(() => initialInvite?.endpoint ?? "");
   const [nameError, setNameError] = useState<string | undefined>(undefined);
   const [codeError, setCodeError] = useState<string | undefined>(undefined);
 
   const nameInputRef = useRef<HTMLInputElement>(null);
   const codeInputRef = useRef<HTMLInputElement>(null);
 
+  const isConnecting = lan.mode === "client" && lan.status === "connecting";
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     const trimmedName = playerName.trim();
     const normalizedCode = roomCode.trim().toUpperCase();
+    const trimmedEndpoint = endpoint.trim();
 
     const nextNameError = !trimmedName ? "Введите имя в партии" : undefined;
     const nextCodeError = !normalizedCode ? "Введите код комнаты" : undefined;
@@ -42,7 +53,16 @@ export function JoinScreen() {
       return;
     }
 
-    dispatch(action.joinRoom(state.localPlayerId, normalizedCode, trimmedName));
+    if (!trimmedEndpoint) {
+      dispatch(action.joinRoom(state.localPlayerId, normalizedCode, trimmedName));
+      return;
+    }
+
+    lan.connectToHost({
+      endpoint: normalizeWsEndpoint(trimmedEndpoint),
+      roomCode: normalizedCode,
+      playerName: trimmedName,
+    });
   };
 
   return (
@@ -94,16 +114,39 @@ export function JoinScreen() {
               }}
             />
           </div>
+
+          <div className="tavern-join-field-block tavern-lan-join-field">
+            <label htmlFor="join-lan-endpoint" className="tavern-setting-label">
+              Адрес хоста (необязательно для офлайн)
+            </label>
+            <TavernInput
+              id="join-lan-endpoint"
+              value={endpoint}
+              placeholder="Например, ws://192.168.1.42:8787"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              onChange={(e) => setEndpoint(e.target.value)}
+            />
+          </div>
+
           <div className="tavern-join-hint">
             <QrCodeIcon size={18} className="tavern-join-hint-icon" />
             <span>
-              Узнайте код у хоста партии. Вход по QR-коду появится в сетевом модуле LAN.
+              Оставьте адрес пустым для локальной проверки на одном устройстве или введите адрес
+              хоста из лобби / отсканируйте QR-код.
             </span>
           </div>
+
+          {lan.lastError && (
+            <p className="tavern-field-error" role="alert">
+              {lan.lastError}
+            </p>
+          )}
         </ParchmentCard>
 
-        <TavernButton variant="primary" size="action" type="submit">
-          Подключиться
+        <TavernButton variant="primary" size="action" type="submit" disabled={isConnecting}>
+          {isConnecting ? "Подключение..." : "Подключиться"}
         </TavernButton>
       </form>
     </TavernShell>

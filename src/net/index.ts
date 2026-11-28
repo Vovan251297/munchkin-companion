@@ -6,3 +6,4 @@ export * from "./clientSession";
 export * from "./wsTransport";
 export * from "./lanBridge";
 export * from "./lanContext";
+export * from "./lanInvite";

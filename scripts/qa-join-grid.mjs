@@ -221,6 +221,32 @@ async function main() {
       console.log(`[error ${w}x${h}] overflow=${m.overflow} alerts=${alertCount}`);
     }
 
+    // Сценарий 3: Автозаполнение из query-параметров ?lan=...&room=...
+    await page.goto(`${BASE_URL}/?lan=${encodeURIComponent("ws://192.168.1.42:8787")}&room=7F3K9`, {
+      waitUntil: "networkidle",
+    });
+    await page.evaluate(async () => {
+      const { store } = await import("/src/store/store.ts");
+      const { action } = await import("/src/model/reducer.ts");
+      store.dispatch(action.go("join"));
+    });
+    await page.waitForSelector("#join-lan-endpoint");
+
+    for (const [w, h] of [
+      [390, 844],
+      [320, 568],
+    ]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForTimeout(60);
+      const m = await measureJoin(page);
+      assert.ok(m.overflow <= 1, `Invite prefill overflow at ${w}px: ${m.overflow}`);
+      const codeVal = await page.inputValue("#join-room-code");
+      const lanVal = await page.inputValue("#join-lan-endpoint");
+      assert.equal(codeVal, "7F3K9");
+      assert.equal(lanVal, "ws://192.168.1.42:8787");
+      console.log(`[invite ${w}x${h}] overflow=${m.overflow} code=${codeVal} lan=${lanVal}`);
+    }
+
     assert.equal(errors.length, 0, `Console/page errors: ${errors.join(" | ")}`);
     console.log("QA Join Grid: ALL CHECKS PASSED");
   } finally {

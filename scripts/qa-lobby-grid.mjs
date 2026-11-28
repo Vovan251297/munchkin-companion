@@ -228,6 +228,92 @@ async function main() {
       console.log(`[player ${w}x${h}] overflow=${m.overflow} waitVisible=true`);
     }
 
+    // Сценарий 3: Хост открывает комнату по LAN -> SVG QR-код и статус
+    await page.addInitScript(() => {
+      window.WebSocket = class MockWebSocket {
+        static OPEN = 1;
+        constructor() {
+          this.readyState = 1;
+          this._listeners = new Map();
+          setTimeout(() => this._emit("open"), 10);
+        }
+        addEventListener(type, fn) {
+          let set = this._listeners.get(type);
+          if (!set) {
+            set = new Set();
+            this._listeners.set(type, set);
+          }
+          set.add(fn);
+        }
+        removeEventListener(type, fn) {
+          this._listeners.get(type)?.delete(fn);
+        }
+        _emit(type, ev) {
+          this._listeners.get(type)?.forEach((fn) => fn(ev));
+        }
+        send() {}
+        close() {
+          this.readyState = 3;
+          this._emit("close", { code: 1000, reason: "" });
+        }
+      };
+    });
+    await page.goto(BASE_URL, { waitUntil: "networkidle" });
+    await page.evaluate(async () => {
+      const { store } = await import("/src/store/store.ts");
+      const { action } = await import("/src/model/reducer.ts");
+      store.dispatch(action.createRoom("Гимли"));
+      store.dispatch(action.addParticipant("Лютик"));
+      store.dispatch(action.go("lobby"));
+    });
+    await page.waitForSelector(".tavern-lobby-stack");
+    await page.click('button:has-text("Открыть комнату по LAN")');
+    await page.waitForSelector(".tavern-qr-svg");
+
+    for (const [w, h] of [
+      [390, 844],
+      [320, 568],
+    ]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForTimeout(80);
+
+      const mLan = await measureLobby(page);
+      assert.ok(mLan.overflow <= 1, `LAN QR lobby overflow at ${w}px: ${mLan.overflow}`);
+
+      const qrBounds = await page.evaluate(() => {
+        const qr = document.querySelector(".tavern-qr-svg")?.getBoundingClientRect();
+        const card = document.querySelector(".tavern-lobby-stack > .tavern-card")?.getBoundingClientRect();
+        return qr && card
+          ? {
+              qrLeft: Math.round(qr.left),
+              qrRight: Math.round(qr.right),
+              qrWidth: Math.round(qr.width),
+              cardLeft: Math.round(card.left),
+              cardRight: Math.round(card.right),
+            }
+          : null;
+      });
+      assert.ok(qrBounds, `Missing QR SVG at ${w}px`);
+      assert.ok(
+        qrBounds.qrLeft >= qrBounds.cardLeft && qrBounds.qrRight <= qrBounds.cardRight,
+        `QR overflows card at ${w}px: ${JSON.stringify(qrBounds)}`,
+      );
+
+      for (const el of mLan.interactive) {
+        assert.ok(
+          el.width >= 44 && el.height >= 44,
+          `LAN tap target "${el.label}" too small (${el.width}x${el.height}) at ${w}px`,
+        );
+      }
+
+      if (w === 390) {
+        await page.screenshot({ path: path.join(SHOT_DIR, "lobby_390_lan_qr.png"), fullPage: true });
+      }
+      console.log(
+        `[lan-qr ${w}x${h}] overflow=${mLan.overflow} qrW=${qrBounds.qrWidth}px`,
+      );
+    }
+
     assert.equal(errors.length, 0, `Console/page errors: ${errors.join(" | ")}`);
     console.log("QA Lobby Grid: ALL CHECKS PASSED");
   } finally {
