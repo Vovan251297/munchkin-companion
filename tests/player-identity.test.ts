@@ -243,3 +243,92 @@ describe("создание комнаты хостом", () => {
     expect(aggregateProfile(s.history, localId).cursesGot).toBe(1);
   });
 });
+
+describe("вход в комнату v0.4", () => {
+  function lobbyWithName(deps: ReducerDeps) {
+    const initial = createInitialState(1_000);
+    expect(initial.profiles.some((p) => p.id === initial.localPlayerId)).toBe(false);
+    return reduce(initial, action.createRoom("Гимли"), deps);
+  }
+
+  it("пустое имя отклоняется без изменения комнаты и прежнего имени", () => {
+    const deps = makeDeps();
+    const before = lobbyWithName(deps);
+    const rejected = reduce(
+      before,
+      action.joinRoom(before.localPlayerId, before.roomCode, "   "),
+      deps,
+    );
+
+    expect(rejected.toast).toBe("Введите имя в партии");
+    expect(rejected.screen).toBe(before.screen);
+    expect(rejected.roomCode).toBe(before.roomCode);
+    expect(rejected.characters).toEqual(before.characters);
+    expect(rejected.lastUsedName).toBe(before.lastUsedName);
+  });
+
+  it("пустой код комнаты отклоняется без изменения комнаты и прежнего имени", () => {
+    const deps = makeDeps();
+    const before = lobbyWithName(deps);
+    const rejected = reduce(
+      before,
+      action.joinRoom(before.localPlayerId, "  ", "Лютик"),
+      deps,
+    );
+
+    expect(rejected.toast).toBe("Введите код комнаты");
+    expect(rejected.screen).toBe(before.screen);
+    expect(rejected.roomCode).toBe(before.roomCode);
+    expect(rejected.characters).toEqual(before.characters);
+    expect(rejected.lastUsedName).toBe(before.lastUsedName);
+  });
+
+  it("входит по localPlayerId и имени, создавая стартового персонажа", () => {
+    const deps = makeDeps();
+    const initial = createInitialState(1_000);
+    const localId = initial.localPlayerId;
+    expect(initial.characters.some((c) => c.profileId === localId)).toBe(false);
+
+    const s = reduce(initial, action.joinRoom(localId, " ab12c ", "  Лютик  "), deps);
+
+    expect(s.screen).toBe("lobby");
+    expect(s.role).toBe("player");
+    expect(s.roomCode).toBe("AB12C");
+    expect(s.selectedProfileId).toBe(localId);
+    expect(s.lastUsedName).toBe("Лютик");
+    expect(s.toast).toBe("");
+    expect(s.profiles).toEqual(initial.profiles);
+
+    const joined = s.characters.filter((c) => c.profileId === localId);
+    expect(joined).toHaveLength(1);
+    expect(s.activeCharacterId).toBe(joined[0].id);
+    expect(joined[0].name).toBe("Лютик");
+    expect(joined[0]).toMatchObject({
+      level: 1,
+      bonus: 0,
+      race: "Человек",
+      cls: "Без класса",
+      cursed: false,
+    });
+    expect(s.events.some((event) => event.label.includes("Лютик"))).toBe(true);
+  });
+
+  it("повторный вход обновляет имя, не создавая второго персонажа", () => {
+    const deps = makeDeps();
+    const initial = createInitialState(1_000);
+    const localId = initial.localPlayerId;
+    const first = reduce(initial, action.joinRoom(localId, "ab12c", "Лютик"), deps);
+    const firstChar = first.characters.find((c) => c.profileId === localId);
+    expect(firstChar).toBeDefined();
+
+    const second = reduce(first, action.joinRoom(localId, "ab12c", "Бард Лютик"), deps);
+    const matches = second.characters.filter((c) => c.profileId === localId);
+
+    expect(matches).toHaveLength(1);
+    expect(matches[0].id).toBe(firstChar!.id);
+    expect(matches[0].name).toBe("Бард Лютик");
+    expect(second.activeCharacterId).toBe(firstChar!.id);
+    expect(second.lastUsedName).toBe("Бард Лютик");
+    expect(second.screen).toBe("lobby");
+  });
+});

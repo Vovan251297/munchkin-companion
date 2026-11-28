@@ -255,22 +255,58 @@ export function reduce(state: GameState, action: Action, deps: ReducerDeps = def
     }
 
     case "joinRoom": {
-      const playerName = action.playerName?.trim();
-      if (playerName === "") return setToast(cloneState(state), "Введите имя в партии");
-      const enteredCode = action.roomCode?.trim().toUpperCase();
-      const currentCode = state.roomCode.trim().toUpperCase();
-      if (enteredCode !== undefined && enteredCode !== currentCode) {
-        return setToast(
-          cloneState(state),
-          `Неверный код комнаты. Текущая демо-комната: ${state.roomCode}`,
-        );
+      if (action.playerName === undefined) {
+        // v0.3: вход через постоянный профиль в демо-комнату.
+        const enteredCode = action.roomCode?.trim().toUpperCase();
+        const currentCode = state.roomCode.trim().toUpperCase();
+        if (enteredCode !== undefined && enteredCode !== currentCode) {
+          return setToast(
+            cloneState(state),
+            `Неверный код комнаты. Текущая демо-комната: ${state.roomCode}`,
+          );
+        }
+        const s = cloneState(state);
+        s.selectedProfileId = action.profileId;
+        s.role = "player";
+        // В уже запущенную демо-партию игрок попадает сразу в свой экран.
+        s.screen = s.partyStarted ? "player" : "lobby";
+        s.modal = { kind: "none" };
+        syncCurseModal(s);
+        return s;
+      }
+
+      // v0.4: локальный игрок входит по имени, без записи в profiles[].
+      const trimmedName = action.playerName.trim();
+      if (trimmedName.length === 0) return setToast(cloneState(state), "Введите имя в партии");
+      const normalizedCode = (action.roomCode ?? "").trim().toUpperCase();
+      if (normalizedCode.length === 0) {
+        return setToast(cloneState(state), "Введите код комнаты");
       }
       const s = cloneState(state);
-      s.selectedProfileId = action.profileId;
+      const pid = action.profileId || s.localPlayerId;
+      s.roomCode = normalizedCode;
       s.role = "player";
-      // В уже запущенную демо-партию игрок попадает сразу в свой экран.
-      s.screen = s.partyStarted ? "player" : "lobby";
-      if (playerName !== undefined) s.lastUsedName = playerName;
+      s.selectedProfileId = pid;
+      s.lastUsedName = trimmedName;
+      s.screen = "lobby";
+      const existing = s.characters.find((c) => c.profileId === pid);
+      if (existing) {
+        existing.name = trimmedName;
+        s.activeCharacterId = existing.id;
+      } else {
+        const newChar = makeChar(deps.newId(), trimmedName, pid);
+        s.characters.push(newChar);
+        s.activeCharacterId = newChar.id;
+      }
+      pushEvent(
+        s,
+        deps,
+        `Игрок ${trimmedName} вошёл в комнату ${normalizedCode}`,
+        pid,
+        "join",
+        trimmedName,
+      );
+      s.toast = "";
       s.modal = { kind: "none" };
       syncCurseModal(s);
       return s;
