@@ -5,6 +5,7 @@ import "@fontsource/pt-serif/700.css";
 import "./styles.css";
 import "./app-layout.css";
 import "./styles/tavern-tokens.css";
+import "./styles/tavern-ui.css";
 import { App } from "./App";
 
 createRoot(document.getElementById("root")!).render(
