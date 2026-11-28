@@ -1838,3 +1838,213 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+
+/* Модальные окна «Таверны» (ModalHost) */
+.tavern-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  padding: var(--tavern-gutter, 16px);
+  background: rgba(20, 10, 8, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.tavern-modal-dialog {
+  width: 100%;
+  max-width: min(calc(100vw - 32px), 408px);
+  max-height: calc(100dvh - 32px);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tavern-modal-card {
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+}
+
+.tavern-modal-card > .tavern-card-body {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.tavern-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tavern-space-2, 8px);
+  min-height: var(--tavern-tap-min, 44px);
+}
+
+.tavern-modal-head--danger {
+  color: #7A1616;
+}
+
+.tavern-modal-head--danger .tavern-modal-title {
+  color: #7A1616;
+}
+
+.tavern-modal-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tavern-modal-title-icon {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.tavern-modal-curse-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #7A1616;
+}
+
+.tavern-modal-title {
+  margin: 0;
+  color: var(--tavern-wood, #341D19);
+  font-family: var(--tavern-font-serif);
+  font-size: var(--tavern-text-card-title, 1.375rem);
+  font-weight: 700;
+  line-height: var(--tavern-leading-card-title, 1.25);
+  overflow-wrap: break-word;
+}
+
+.tavern-modal-close {
+  width: var(--tavern-tap-min, 44px);
+  height: var(--tavern-tap-min, 44px);
+  min-width: var(--tavern-tap-min, 44px);
+  min-height: var(--tavern-tap-min, 44px);
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--tavern-parchment-edge, #C9A678);
+  border-radius: 8px;
+  background-color: var(--tavern-parchment-light, #EFE0C7);
+  color: var(--tavern-wood, #341D19);
+  cursor: pointer;
+}
+
+.tavern-modal-close:focus-visible {
+  outline: 2px solid var(--tavern-gold-bright, #F0C98D);
+  outline-offset: 2px;
+}
+
+.tavern-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tavern-space-3, 12px);
+  min-width: 0;
+}
+
+.tavern-modal-form,
+.tavern-modal-outcomes,
+.tavern-modal-list,
+.tavern-modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tavern-space-2, 8px);
+  min-width: 0;
+}
+
+.tavern-modal-field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tavern-space-2, 8px);
+  flex-wrap: wrap;
+}
+
+.tavern-modal-candidate {
+  width: 100%;
+  min-height: var(--tavern-tap-min, 44px);
+  padding: 8px 10px;
+  margin: 0;
+  border: 1px solid var(--tavern-parchment-edge, #C9A678);
+  border-radius: 8px;
+  background-color: var(--tavern-parchment-light, #EFE0C7);
+  color: var(--tavern-wood, #341D19);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tavern-space-2, 8px);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tavern-modal-candidate:hover {
+  filter: brightness(0.97);
+}
+
+.tavern-modal-candidate:focus-visible {
+  outline: 2px solid var(--tavern-gold-bright, #F0C98D);
+  outline-offset: 1px;
+}
+
+.tavern-modal-candidate-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tavern-modal-cancel {
+  width: 100%;
+  min-height: var(--tavern-tap-min, 44px);
+  padding: 8px 16px;
+  margin: 0;
+  border: 1.5px solid var(--tavern-bronze, #594929);
+  border-radius: 8px;
+  background-color: transparent;
+  color: var(--tavern-wood, #341D19);
+  font-family: var(--tavern-font-serif);
+  font-size: var(--tavern-text-body, 1rem);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tavern-modal-cancel:hover {
+  background-color: rgba(89, 73, 41, 0.12);
+}
+
+.tavern-modal-cancel:focus-visible {
+  outline: 2px solid var(--tavern-gold-bright, #F0C98D);
+  outline-offset: 2px;
+}
+
+.tavern-modal-curse-box {
+  padding: 12px;
+  border-radius: 8px;
+  background-color: var(--tavern-burgundy, #5E201E);
+  color: var(--tavern-parchment, #E5CCAA);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tavern-modal-curse-lead {
+  margin: 0;
+  font-family: var(--tavern-font-serif);
+  font-size: var(--tavern-text-body, 1rem);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.tavern-modal-curse-note {
+  margin: 0;
+  font-family: var(--tavern-font-sans);
+  font-size: var(--tavern-text-caption, 0.875rem);
+  line-height: var(--tavern-leading-caption, 1.35);
+  opacity: 0.94;
+}

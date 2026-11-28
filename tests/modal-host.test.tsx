@@ -1,0 +1,114 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { ModalHost } from "../src/screens/ModalHost";
+import { action } from "../src/model/reducer";
+import { store } from "../src/store/store";
+
+function setupParty(withBattle = true) {
+  localStorage.clear();
+  store.dispatch(action.createRoom("Гимли"));
+  store.dispatch(action.addParticipant("Лютик"));
+  store.dispatch(action.startParty());
+  if (withBattle) {
+    const hero = store.getState().characters[0];
+    store.dispatch(action.startBattle(hero.id));
+  }
+}
+
+beforeEach(() => setupParty(true));
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+describe("ModalHost v0.4", () => {
+  it("result: рендерит ровно 3 исхода без «Другое завершение» и завершает бой", () => {
+    store.dispatch(action.openModal({ kind: "result" }));
+    const { rerender } = render(<ModalHost />);
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Победа игрока" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Смывка" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Победа монстра" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Другое завершение/i })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Победа игрока" }));
+    expect(store.getState().battle).toBeNull();
+
+    // Проверка Смывка и Победа монстра
+    setupParty(true);
+    store.dispatch(action.openModal({ kind: "result" }));
+    rerender(<ModalHost />);
+    fireEvent.click(screen.getByRole("button", { name: "Смывка" }));
+    expect(store.getState().battle).toBeNull();
+
+    setupParty(true);
+    store.dispatch(action.openModal({ kind: "result" }));
+    rerender(<ModalHost />);
+    fireEvent.click(screen.getByRole("button", { name: "Победа монстра" }));
+    expect(store.getState().battle).toBeNull();
+  });
+
+  it("curse-alert: блокирующая — не закрывается фоном и Escape, закрывается только по подтверждению", () => {
+    setupParty(false);
+    const hero = store.getState().characters[0];
+    store.dispatch(action.toggleCurse(hero.id));
+    store.dispatch(action.startBattle(hero.id));
+
+    const { container } = render(<ModalHost />);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByText("Проклятие в бою!")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Закрыть" })).toBeNull();
+
+    fireEvent.click(container.querySelector(".tavern-modal-backdrop")!);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Понял, учту в бою" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("monster: добавляет монстра с заданной силой и закрывает модалку", () => {
+    store.dispatch(action.openModal({ kind: "monster", editId: null }));
+    render(<ModalHost />);
+
+    fireEvent.change(screen.getByLabelText("Точная сила монстра"), { target: { value: "14" } });
+    fireEvent.click(screen.getByRole("button", { name: "Добавить" }));
+
+    expect(store.getState().battle?.monsters).toHaveLength(2);
+    expect(store.getState().battle?.monsters[1].power).toBe(14);
+    expect(store.getState().modal.kind).toBe("none");
+  });
+
+  it("helper: выбор помощника добавляет его в бой, а проклятый помощник поднимает curse-alert", () => {
+    const helper = store.getState().characters[1];
+    store.dispatch(action.toggleCurse(helper.id));
+    store.dispatch(action.openModal({ kind: "helper" }));
+    render(<ModalHost />);
+
+    expect(screen.getByText("Проклят")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Лютик/ }));
+
+    expect(store.getState().battle?.helperId).toBe(helper.id);
+    expect(screen.getByText("Проклятие в бою!")).toBeInTheDocument();
+  });
+
+  it("new-participant: валидирует пустое имя и добавляет участника", () => {
+    setupParty(false);
+    store.dispatch(action.openModal({ kind: "new-participant" }));
+    render(<ModalHost />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Добавить" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Введите имя участника");
+
+    fireEvent.change(screen.getByLabelText("Имя участника"), { target: { value: "Геральт" } });
+    fireEvent.click(screen.getByRole("button", { name: "Добавить" }));
+
+    expect(store.getState().characters.some((c) => c.name === "Геральт")).toBe(true);
+    expect(store.getState().modal.kind).toBe("none");
+  });
+});
