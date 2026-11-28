@@ -10,6 +10,12 @@ import {
   createWebSocketRelayHostTransport,
   withRelayQuery,
 } from "./wsTransport";
+import {
+  createNativeLanHostTransport,
+  isNativeLanHostAvailable,
+  parsePortFromEndpoint,
+  type LanServerStartInfo,
+} from "./nativeLanTransport";
 
 /** Разрешённые игроку действия уходят хосту, всё остальное — локально. */
 export function actionToPlayerIntent(action: Action): PlayerIntent | null {
@@ -42,9 +48,16 @@ export interface BridgeStore {
 
 export interface LanBridgeOptions {
   store: BridgeStore;
-  /** Подмена транспорта нужна тестам и будущему нативному WS-серверу APK. */
+  /** Подмена транспорта нужна тестам и Web/dev-режима. */
   hostTransportFactory?: (endpoint: string, roomCode: string) => LanHostTransport;
   clientTransportFactory?: (endpoint: string, roomCode: string) => LanClientTransport;
+  /** Явная подмена проверки платформы и фабрики нативного сервера для тестов. */
+  isNativeHost?: () => boolean;
+  createNativeHostTransport?: (options: {
+    port: number;
+    onStarted: (info: LanServerStartInfo) => void;
+    onError: (message: string) => void;
+  }) => LanHostTransport;
 }
 
 export type LanMode = "offline" | "host" | "client";
@@ -61,7 +74,7 @@ export interface LanBridge {
   getSnapshot(): LanState;
   subscribe(listener: () => void): () => void;
   dispatch(action: Action): void;
-  startHosting(endpoint: string): void;
+  startHosting(endpoint?: string): void;
   connectToHost(options: { endpoint: string; roomCode: string; playerName?: string }): void;
   disconnectLan(): void;
   stop(): void;
@@ -81,6 +94,7 @@ export function createLanBridge(options: LanBridgeOptions): LanBridge {
   let client: ClientSession | null = null;
   let unsubscribers: Array<() => void> = [];
   let suppressBroadcast = false;
+  let hostGeneration = 0;
 
   const update = (patch: Partial<LanState>): void => {
     current = { ...current, ...patch };
@@ -88,6 +102,7 @@ export function createLanBridge(options: LanBridgeOptions): LanBridge {
   };
 
   const teardown = (): void => {
+    hostGeneration += 1;
     unsubscribers.forEach((unsubscribe) => unsubscribe());
     unsubscribers = [];
     client?.stop();
@@ -97,14 +112,39 @@ export function createLanBridge(options: LanBridgeOptions): LanBridge {
     suppressBroadcast = false;
   };
 
-  const startHosting = (endpoint: string): void => {
+  const startHosting = (endpoint?: string): void => {
     teardown();
-    update({ mode: "host", status: "connecting", endpoint, connectedPeers: 0, lastError: null });
+    const generation = hostGeneration;
+    const requestedEndpoint = endpoint ?? "";
+    update({
+      mode: "host",
+      status: "connecting",
+      endpoint: requestedEndpoint,
+      connectedPeers: 0,
+      lastError: null,
+    });
 
     const roomCode = store.getState().roomCode;
-    const transport = options.hostTransportFactory
-      ? options.hostTransportFactory(endpoint, roomCode)
-      : createWebSocketRelayHostTransport(endpoint, roomCode);
+    const useNativeHost = options.isNativeHost ? options.isNativeHost() : isNativeLanHostAvailable();
+    const transport = useNativeHost
+      ? (options.createNativeHostTransport ?? createNativeLanHostTransport)({
+          port: parsePortFromEndpoint(requestedEndpoint),
+          onStarted: (info) => {
+            if (generation !== hostGeneration) return;
+            update({ endpoint: info.endpoint || requestedEndpoint, status: "connected" });
+          },
+          onError: (message) => {
+            if (generation !== hostGeneration) return;
+            update(
+              current.status === "connecting"
+                ? { status: "error", lastError: message }
+                : { lastError: message },
+            );
+          },
+        })
+      : options.hostTransportFactory
+        ? options.hostTransportFactory(requestedEndpoint, roomCode)
+        : createWebSocketRelayHostTransport(requestedEndpoint, roomCode);
     const peers = new Set<string>();
 
     host = createHostSession({

@@ -7,3 +7,4 @@ export * from "./wsTransport";
 export * from "./lanBridge";
 export * from "./lanContext";
 export * from "./lanInvite";
+export * from "./nativeLanTransport";
