@@ -23,7 +23,7 @@ function resetGame(): void {
 }
 
 function battleSide(title: string): HTMLElement {
-  return screen.getByRole("heading", { name: title }).closest(".battle-side") as HTMLElement;
+  return screen.getByRole("heading", { name: title }).closest(".tavern-card") as HTMLElement;
 }
 
 beforeEach(resetGame);
@@ -118,11 +118,11 @@ describe("BattleScreen", () => {
     // Реальная разница: сила героя 1 против монстра 16.
     expect(screen.getByTestId("delta-value")).toHaveTextContent("−15");
 
-    fireEvent.click(within(battleSide("Игроки")).getByLabelText("Увеличить: Бонус"));
+    fireEvent.click(within(battleSide("Сторона игроков")).getByLabelText("Увеличить: Бонус"));
     expect(store.getState().battle!.heroBonus).toBe(1);
     expect(screen.getByTestId("delta-value")).toHaveTextContent("−14");
 
-    fireEvent.click(within(battleSide("Игроки")).getByLabelText("Увеличить: Штраф"));
+    fireEvent.click(within(battleSide("Сторона игроков")).getByLabelText("Увеличить: Штраф"));
     expect(store.getState().battle!.heroDebuff).toBe(1);
     expect(screen.getByTestId("delta-value")).toHaveTextContent("−15");
 

@@ -2,7 +2,6 @@ import { useDispatch, useGame } from "../store/store";
 import { action } from "../model/reducer";
 import {
   currentChar,
-  describeDelta,
   findChar,
   formatTimer,
   heroTotal,
@@ -10,189 +9,464 @@ import {
   personalBattlePower,
   power,
 } from "../model/state";
-import { BattleSide, Button, Stepper } from "../ui";
-import { ScreenShell, TopBar, TimerPanel } from "../components/Shell";
 import { charDetail } from "./shared";
+import {
+  BookIcon,
+  ClockIcon,
+  CloseIcon,
+  CurseIcon,
+  GearIcon,
+  HelperIcon,
+  HeroIcon,
+  MinusIcon,
+  MonsterIcon,
+  ParchmentCard,
+  PauseIcon,
+  PlayIcon,
+  PlusIcon,
+  PowerIcon,
+  ScrollIcon,
+  SwordsIcon,
+  TavernBottomNav,
+  TavernButton,
+  TavernDiceBar,
+  TavernShell,
+  TavernTopBar,
+  UsersIcon,
+} from "../components/tavern";
+
+function formatDelta(h: number, m: number): string {
+  const diff = h - m;
+  if (diff > 0) return `+${diff}`;
+  if (diff < 0) return `−${Math.abs(diff)}`;
+  return "0";
+}
 
 export function BattleScreen() {
   const state = useGame();
   const dispatch = useDispatch();
   const admin = state.role === "admin";
-
-  if (!state.battle) {
-    return (
-      <ScreenShell>
-        <TopBar title="Текущий бой" onBack={() => dispatch(action.go(admin ? "admin" : "player"))} />
-        <p className="muted-note">Сейчас нет активного боя.</p>
-        <Button onClick={() => dispatch(action.go("admin"))}>Вернуться</Button>
-      </ScreenShell>
-    );
-  }
+  const tableScreen = admin ? "admin" : "player";
 
   const b = state.battle;
-  const hero = findChar(state, b.heroId);
-  const helper = b.helperId ? findChar(state, b.helperId) : undefined;
-  const h = heroTotal(state, b);
-  const m = monsterTotal(b);
-  const delta = describeDelta(h, m);
+  const h = b ? heroTotal(state, b) : 0;
+  const m = b ? monsterTotal(b) : 0;
 
-  const mods = (side: "hero" | "monster") => (
-    <>
-      <Stepper
-        label="Бонус"
-        value={side === "hero" ? b.heroBonus : b.monsterBonus}
-        min={0}
-        onChange={(v) => dispatch(action.battleMod(side === "hero" ? "heroBonus" : "monsterBonus", v - (side === "hero" ? b.heroBonus : b.monsterBonus)))}
-      />
-      <Stepper
-        label="Штраф"
-        value={side === "hero" ? b.heroDebuff : b.monsterDebuff}
-        min={0}
-        onChange={(v) => dispatch(action.battleMod(side === "hero" ? "heroDebuff" : "monsterDebuff", v - (side === "hero" ? b.heroDebuff : b.monsterDebuff)))}
-      />
-    </>
-  );
-
-  const heroChildren = (
-    <>
-      <div className="roster">
-        {hero ? (
-          <div className="roster-entry">
-            <span style={{ flex: 1, minWidth: 0 }}>{hero.name}</span>
-            <strong>{power(hero)}</strong>
-          </div>
-        ) : null}
-        {helper ? (
-          <div className="roster-entry">
-            <span style={{ flex: 1, minWidth: 0 }}>{helper.name} · помощник</span>
-            <strong>{power(helper)}</strong>
-            {admin ? (
-              <button type="button" className="roster-remove" aria-label="Убрать помощника" onClick={() => dispatch(action.removeHelper())}>
-                ×
-              </button>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
-      {admin ? (
-        <>
-          {mods("hero")}
-          <Button variant="secondary" disabled={!!b.helperId} onClick={() => dispatch(action.openModal({ kind: "helper" }))}>
-            + Добавить помощника
-          </Button>
-        </>
-      ) : null}
-    </>
-  );
-
-  const monsterChildren = (
-    <>
-      <div className="roster">
-        {b.monsters.map((monster) => (
-          <div className="roster-entry" key={monster.id}>
-            <span style={{ flex: 1, minWidth: 0 }}>{monster.name}</span>
-            <strong>{monster.power}</strong>
-            {admin ? (
-              <>
-                <button
-                  type="button"
-                  className="roster-remove"
-                  aria-label="Изменить силу монстра"
-                  onClick={() => dispatch(action.openModal({ kind: "monster", editId: monster.id }))}
-                >
-                  ✎
-                </button>
-                <button
-                  type="button"
-                  className="roster-remove"
-                  aria-label="Удалить монстра"
-                  onClick={() => dispatch(action.removeMonster(monster.id))}
-                >
-                  ×
-                </button>
-              </>
-            ) : null}
-          </div>
-        ))}
-      </div>
-      {admin ? (
-        <>
-          {mods("monster")}
-          <Button variant="secondary" onClick={() => dispatch(action.openModal({ kind: "monster", editId: null }))}>
-            + Добавить монстра
-          </Button>
-        </>
-      ) : null}
-    </>
-  );
-
-  const me = currentChar(state);
-  const myInBattle = me.id === b.heroId || me.id === b.helperId;
+  const hero = b ? findChar(state, b.heroId) : undefined;
+  const helper = b?.helperId ? findChar(state, b.helperId) : undefined;
+  const me =
+    state.characters.find((c) => c.profileId === state.localPlayerId) ??
+    (state.characters.length > 0 ? currentChar(state) : undefined);
 
   return (
-    <ScreenShell>
-      <TopBar
-        title="Текущий бой"
-        onBack={() => dispatch(action.go(admin ? "admin" : "player"))}
-        right={<Button variant="ghost" onClick={() => dispatch(action.go("journal"))} aria-label="Журнал">☰</Button>}
-      />
-
-      {state.settings.fightTimer ? (
-        <TimerPanel
-          label="Бой"
-          left={formatTimer(state.timerLeft)}
-          running={state.timerRunning}
-          onToggle={() => dispatch(action.toggleTimer())}
-          onExtend={() => dispatch(action.extendTimer())}
-          onStop={() => dispatch(action.stopTimer())}
-          onReset={() => dispatch(action.resetTimer("fight"))}
-          readOnly={!admin}
+    <div className="tavern-table-layout">
+      <TavernShell headerVariant="compact" className="tavern-battle">
+        <TavernTopBar
+          title="Бой"
+          subtitle={b ? `Игроки ${h} : ${m} Монстры` : "Нет активного боя"}
+          onBack={() => dispatch(action.go(tableScreen))}
         />
-      ) : null}
 
-      <div className="battle-grid">
-        <BattleSide title="Игроки" total={h}>
-          {heroChildren}
-        </BattleSide>
-        <BattleSide title="Монстры" total={m}>
-          {monsterChildren}
-        </BattleSide>
-      </div>
-
-      <div className="delta-box">
-        <div className="muted">Разница в силе</div>
-        <div className="delta-value" data-testid="delta-value">
-          {delta.value}
-        </div>
-        <span className="muted">{delta.side}</span>
-      </div>
-
-      <div style={{ marginTop: 12 }}>
-        <h2 className="section-title">Мой персонаж</h2>
-        <div className="hero-card" data-testid="own-battle-card">
-          <div className="row" style={{ justifyContent: "space-between" }}>
-            <strong>{me.name}</strong>
-            <strong>{personalBattlePower(me, b)} сила</strong>
-          </div>
-          <div className="muted">{charDetail(me)}</div>
-          {!myInBattle && !b.helperId ? (
+        <div className="tavern-battle-stack">
+          {!b ? (
+            <ParchmentCard title="Бой не идёт">
+              <p className="tavern-table-note">
+                Начните бой с экрана стола, выбрав героя.
+              </p>
+              <TavernButton
+                variant="parchment"
+                size="action"
+                onClick={() => dispatch(action.go(tableScreen))}
+              >
+                Вернуться к столу
+              </TavernButton>
+            </ParchmentCard>
+          ) : (
             <>
-              <div className="divider" />
-              <div className="muted">
-                При вашей помощи: {h + power(me)} против {m}
-              </div>
-            </>
-          ) : null}
-        </div>
-      </div>
+              <ParchmentCard className="tavern-battle-scoreboard">
+                <div className="tavern-battle-score-grid">
+                  <div className="tavern-battle-score-side">
+                    <span className="tavern-battle-score-label">
+                      <HeroIcon size={18} />
+                      <span>Игроки</span>
+                    </span>
+                    <span className="tavern-battle-score-val">
+                      <PowerIcon size={16} />
+                      <strong>{h}</strong>
+                    </span>
+                  </div>
 
-      {admin ? (
-        <div className="actions">
-          <Button variant="primary" onClick={() => dispatch(action.openModal({ kind: "result" }))}>
-            Завершить бой
-          </Button>
+                  <div className="tavern-battle-delta-wrap">
+                    <span className="tavern-battle-delta-caption">Разница</span>
+                    <span className="tavern-battle-delta" data-testid="delta-value">
+                      {formatDelta(h, m)}
+                    </span>
+                  </div>
+
+                  <div className="tavern-battle-score-side tavern-battle-score-side--right">
+                    <span className="tavern-battle-score-label">
+                      <span>Монстры</span>
+                      <MonsterIcon size={18} />
+                    </span>
+                    <span className="tavern-battle-score-val">
+                      <strong>{m}</strong>
+                    </span>
+                  </div>
+                </div>
+              </ParchmentCard>
+
+              <ParchmentCard title="Сторона игроков">
+                <div className="tavern-battle-roster">
+                  {hero && (
+                    <div className="tavern-battle-entry">
+                      <div className="tavern-battle-entry-info">
+                        <div className="tavern-battle-entry-head">
+                          <HeroIcon size={16} />
+                          <span className="tavern-battle-entry-name">{hero.name}</span>
+                          {hero.cursed && (
+                            <span className="tavern-table-badge-curse">
+                              <CurseIcon size={13} />
+                              <span>Проклят</span>
+                            </span>
+                          )}
+                        </div>
+                        <span className="tavern-battle-entry-sub">{charDetail(hero)}</span>
+                      </div>
+                      <span className="tavern-battle-entry-power">
+                        <PowerIcon size={15} />
+                        <strong>{power(hero)}</strong>
+                      </span>
+                    </div>
+                  )}
+
+                  {helper && (
+                    <div className="tavern-battle-entry">
+                      <div className="tavern-battle-entry-info">
+                        <div className="tavern-battle-entry-head">
+                          <HelperIcon size={16} />
+                          <span className="tavern-battle-entry-name">{helper.name}</span>
+                          <span className="tavern-battle-role-tag">Помощник</span>
+                          {helper.cursed && (
+                            <span className="tavern-table-badge-curse">
+                              <CurseIcon size={13} />
+                              <span>Проклят</span>
+                            </span>
+                          )}
+                        </div>
+                        <span className="tavern-battle-entry-sub">{charDetail(helper)}</span>
+                      </div>
+                      <div className="tavern-battle-entry-right">
+                        <span className="tavern-battle-entry-power">
+                          <PowerIcon size={15} />
+                          <strong>{power(helper)}</strong>
+                        </span>
+                        {admin && (
+                          <button
+                            type="button"
+                            className="tavern-table-step-btn"
+                            aria-label="Убрать помощника"
+                            onClick={() => dispatch(action.removeHelper())}
+                          >
+                            <CloseIcon size={16} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {admin && !helper && (
+                  <button
+                    type="button"
+                    className="tavern-battle-add-btn"
+                    onClick={() => dispatch(action.openModal({ kind: "helper" }))}
+                  >
+                    <HelperIcon size={18} />
+                    <span>Добавить помощника</span>
+                  </button>
+                )}
+
+                {admin ? (
+                  <div className="tavern-table-steppers">
+                    <div className="tavern-table-mini-stepper" role="group" aria-label="Бонус игроков">
+                      <span className="tavern-table-mini-label">Бонус</span>
+                      <div className="tavern-table-mini-btns">
+                        <button
+                          type="button"
+                          className="tavern-table-step-btn"
+                          aria-label="Уменьшить: Бонус"
+                          disabled={b.heroBonus <= 0}
+                          onClick={() => dispatch(action.battleMod("heroBonus", -1))}
+                        >
+                          <MinusIcon size={16} />
+                        </button>
+                        <span className="tavern-table-step-val">+{b.heroBonus}</span>
+                        <button
+                          type="button"
+                          className="tavern-table-step-btn"
+                          aria-label="Увеличить: Бонус"
+                          onClick={() => dispatch(action.battleMod("heroBonus", 1))}
+                        >
+                          <PlusIcon size={16} />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="tavern-table-mini-stepper" role="group" aria-label="Штраф игроков">
+                      <span className="tavern-table-mini-label">Штраф</span>
+                      <div className="tavern-table-mini-btns">
+                        <button
+                          type="button"
+                          className="tavern-table-step-btn"
+                          aria-label="Уменьшить: Штраф"
+                          disabled={b.heroDebuff <= 0}
+                          onClick={() => dispatch(action.battleMod("heroDebuff", -1))}
+                        >
+                          <MinusIcon size={16} />
+                        </button>
+                        <span className="tavern-table-step-val">−{b.heroDebuff}</span>
+                        <button
+                          type="button"
+                          className="tavern-table-step-btn"
+                          aria-label="Увеличить: Штраф"
+                          onClick={() => dispatch(action.battleMod("heroDebuff", 1))}
+                        >
+                          <PlusIcon size={16} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="tavern-battle-mods-readonly">
+                    <span>Бонус: +{b.heroBonus}</span>
+                    <span>Штраф: −{b.heroDebuff}</span>
+                  </div>
+                )}
+              </ParchmentCard>
+
+              <ParchmentCard title={`Сторона монстров (${b.monsters.length})`}>
+                <div className="tavern-battle-roster">
+                  {b.monsters.map((monster) => (
+                    <div className="tavern-battle-entry" key={monster.id}>
+                      <div className="tavern-battle-entry-info">
+                        <div className="tavern-battle-entry-head">
+                          <MonsterIcon size={16} />
+                          <span className="tavern-battle-entry-name">{monster.name}</span>
+                        </div>
+                      </div>
+                      <div className="tavern-battle-entry-right">
+                        {admin ? (
+                          <button
+                            type="button"
+                            className="tavern-battle-power-btn"
+                            aria-label="Изменить силу монстра"
+                            onClick={() =>
+                              dispatch(action.openModal({ kind: "monster", editId: monster.id }))
+                            }
+                          >
+                            <PowerIcon size={14} />
+                            <span>{monster.power}</span>
+                          </button>
+                        ) : (
+                          <span className="tavern-battle-entry-power">
+                            <strong>{monster.power}</strong>
+                          </span>
+                        )}
+                        {admin && (
+                          <button
+                            type="button"
+                            className="tavern-table-step-btn"
+                            aria-label="Удалить монстра"
+                            onClick={() => dispatch(action.removeMonster(monster.id))}
+                          >
+                            <CloseIcon size={16} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {admin && (
+                  <button
+                    type="button"
+                    className="tavern-battle-add-btn"
+                    onClick={() => dispatch(action.openModal({ kind: "monster", editId: null }))}
+                  >
+                    <MonsterIcon size={18} />
+                    <span>Добавить монстра</span>
+                  </button>
+                )}
+
+                {admin ? (
+                  <div className="tavern-table-steppers">
+                    <div className="tavern-table-mini-stepper" role="group" aria-label="Бонус монстров">
+                      <span className="tavern-table-mini-label">Бонус</span>
+                      <div className="tavern-table-mini-btns">
+                        <button
+                          type="button"
+                          className="tavern-table-step-btn"
+                          aria-label="Уменьшить: Бонус монстров"
+                          disabled={b.monsterBonus <= 0}
+                          onClick={() => dispatch(action.battleMod("monsterBonus", -1))}
+                        >
+                          <MinusIcon size={16} />
+                        </button>
+                        <span className="tavern-table-step-val">+{b.monsterBonus}</span>
+                        <button
+                          type="button"
+                          className="tavern-table-step-btn"
+                          aria-label="Увеличить: Бонус монстров"
+                          onClick={() => dispatch(action.battleMod("monsterBonus", 1))}
+                        >
+                          <PlusIcon size={16} />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="tavern-table-mini-stepper" role="group" aria-label="Штраф монстров">
+                      <span className="tavern-table-mini-label">Штраф</span>
+                      <div className="tavern-table-mini-btns">
+                        <button
+                          type="button"
+                          className="tavern-table-step-btn"
+                          aria-label="Уменьшить: Штраф монстров"
+                          disabled={b.monsterDebuff <= 0}
+                          onClick={() => dispatch(action.battleMod("monsterDebuff", -1))}
+                        >
+                          <MinusIcon size={16} />
+                        </button>
+                        <span className="tavern-table-step-val">−{b.monsterDebuff}</span>
+                        <button
+                          type="button"
+                          className="tavern-table-step-btn"
+                          aria-label="Увеличить: Штраф монстров"
+                          onClick={() => dispatch(action.battleMod("monsterDebuff", 1))}
+                        >
+                          <PlusIcon size={16} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="tavern-battle-mods-readonly">
+                    <span>Бонус: +{b.monsterBonus}</span>
+                    <span>Штраф: −{b.monsterDebuff}</span>
+                  </div>
+                )}
+              </ParchmentCard>
+
+              {me && (
+                <ParchmentCard className="tavern-battle-own-card">
+                  <div className="tavern-battle-own-row" data-testid="own-battle-card">
+                    <div>
+                      <strong className="tavern-battle-entry-name">{me.name}</strong>
+                      <div className="tavern-battle-entry-sub">{charDetail(me)}</div>
+                    </div>
+                    <span className="tavern-battle-entry-power">
+                      <PowerIcon size={15} />
+                      <strong>{personalBattlePower(me, b)}</strong>
+                    </span>
+                  </div>
+                </ParchmentCard>
+              )}
+
+              {admin && (
+                <TavernButton
+                  variant="primary"
+                  size="action"
+                  onClick={() => dispatch(action.openModal({ kind: "result" }))}
+                >
+                  Завершить бой
+                </TavernButton>
+              )}
+            </>
+          )}
         </div>
-      ) : null}
-    </ScreenShell>
+      </TavernShell>
+
+      <footer className="tavern-table-footer">
+        {state.settings.fightTimer && (
+          <div className="tavern-table-timer-bar">
+            <div className="tavern-table-timer-info">
+              <ClockIcon size={16} />
+              <span className="tavern-table-timer-value" data-testid="timer-value">
+                {formatTimer(state.timerLeft)}
+              </span>
+            </div>
+            {admin && (
+              <div className="tavern-battle-timer-actions">
+                <button
+                  type="button"
+                  className="tavern-table-timer-btn"
+                  aria-label={state.timerRunning ? "Пауза таймера" : "Старт таймера"}
+                  onClick={() => dispatch(action.toggleTimer())}
+                >
+                  {state.timerRunning ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
+                  <span>{state.timerRunning ? "Пауза" : "Старт"}</span>
+                </button>
+                <button
+                  type="button"
+                  className="tavern-table-timer-btn"
+                  aria-label="Продлить таймер на 30 секунд"
+                  onClick={() => dispatch(action.extendTimer())}
+                >
+                  +30 с
+                </button>
+                <button
+                  type="button"
+                  className="tavern-table-timer-btn"
+                  aria-label="Завершить таймер"
+                  onClick={() => dispatch(action.stopTimer())}
+                >
+                  Сброс
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        <TavernDiceBar
+          lastRoll={state.diceValue}
+          onRoll={() => dispatch(action.rollDice())}
+        />
+
+        <TavernBottomNav
+          items={[
+            {
+              id: "table",
+              label: "Стол",
+              icon: <UsersIcon size={20} />,
+              onClick: () => dispatch(action.go(tableScreen)),
+            },
+            {
+              id: "battle",
+              label: "Бой",
+              icon: <SwordsIcon size={20} />,
+              active: true,
+              onClick: () => {},
+            },
+            {
+              id: "journal",
+              label: "Журнал",
+              icon: <ScrollIcon size={20} />,
+              onClick: () => dispatch(action.go("journal")),
+            },
+            {
+              id: "rules",
+              label: "Справочник",
+              icon: <BookIcon size={20} />,
+              onClick: () => dispatch(action.go("rules")),
+            },
+            {
+              id: "settings",
+              label: "Настройки",
+              icon: <GearIcon size={20} />,
+              onClick: () => dispatch(action.go("settings")),
+            },
+          ]}
+        />
+      </footer>
+    </div>
   );
 }

@@ -1605,3 +1605,236 @@
     width: 144px;
   }
 }
+
+/* Экран боя (BattleScreen) */
+.tavern-battle-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tavern-gap, 12px);
+  width: 100%;
+  min-width: 0;
+}
+
+.tavern-battle-score-grid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--tavern-space-2, 8px);
+  min-width: 0;
+}
+
+.tavern-battle-score-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tavern-battle-score-side--right {
+  align-items: flex-end;
+}
+
+.tavern-battle-score-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--tavern-font-sans);
+  font-size: var(--tavern-text-caption, 0.875rem);
+  font-weight: 700;
+  color: var(--tavern-bronze, #594929);
+}
+
+.tavern-battle-score-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--tavern-font-serif);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--tavern-wood, #341D19);
+}
+
+.tavern-battle-delta-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.tavern-battle-delta-caption {
+  font-family: var(--tavern-font-sans);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--tavern-bronze, #594929);
+}
+
+.tavern-battle-delta {
+  min-width: 48px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--tavern-bronze, #594929);
+  background-color: var(--tavern-parchment-light, #EFE0C7);
+  font-family: var(--tavern-font-serif);
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--tavern-wood, #341D19);
+}
+
+.tavern-battle-roster {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tavern-space-2, 8px);
+  min-width: 0;
+}
+
+.tavern-battle-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tavern-space-2, 8px);
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--tavern-parchment-edge, #C9A678);
+  background-color: var(--tavern-parchment-light, #EFE0C7);
+  min-width: 0;
+}
+
+.tavern-battle-entry-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tavern-battle-entry-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tavern-battle-entry-name {
+  font-family: var(--tavern-font-serif);
+  font-size: var(--tavern-text-body, 1rem);
+  font-weight: 700;
+  color: var(--tavern-wood, #341D19);
+  overflow-wrap: anywhere;
+}
+
+.tavern-battle-role-tag {
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--tavern-parchment-edge, #C9A678);
+  font-family: var(--tavern-font-sans);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--tavern-bronze, #594929);
+}
+
+.tavern-battle-entry-sub {
+  font-family: var(--tavern-font-sans);
+  font-size: 0.8125rem;
+  color: var(--tavern-bronze, #594929);
+}
+
+.tavern-battle-entry-right {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tavern-battle-entry-power {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--tavern-font-serif);
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--tavern-wood, #341D19);
+}
+
+.tavern-battle-power-btn {
+  min-width: var(--tavern-tap-min, 44px);
+  min-height: var(--tavern-tap-min, 44px);
+  padding: 0 10px;
+  margin: 0;
+  border: 1px solid var(--tavern-bronze, #594929);
+  border-radius: 8px;
+  background-color: var(--tavern-parchment, #E5CCAA);
+  color: var(--tavern-wood, #341D19);
+  font-family: var(--tavern-font-serif);
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.tavern-battle-power-btn:focus-visible {
+  outline: 2px solid var(--tavern-gold-bright, #F0C98D);
+  outline-offset: 1px;
+}
+
+.tavern-battle-add-btn {
+  width: 100%;
+  min-height: var(--tavern-tap-min, 44px);
+  padding: 8px 12px;
+  margin: 0;
+  border: 1.5px dashed var(--tavern-bronze, #594929);
+  border-radius: 8px;
+  background-color: rgba(239, 224, 199, 0.55);
+  color: var(--tavern-wood, #341D19);
+  font-family: var(--tavern-font-serif);
+  font-size: var(--tavern-text-body, 1rem);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.tavern-battle-add-btn:hover {
+  background-color: var(--tavern-parchment-light, #EFE0C7);
+}
+
+.tavern-battle-add-btn:focus-visible {
+  outline: 2px solid var(--tavern-gold-bright, #F0C98D);
+  outline-offset: 2px;
+}
+
+.tavern-battle-mods-readonly {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-family: var(--tavern-font-sans);
+  font-size: var(--tavern-text-caption, 0.875rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--tavern-bronze, #594929);
+}
+
+.tavern-battle-own-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tavern-space-2, 8px);
+}
+
+.tavern-battle-timer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
