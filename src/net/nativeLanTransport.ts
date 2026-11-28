@@ -1,6 +1,7 @@
 // Нативный хост Android: обёртка локального Capacitor-плагина LanServer
 // в уже существующий интерфейс LanHostTransport. В Web этот модуль не используется.
 import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
+import type { GameState, ScreenId } from "../model/types";
 import type { LanHostTransport } from "./transport";
 
 export interface LanServerStartInfo {
@@ -15,6 +16,9 @@ export interface LanServerPluginApi {
   sendTo(options: { peerId: string; payload: string }): Promise<void>;
   broadcast(options: { payload: string }): Promise<void>;
   disconnect(options: { peerId: string }): Promise<void>;
+  consumePendingInviteUrl(): Promise<{ url?: string | null } | null>;
+  setKeepScreenOn(options: { enabled: boolean }): Promise<void>;
+  minimizeApp(): Promise<void>;
   addListener(
     eventName: string,
     listenerFunc: (data: Record<string, unknown>) => void,
@@ -156,4 +160,106 @@ export function createNativeLanHostTransport(
     onPeerMessage: (handler) => messageEvents.on(handler),
     onOpen: (handler) => openEvents.on(handler),
   };
+}
+
+/** Результат системной кнопки «Назад»: экран для перехода, закрытие модалки, сворачивание или игнор. */
+export type NativeBackAction = ScreenId | "closeModal" | "minimize" | null;
+
+/**
+ * Чистая маршрутизация Back. Блокирующее предупреждение о проклятии не закрывается
+ * системной кнопкой — игрок обязан подтвердить его вручную.
+ */
+export function resolveHardwareBackAction(
+  state: Pick<GameState, "screen" | "role" | "partyStarted" | "modal">,
+): NativeBackAction {
+  if (state.modal && state.modal.kind !== "none") {
+    return state.modal.kind === "curse-alert" ? null : "closeModal";
+  }
+
+  const tableScreen: ScreenId = state.role === "admin" ? "admin" : "player";
+  switch (state.screen) {
+    case "home":
+      return "minimize";
+    case "create-party":
+    case "join":
+    case "lobby":
+    case "admin":
+    case "player":
+      return "home";
+    case "character":
+      return state.partyStarted ? tableScreen : "lobby";
+    case "battle":
+    case "journal":
+      return tableScreen;
+    case "stats":
+    case "rules":
+    case "settings":
+      return state.partyStarted ? tableScreen : "home";
+    default:
+      return "home";
+  }
+}
+
+/** На Web/iOS все нативные хелперы безопасные no-op. */
+export function setNativeKeepScreenOn(enabled: boolean): void {
+  if (!isNativeLanHostAvailable()) return;
+  try {
+    void lanServerPlugin.setKeepScreenOn({ enabled }).catch(() => {});
+  } catch {
+    // Плагин может быть ещё не готов — экран просто останется в обычном режиме.
+  }
+}
+
+export async function consumePendingNativeInviteUrl(): Promise<string | null> {
+  if (!isNativeLanHostAvailable()) return null;
+  try {
+    const result = await lanServerPlugin.consumePendingInviteUrl();
+    const url = result?.url;
+    return typeof url === "string" && url.trim() ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+function subscribeNativeEvent(
+  eventName: "inviteUrl" | "hardwareBack",
+  handler: (data: Record<string, unknown>) => void,
+): () => void {
+  if (!isNativeLanHostAvailable()) return () => {};
+  let handle: PluginListenerHandle | undefined;
+  let disposed = false;
+  try {
+    void lanServerPlugin
+      .addListener(eventName, handler)
+      .then((nextHandle) => {
+        if (disposed) void nextHandle.remove().catch(() => {});
+        else handle = nextHandle;
+      })
+      .catch(() => {});
+  } catch {
+    // Подписка недоступна — приложение продолжает работать без нативных событий.
+  }
+  return () => {
+    disposed = true;
+    if (handle) void handle.remove().catch(() => {});
+  };
+}
+
+export function subscribeNativeInviteUrl(cb: (url: string) => void): () => void {
+  return subscribeNativeEvent("inviteUrl", (data) => {
+    if (typeof data.url === "string" && data.url) cb(data.url);
+  });
+}
+
+export function subscribeNativeBackButton(cb: () => void): () => void {
+  return subscribeNativeEvent("hardwareBack", () => cb());
+}
+
+export function minimizeNativeApp(): void {
+  if (!isNativeLanHostAvailable()) return;
+  try {
+    void lanServerPlugin.minimizeApp().catch(() => {});
+  } catch {
+    // На Web сворачивать нечего.
+  }
 }

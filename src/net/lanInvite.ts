@@ -1,5 +1,11 @@
 import { useLan, type LanApi } from "./lanContext";
 
+/** Разобранное приглашение, пришедшее через deep link или query-строку. */
+export interface LanInvite {
+  endpoint?: string;
+  roomCode?: string;
+}
+
 const OFFLINE_LAN: LanApi = {
   mode: "offline",
   status: "idle",
@@ -63,9 +69,7 @@ export function buildLanInviteUrl(options: {
   return `munchkin-lan://join?${query}`;
 }
 
-export function parseLanInvite(
-  input: string,
-): { endpoint?: string; roomCode?: string } | null {
+export function parseLanInvite(input: string): LanInvite | null {
   const trimmed = input.trim();
   if (!trimmed) return null;
 
@@ -110,4 +114,25 @@ export function parseLanInvite(
   }
 
   return null;
+}
+
+// In-memory буфер для нативного deep link: MainActivity получает Intent,
+// App.tsx разбирает его и сохраняет здесь, а JoinScreen подхватывает при монтировании.
+let pendingInvite: LanInvite | null = null;
+
+export function setPendingInvite(invite: LanInvite | string | null | undefined): void {
+  if (!invite) {
+    pendingInvite = null;
+    return;
+  }
+  const parsed = typeof invite === "string" ? parseLanInvite(invite) : invite;
+  pendingInvite = parsed ? { ...parsed } : null;
+}
+
+export function getPendingInvite(): LanInvite | null {
+  return pendingInvite ? { ...pendingInvite } : null;
+}
+
+export function clearPendingInvite(): void {
+  pendingInvite = null;
 }

@@ -7,9 +7,15 @@ import {
   MemoryLanHub,
   createClientSession,
   createLanBridge,
+  consumePendingNativeInviteUrl,
   createNativeLanHostTransport,
   isNativeLanHostAvailable,
+  minimizeNativeApp,
   parsePortFromEndpoint,
+  resolveHardwareBackAction,
+  setNativeKeepScreenOn,
+  subscribeNativeBackButton,
+  subscribeNativeInviteUrl,
   type BridgeStore,
   type LanClientTransport,
   type LanServerPluginApi,
@@ -37,6 +43,9 @@ class FakeLanServerPlugin implements LanServerPluginApi {
   disconnect = vi.fn(async ({ peerId }: { peerId: string }) => {
     this.onDisconnect?.(peerId);
   });
+  consumePendingInviteUrl = vi.fn(async () => ({ url: "" }));
+  setKeepScreenOn = vi.fn(async (_options: { enabled: boolean }) => undefined);
+  minimizeApp = vi.fn(async () => undefined);
   addListener = vi.fn(
     async (
       eventName: string,
@@ -327,5 +336,72 @@ describe("LanBridge с нативным хостом", () => {
     expect(snapshots).toHaveLength(1);
     expect(snapshots[0].characters.some((c) => c.profileId === "web-player")).toBe(true);
     bridge.stop();
+  });
+});
+
+describe("resolveHardwareBackAction", () => {
+  const base = () => createInitialState(1_000);
+
+  it("закрывает обычную модалку, но не обходит curse-alert", () => {
+    const deps = makeDeps();
+    const regular = reduce(
+      base(),
+      action.openModal({ kind: "monster", editId: null }),
+      deps,
+    );
+    expect(resolveHardwareBackAction(regular)).toBe("closeModal");
+
+    const blocked = reduce(
+      base(),
+      action.openModal({ kind: "curse-alert", text: "Подтвердите проклятие" }),
+      deps,
+    );
+    expect(resolveHardwareBackAction(blocked)).toBeNull();
+  });
+
+  it("возвращает minimize только с home и ведёт остальные экраны в домашнее меню", () => {
+    expect(resolveHardwareBackAction({ ...base(), screen: "home" })).toBe("minimize");
+    for (const screen of ["create-party", "join", "lobby", "admin", "player"] as const) {
+      expect(resolveHardwareBackAction({ ...base(), screen })).toBe("home");
+    }
+    expect(resolveHardwareBackAction({ ...base(), screen: "new-character" })).toBe("home");
+  });
+
+  it("учитывает partyStarted и роль для карточки, боя, журнала и инфо-экранов", () => {
+    const admin = { ...base(), role: "admin" as const, partyStarted: true };
+    for (const screen of ["character", "battle", "journal", "stats", "rules", "settings"] as const) {
+      expect(resolveHardwareBackAction({ ...admin, screen })).toBe("admin");
+    }
+
+    const player = { ...base(), role: "player" as const, partyStarted: true };
+    for (const screen of ["character", "battle", "journal", "stats", "rules", "settings"] as const) {
+      expect(resolveHardwareBackAction({ ...player, screen })).toBe("player");
+    }
+
+    const preGame = { ...base(), partyStarted: false };
+    expect(resolveHardwareBackAction({ ...preGame, screen: "character" })).toBe("lobby");
+    for (const screen of ["stats", "rules", "settings"] as const) {
+      expect(resolveHardwareBackAction({ ...preGame, screen })).toBe("home");
+    }
+  });
+});
+
+describe("нативные хелперы вне Android", () => {
+  it("безопасно работают no-op в Web/dev", async () => {
+    expect(() => setNativeKeepScreenOn(true)).not.toThrow();
+    await expect(consumePendingNativeInviteUrl()).resolves.toBeNull();
+
+    const onInvite = vi.fn();
+    const onBack = vi.fn();
+    const unsubscribeInvite = subscribeNativeInviteUrl(onInvite);
+    const unsubscribeBack = subscribeNativeBackButton(onBack);
+
+    expect(() => {
+      unsubscribeInvite();
+      unsubscribeBack();
+      minimizeNativeApp();
+    }).not.toThrow();
+    expect(onInvite).not.toHaveBeenCalled();
+    expect(onBack).not.toHaveBeenCalled();
   });
 });

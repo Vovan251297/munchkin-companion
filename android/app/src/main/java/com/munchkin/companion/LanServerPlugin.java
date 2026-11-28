@@ -1,6 +1,8 @@
 package com.munchkin.companion;
 
 import android.util.Base64;
+import android.view.Window;
+import android.view.WindowManager;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -49,10 +51,73 @@ public class LanServerPlugin extends Plugin {
     private static final int OPCODE_PING = 0x9;
     private static final int OPCODE_PONG = 0xA;
 
+    private static final Object INVITE_LOCK = new Object();
+    private static volatile String pendingInviteUrl;
+    private static volatile LanServerPlugin activeInstance;
+
     private final ConcurrentHashMap<String, ClientConn> clients = new ConcurrentHashMap<>();
     private final Object lifecycleLock = new Object();
     private ServerSocket serverSocket;
     private volatile Thread acceptThread;
+
+    public LanServerPlugin() {
+        activeInstance = this;
+    }
+
+    /** Вызывается из Activity на холодном старте и через onNewIntent. */
+    public static void deliverInviteUrl(String url) {
+        if (url == null || url.trim().isEmpty()) return;
+        synchronized (INVITE_LOCK) {
+            pendingInviteUrl = url;
+        }
+        LanServerPlugin instance = activeInstance;
+        if (instance != null) {
+            JSObject data = new JSObject();
+            data.put("url", url);
+            instance.notifyListeners("inviteUrl", data);
+        }
+    }
+
+    /** Системная кнопка Back: решение принимает JavaScript-слой приложения. */
+    public static void dispatchHardwareBack() {
+        LanServerPlugin instance = activeInstance;
+        if (instance != null) {
+            instance.notifyListeners("hardwareBack", new JSObject());
+        }
+    }
+
+    @PluginMethod
+    public void consumePendingInviteUrl(PluginCall call) {
+        String url;
+        synchronized (INVITE_LOCK) {
+            url = pendingInviteUrl;
+            pendingInviteUrl = null;
+        }
+        JSObject result = new JSObject();
+        result.put("url", url == null ? "" : url);
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void setKeepScreenOn(PluginCall call) {
+        boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", false));
+        getActivity().runOnUiThread(() -> {
+            Window window = getActivity().getWindow();
+            if (window == null) return;
+            if (enabled) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            } else {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            }
+        });
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void minimizeApp(PluginCall call) {
+        getActivity().runOnUiThread(() -> getActivity().moveTaskToBack(true));
+        call.resolve();
+    }
 
     @PluginMethod
     public void start(PluginCall call) {
@@ -163,6 +228,7 @@ public class LanServerPlugin extends Plugin {
 
     @Override
     protected void handleOnDestroy() {
+        if (activeInstance == this) activeInstance = null;
         stopServer();
         super.handleOnDestroy();
     }

@@ -5,6 +5,7 @@ import { formatTimer } from "../model/state";
 import {
   buildLanInviteUrl,
   getDefaultLanEndpoint,
+  isNativeLanHostAvailable,
   normalizeWsEndpoint,
   useSafeLan,
 } from "../net";
@@ -59,7 +60,11 @@ export function LobbyScreen() {
   const inviteUrl = buildLanInviteUrl({
     endpoint: activeEndpoint,
     roomCode: state.roomCode,
-    origin: typeof window !== "undefined" ? window.location.origin : undefined,
+    origin: isNativeLanHostAvailable()
+      ? undefined
+      : typeof window !== "undefined"
+        ? window.location.origin
+        : undefined,
   });
 
   const handleCopyInvite = () => {

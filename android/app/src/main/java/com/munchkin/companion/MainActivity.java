@@ -1,6 +1,13 @@
 package com.munchkin.companion;
 
+import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
+import androidx.activity.OnBackPressedCallback;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -8,5 +15,40 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(LanServerPlugin.class);
         super.onCreate(savedInstanceState);
+
+        // Android 15/16 edge-to-edge: системные панели не должны перекрывать
+        // TavernTopBar и TavernBottomNav.
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), true);
+        View content = findViewById(android.R.id.content);
+        if (content != null) {
+            ViewCompat.setOnApplyWindowInsetsListener(content, (view, insets) -> {
+                Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+                view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                return insets;
+            });
+        }
+
+        handleInviteIntent(getIntent());
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                // Решение, что делать с Back, принимает чистая логика в App.tsx.
+                LanServerPlugin.dispatchHardwareBack();
+            }
+        });
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        handleInviteIntent(intent);
+    }
+
+    private void handleInviteIntent(Intent intent) {
+        if (intent == null) return;
+        String url = intent.getDataString();
+        if (url == null || !url.startsWith("munchkin-lan://")) return;
+        LanServerPlugin.deliverInviteUrl(url);
     }
 }

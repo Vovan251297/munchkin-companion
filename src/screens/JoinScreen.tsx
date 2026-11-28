@@ -1,7 +1,13 @@
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useDispatch, useGame } from "../store/store";
 import { action } from "../model/reducer";
-import { normalizeWsEndpoint, parseLanInvite, useSafeLan } from "../net";
+import {
+  clearPendingInvite,
+  getPendingInvite,
+  normalizeWsEndpoint,
+  parseLanInvite,
+  useSafeLan,
+} from "../net";
 import {
   ParchmentCard,
   QrCodeIcon,
@@ -17,9 +23,15 @@ export function JoinScreen() {
   const lan = useSafeLan();
 
   const initialInvite = useMemo(
-    () => parseLanInvite(typeof window !== "undefined" ? window.location.search : ""),
+    () =>
+      getPendingInvite() ??
+      parseLanInvite(typeof window !== "undefined" ? window.location.search : ""),
     [],
   );
+
+  useEffect(() => {
+    clearPendingInvite();
+  }, []);
 
   const [playerName, setPlayerName] = useState(() => state.lastUsedName);
   const [roomCode, setRoomCode] = useState(() => initialInvite?.roomCode ?? "");

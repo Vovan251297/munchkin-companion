@@ -4,14 +4,18 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import {
   buildLanInviteUrl,
+  clearPendingInvite,
   getDefaultLanEndpoint,
+  getPendingInvite,
   normalizeWsEndpoint,
   parseLanInvite,
+  setPendingInvite,
 } from "../src/net/lanInvite";
 import { TavernQrCode } from "../src/components/tavern";
 
 afterEach(() => {
   cleanup();
+  clearPendingInvite();
 });
 
 describe("lanInvite helpers & TavernQrCode", () => {
@@ -66,6 +70,35 @@ describe("lanInvite helpers & TavernQrCode", () => {
     expect(parseLanInvite("")).toBeNull();
     expect(parseLanInvite("просто текст")).toBeNull();
     expect(parseLanInvite("http://")).toBeNull();
+  });
+
+  it("keeps the last native deep-link invite in memory for JoinScreen", () => {
+    expect(getPendingInvite()).toBeNull();
+
+    const deepLink = buildLanInviteUrl({
+      endpoint: "192.168.43.1:8787",
+      roomCode: "q9w2e",
+    });
+    expect(deepLink).toBe(
+      "munchkin-lan://join?lan=ws%3A%2F%2F192.168.43.1%3A8787&room=Q9W2E",
+    );
+
+    setPendingInvite(deepLink);
+    expect(getPendingInvite()).toEqual({
+      endpoint: "ws://192.168.43.1:8787",
+      roomCode: "Q9W2E",
+    });
+
+    // getPendingInvite возвращает копию: JoinScreen не может испортить буфер.
+    const copy = getPendingInvite()!;
+    copy.roomCode = "MUTATED";
+    expect(getPendingInvite()?.roomCode).toBe("Q9W2E");
+
+    setPendingInvite(null);
+    expect(getPendingInvite()).toBeNull();
+    setPendingInvite(deepLink);
+    clearPendingInvite();
+    expect(getPendingInvite()).toBeNull();
   });
 
   it("renders TavernQrCode as crisp SVG with quiet zone and tavern colors", () => {

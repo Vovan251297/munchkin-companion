@@ -16,7 +16,18 @@ import { StatsScreen } from "./screens/StatsScreen";
 import { RulesScreen } from "./screens/RulesScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
 import { ModalHost } from "./screens/ModalHost";
-import { LanProvider, parseLanInvite } from "./net";
+import {
+  LanProvider,
+  consumePendingNativeInviteUrl,
+  minimizeNativeApp,
+  parseLanInvite,
+  resolveHardwareBackAction,
+  setNativeKeepScreenOn,
+  setPendingInvite,
+  subscribeNativeBackButton,
+  subscribeNativeInviteUrl,
+  useSafeLan,
+} from "./net";
 
 const SCREENS: Record<ScreenId, () => JSX.Element> = {
   home: HomeScreen,
@@ -35,21 +46,60 @@ const SCREENS: Record<ScreenId, () => JSX.Element> = {
 };
 
 export function App() {
+  return (
+    <LanProvider>
+      <AppContent />
+    </LanProvider>
+  );
+}
+
+function AppContent() {
   const state = useGame();
   const dispatch = useDispatch();
+  const lan = useSafeLan();
   const [rollNonce, setRollNonce] = useState(0);
-  const inviteHandledRef = useRef(false);
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
-  // Автопереход на экран подключения при открытии по QR-ссылке (?lan=...&room=...).
+  // Deep link: Web ?lan=...&room=..., Android munchkin-lan:// из Intent и живых событий.
   useEffect(() => {
-    if (inviteHandledRef.current) return;
-    inviteHandledRef.current = true;
-    if (typeof window === "undefined") return;
-    const invite = parseLanInvite(window.location.search);
-    if (invite && state.screen === "home") {
+    let cancelled = false;
+    const handleInvite = (raw: string) => {
+      if (cancelled) return;
+      const invite = parseLanInvite(raw);
+      if (!invite) return;
+      setPendingInvite(invite);
       dispatch(action.go("join"));
+    };
+
+    if (typeof window !== "undefined" && stateRef.current.screen === "home") {
+      handleInvite(window.location.search);
     }
-  }, [dispatch, state.screen]);
+
+    void consumePendingNativeInviteUrl().then((url) => {
+      if (url) handleInvite(url);
+    });
+    const unsubscribeInvite = subscribeNativeInviteUrl(handleInvite);
+    const unsubscribeBack = subscribeNativeBackButton(() => {
+      const next = resolveHardwareBackAction(stateRef.current);
+      if (next === null) return;
+      if (next === "closeModal") dispatch(action.closeModal());
+      else if (next === "minimize") minimizeNativeApp();
+      else dispatch(action.go(next));
+    });
+
+    return () => {
+      cancelled = true;
+      unsubscribeInvite();
+      unsubscribeBack();
+    };
+  }, [dispatch]);
+
+  // Экран не гаснет, пока хостится LAN-комната или идёт активная партия.
+  useEffect(() => {
+    setNativeKeepScreenOn(lan.mode === "host" || (state.partyStarted && state.screen !== "home"));
+    return () => setNativeKeepScreenOn(false);
+  }, [lan.mode, state.partyStarted, state.screen]);
 
   let latestDiceEventId: string | null = null;
   for (let i = state.events.length - 1; i >= 0; i -= 1) {
@@ -93,20 +143,18 @@ export function App() {
       (state.screen === "stats" || state.screen === "rules" || state.screen === "settings"));
 
   return (
-    <LanProvider>
-      <div className="app-shell app-frame">
-        <Screen />
-        {state.toast ? (
-          <div
-            className={hasBottomDock ? "tavern-toast tavern-toast--above-dock" : "tavern-toast"}
-            role="status"
-          >
-            {state.toast}
-          </div>
-        ) : null}
-        <ModalHost />
-        <TavernDiceOverlay value={state.diceValue} rollNonce={rollNonce} />
-      </div>
-    </LanProvider>
+    <div className="app-shell app-frame">
+      <Screen />
+      {state.toast ? (
+        <div
+          className={hasBottomDock ? "tavern-toast tavern-toast--above-dock" : "tavern-toast"}
+          role="status"
+        >
+          {state.toast}
+        </div>
+      ) : null}
+      <ModalHost />
+      <TavernDiceOverlay value={state.diceValue} rollNonce={rollNonce} />
+    </div>
   );
 }
