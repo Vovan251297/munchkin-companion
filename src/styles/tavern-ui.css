@@ -496,6 +496,7 @@
 }
 
 .tavern-stepper-value {
+  flex: 1 1 auto;
   min-width: 48px;
   padding: 0 10px;
   display: inline-flex;
@@ -606,5 +607,32 @@
 
   .tavern-home-menu .tavern-btn {
     font-size: 1.125rem;
+  }
+}
+
+/* Экран создания партии */
+.tavern-create-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tavern-gap, 12px);
+  width: 100%;
+  min-width: 0;
+}
+
+.tavern-create-name-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tavern-space-2, 8px);
+  min-width: 0;
+}
+
+.tavern-create-control {
+  width: 156px;
+  max-width: 100%;
+}
+
+@media (max-width: 359px) {
+  .tavern-create-control {
+    width: 144px;
   }
 }

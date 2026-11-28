@@ -1,114 +1,174 @@
+import { useRef, useState, type FormEvent } from "react";
 import { useDispatch, useGame } from "../store/store";
 import { action } from "../model/reducer";
-import { Button, Card, Tabs, Toggle } from "../ui";
-import { ScreenShell, TopBar } from "../components/Shell";
+import {
+  formatTimer,
+  MAX_TIMER_SECONDS,
+  MAX_WIN_LEVEL,
+  MIN_TIMER_SECONDS,
+  MIN_WIN_LEVEL,
+} from "../model/state";
+import {
+  ParchmentCard,
+  TavernButton,
+  TavernInput,
+  TavernSelect,
+  TavernSettingRow,
+  TavernShell,
+  TavernStepper,
+  TavernSwitch,
+  TavernTopBar,
+} from "../components/tavern";
 
 export function CreatePartyScreen() {
   const state = useGame();
   const dispatch = useDispatch();
   const s = state.settings;
 
-  const winLevelOptions = [
-    { value: "10", label: "10" },
-    { value: "20", label: "20" },
-    { value: "custom", label: "Свой" },
-  ];
-  const winLevelValue = [10, 20].includes(s.winLevel) ? String(s.winLevel) : "custom";
+  const [hostName, setHostName] = useState(() => state.lastUsedName);
+  const [nameError, setNameError] = useState<string | undefined>(undefined);
+  const [submitting, setSubmitting] = useState(false);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (submitting) return;
+    const trimmed = hostName.trim();
+    if (!trimmed) {
+      setNameError("Введите имя в партии");
+      nameInputRef.current?.focus();
+      return;
+    }
+    setSubmitting(true);
+    dispatch(action.createRoom(trimmed));
+  };
 
   return (
-    <ScreenShell>
-      <TopBar title="Создание партии" onBack={() => dispatch(action.go("home"))} />
+    <TavernShell headerVariant="compact" className="tavern-create">
+      <TavernTopBar
+        title="Создать партию"
+        subtitle="Общий Wi-Fi или точка доступа хоста"
+        onBack={() => dispatch(action.go("home"))}
+      />
 
-      <Card>
-        <div className="stack">
-          <h3 className="section-title">Локальная сеть</h3>
-          <p className="muted-note">
-            Все участники должны быть в одной сети: общий Wi-Fi или точка доступа на телефоне хоста.
-            Сейчас это локальное демо — реальное подключение устройств ещё не реализовано.
-          </p>
-        </div>
-      </Card>
+      <form className="tavern-create-form" noValidate onSubmit={handleSubmit}>
+        <ParchmentCard title="Ваше участие">
+          <div className="tavern-create-name-block">
+            <label htmlFor="create-party-host-name" className="tavern-setting-label">
+              Имя в партии
+            </label>
+            <TavernInput
+              ref={nameInputRef}
+              id="create-party-host-name"
+              value={hostName}
+              placeholder="Введите имя"
+              error={nameError}
+              onChange={(e) => {
+                setHostName(e.target.value);
+                if (nameError) setNameError(undefined);
+              }}
+            />
+          </div>
+        </ParchmentCard>
 
-      <Card>
-        <div className="stack">
-          <Tabs
+        <ParchmentCard title="Параметры партии">
+          <TavernSettingRow
             label="Тип партии"
-            value={s.epic ? "epic" : "normal"}
-            options={[
-              { value: "normal", label: "Обычная" },
-              { value: "epic", label: "Эпик" },
-            ]}
-            onChange={(v) => dispatch(action.setEpic(v === "epic"))}
+            htmlFor="create-party-type"
+            control={
+              <TavernSelect
+                id="create-party-type"
+                className="tavern-create-control"
+                value={s.epic ? "epic" : "regular"}
+                onChange={(e) => dispatch(action.setEpic(e.target.value === "epic"))}
+              >
+                <option value="regular">Обычная</option>
+                <option value="epic">Эпическая</option>
+              </TavernSelect>
+            }
           />
-          <Tabs
+          <TavernSettingRow
             label="Победный уровень"
-            value={winLevelValue}
-            options={winLevelOptions}
-            onChange={(v) => dispatch(action.setWinLevel(v === "custom" ? 15 : Number(v)))}
-          />
-          {winLevelValue === "custom" && (
-            <div className="field">
-              <label htmlFor="custom-level">Ваш уровень</label>
-              <input
-                id="custom-level"
-                type="number"
-                min={2}
-                max={100}
+            control={
+              <TavernStepper
+                className="tavern-create-control"
+                label="Победный уровень"
                 value={s.winLevel}
-                onChange={(e) => dispatch(action.setWinLevel(Number(e.target.value)))}
+                min={MIN_WIN_LEVEL}
+                max={MAX_WIN_LEVEL}
+                step={1}
+                onChange={(v) => dispatch(action.setWinLevel(v))}
               />
-            </div>
-          )}
-        </div>
-      </Card>
+            }
+          />
+        </ParchmentCard>
 
-      <Card>
-        <div className="stack">
-          <h3 className="section-title">Таймеры</h3>
-          <Toggle
+        <ParchmentCard title="Таймеры">
+          <TavernSettingRow
             label="Таймер хода"
-            checked={s.turnTimer}
-            onChange={() => dispatch(action.toggleTimerSetting("turn"))}
+            control={
+              <TavernSwitch
+                label="Таймер хода"
+                checked={s.turnTimer}
+                onChange={() => dispatch(action.toggleTimerSetting("turn"))}
+              />
+            }
           />
           {s.turnTimer && (
-            <div className="field">
-              <label htmlFor="turn-seconds">Длительность хода (сек)</label>
-              <input
-                id="turn-seconds"
-                type="number"
-                min={10}
-                max={3600}
-                value={s.turnSeconds}
-                onChange={(e) => dispatch(action.setTimerSeconds("turn", Number(e.target.value)))}
-              />
-            </div>
+            <TavernSettingRow
+              label="Длительность хода"
+              control={
+                <TavernStepper
+                  className="tavern-create-control"
+                  label="Длительность хода"
+                  value={s.turnSeconds}
+                  displayValue={formatTimer(s.turnSeconds)}
+                  min={MIN_TIMER_SECONDS}
+                  max={MAX_TIMER_SECONDS}
+                  step={30}
+                  onChange={(v) => dispatch(action.setTimerSeconds("turn", v))}
+                />
+              }
+            />
           )}
-          <Toggle
+          <TavernSettingRow
             label="Таймер боя"
-            checked={s.fightTimer}
-            onChange={() => dispatch(action.toggleTimerSetting("fight"))}
+            control={
+              <TavernSwitch
+                label="Таймер боя"
+                checked={s.fightTimer}
+                onChange={() => dispatch(action.toggleTimerSetting("fight"))}
+              />
+            }
           />
           {s.fightTimer && (
-            <div className="field">
-              <label htmlFor="fight-seconds">Длительность боя (сек)</label>
-              <input
-                id="fight-seconds"
-                type="number"
-                min={10}
-                max={3600}
-                value={s.fightSeconds}
-                onChange={(e) => dispatch(action.setTimerSeconds("fight", Number(e.target.value)))}
-              />
-            </div>
+            <TavernSettingRow
+              label="Длительность боя"
+              control={
+                <TavernStepper
+                  className="tavern-create-control"
+                  label="Длительность боя"
+                  value={s.fightSeconds}
+                  displayValue={formatTimer(s.fightSeconds)}
+                  min={MIN_TIMER_SECONDS}
+                  max={MAX_TIMER_SECONDS}
+                  step={30}
+                  onChange={(v) => dispatch(action.setTimerSeconds("fight", v))}
+                />
+              }
+            />
           )}
-        </div>
-      </Card>
+        </ParchmentCard>
 
-      <div className="actions">
-        <Button variant="primary" onClick={() => dispatch(action.createRoom())}>
+        <TavernButton
+          variant="primary"
+          size="action"
+          type="submit"
+          disabled={submitting}
+        >
           Создать партию
-        </Button>
-      </div>
-    </ScreenShell>
+        </TavernButton>
+      </form>
+    </TavernShell>
   );
 }

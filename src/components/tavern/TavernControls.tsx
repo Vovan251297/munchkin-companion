@@ -1,4 +1,5 @@
 import {
+  forwardRef,
   useId,
   type InputHTMLAttributes,
   type ReactNode,
@@ -43,31 +44,34 @@ export interface TavernInputProps extends InputHTMLAttributes<HTMLInputElement> 
   error?: string;
 }
 
-export function TavernInput({ error, className, id, ...rest }: TavernInputProps) {
-  const fallbackId = useId();
-  const inputId = id ?? fallbackId;
-  const errorId = error ? `${inputId}-error` : undefined;
-  const inputClass = ["tavern-input", error ? "tavern-input--error" : "", className]
-    .filter(Boolean)
-    .join(" ");
+export const TavernInput = forwardRef<HTMLInputElement, TavernInputProps>(
+  function TavernInput({ error, className, id, ...rest }, ref) {
+    const fallbackId = useId();
+    const inputId = id ?? fallbackId;
+    const errorId = error ? `${inputId}-error` : undefined;
+    const inputClass = ["tavern-input", error ? "tavern-input--error" : "", className]
+      .filter(Boolean)
+      .join(" ");
 
-  return (
-    <div className="tavern-field">
-      <input
-        id={inputId}
-        className={inputClass}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={errorId}
-        {...rest}
-      />
-      {error && (
-        <p id={errorId} className="tavern-field-error" role="alert">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
+    return (
+      <div className="tavern-field">
+        <input
+          ref={ref}
+          id={inputId}
+          className={inputClass}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={errorId}
+          {...rest}
+        />
+        {error && (
+          <p id={errorId} className="tavern-field-error" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
+    );
+  },
+);
 
 export type TavernSelectProps = SelectHTMLAttributes<HTMLSelectElement>;
 

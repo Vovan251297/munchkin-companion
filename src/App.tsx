@@ -78,7 +78,7 @@ export function App() {
       ) : null}
       <ModalHost />
 
-      {state.partyStarted && state.screen !== "home" ? (
+      {state.partyStarted && state.screen !== "home" && state.screen !== "create-party" ? (
         <div className="dice-toolbar" role="group" aria-label="Кубик d6">
           <Button
             variant="primary"

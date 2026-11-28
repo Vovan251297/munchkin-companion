@@ -181,12 +181,14 @@ describe("локальный режим без шаблонов", () => {
     expect(screen.queryByRole("tablist", { name: "Режим подключения" })).toBeNull();
     expect(screen.queryByText("Онлайн")).toBeNull();
     expect(screen.queryByLabelText("Шаблон настроек")).toBeNull();
-    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Я играю" })).toBeNull();
 
-    // Обычные параметры партии остаются доступны.
-    expect(screen.getByRole("heading", { name: "Локальная сеть" })).toBeInTheDocument();
-    expect(screen.getByRole("tablist", { name: "Тип партии" })).toBeInTheDocument();
-    expect(screen.getByRole("tablist", { name: "Победный уровень" })).toBeInTheDocument();
+    // Обычные параметры партии v0.4 доступны.
+    expect(screen.getByRole("heading", { level: 1, name: "Создать партию" })).toBeInTheDocument();
+    expect(screen.getByText("Общий Wi-Fi или точка доступа хоста")).toBeInTheDocument();
+    expect(screen.getByLabelText("Имя в партии")).toBeInTheDocument();
+    expect(screen.getByLabelText("Тип партии")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Победный уровень" })).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: "Таймер хода" })).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: "Таймер боя" })).toBeInTheDocument();
   });
