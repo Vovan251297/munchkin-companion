@@ -77,14 +77,15 @@ describe("TavernDiceOverlay & TavernDiceBar (v0.4)", () => {
     expect(onDismiss).toHaveBeenCalledTimes(3);
   });
 
-  it("renders mini die face with pips in TavernDiceBar when lastRoll is set", () => {
+  it("renders mini die face with pips in TavernDiceBar FAB when lastRoll is set", () => {
     render(<TavernDiceBar lastRoll={4} onRoll={() => {}} />);
 
+    const fab = screen.getByRole("button", { name: /Бросить d6, последнее значение: 4/ });
+    expect(fab.getAttribute("data-dice-value")).toBe("4");
     const mini = document.querySelector(".tavern-dice-mini");
     expect(mini).not.toBeNull();
     expect(mini?.getAttribute("data-face")).toBe("4");
     expect(mini?.querySelectorAll(".tavern-dice-mini-pip--on").length).toBe(4);
-    expect(screen.getByText("d6: 4")).toBeTruthy();
   });
 
   it("increments rollNonce in App even when two consecutive rolls produce the same value", () => {

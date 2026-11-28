@@ -222,15 +222,17 @@ describe("Tavern UI Kit", () => {
     expect(onBattle).toHaveBeenCalledTimes(1);
   });
 
-  it("TavernDiceBar рендерит кнопку броска d6, результат и вызывает onRoll", () => {
+  it("TavernDiceBar рендерит FAB-кнопку броска d6, результат и вызывает onRoll", () => {
     const onRoll = vi.fn();
     const { rerender } = render(<TavernDiceBar onRoll={onRoll} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Бросить d6" }));
+    const btn = screen.getByRole("button", { name: "Бросить d6" });
+    fireEvent.click(btn);
     expect(onRoll).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText(/d6:/)).toBeNull();
+    expect(btn.getAttribute("data-dice-value")).toBeNull();
 
     rerender(<TavernDiceBar onRoll={onRoll} lastRoll={5} />);
-    expect(screen.getByText("d6: 5")).toBeInTheDocument();
+    const updatedBtn = screen.getByRole("button", { name: /Бросить d6, последнее значение: 5/ });
+    expect(updatedBtn.getAttribute("data-dice-value")).toBe("5");
   });
 });

@@ -148,16 +148,16 @@ async function main() {
 
     // Игрок бросает кубик d6
     await playerPage.click(".tavern-dice-bar-btn");
-    await playerPage.waitForSelector(".tavern-dice-bar-result");
-    const playerDiceText = (await playerPage.textContent(".tavern-dice-bar-result"))?.trim() ?? "";
-    assert.match(playerDiceText, /d6:\s*[1-6]/, `Unexpected player dice text: "${playerDiceText}"`);
+    await playerPage.waitForSelector(".tavern-dice-bar-btn[data-dice-value]");
+    const playerDiceVal = (await playerPage.getAttribute(".tavern-dice-bar-btn", "data-dice-value")) ?? "";
+    assert.match(playerDiceVal, /^[1-6]$/, `Unexpected player dice value: "${playerDiceVal}"`);
 
     await hostPage.waitForFunction(
       (expected) =>
-        document.querySelector(".tavern-dice-bar-result")?.textContent?.trim() === expected,
-      playerDiceText,
+        document.querySelector(".tavern-dice-bar-btn")?.getAttribute("data-dice-value") === expected,
+      playerDiceVal,
     );
-    console.log(`[4b] Dice roll (${playerDiceText}) synced from Player to Host`);
+    console.log(`[4b] Dice roll (d6: ${playerDiceVal}) synced from Player to Host`);
 
     assert.equal(hostErrors.length, 0, `Host console/page errors: ${hostErrors.join(" | ")}`);
     assert.equal(playerErrors.length, 0, `Player console/page errors: ${playerErrors.join(" | ")}`);

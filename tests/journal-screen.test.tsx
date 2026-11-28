@@ -53,8 +53,12 @@ describe("JournalScreen v0.4", () => {
     expect(container.querySelector(".bottom-nav")).toBeNull();
     expect(screen.getByRole("button", { name: "Журнал" })).toHaveAttribute("aria-current", "page");
 
-    fireEvent.click(screen.getByRole("button", { name: "Бросить d6" }));
-    expect(screen.getByText(`d6: ${store.getState().diceValue}`)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Бросить d6/ }));
+    const diceVal = store.getState().diceValue;
+    expect(screen.getByRole("button", { name: new RegExp(`Бросить d6, последнее значение: ${diceVal}`) })).toHaveAttribute(
+      "data-dice-value",
+      String(diceVal),
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Назад" }));
     expect(store.getState().screen).toBe("admin");

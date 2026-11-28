@@ -77,9 +77,12 @@ describe("BattleScreen v0.4", () => {
     expect(container.querySelector(".dice-toolbar")).toBeNull();
     expect(container.querySelector(".bottom-nav")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Бросить d6" }));
+    fireEvent.click(screen.getByRole("button", { name: /Бросить d6/ }));
     const diceVal = store.getState().diceValue;
-    expect(screen.getByText(`d6: ${diceVal}`)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: new RegExp(`Бросить d6, последнее значение: ${diceVal}`) })).toHaveAttribute(
+      "data-dice-value",
+      String(diceVal),
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Стол" }));
     expect(store.getState().screen).toBe("admin");

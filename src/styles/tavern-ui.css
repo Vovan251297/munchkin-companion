@@ -186,7 +186,8 @@
   line-height: var(--tavern-leading-menu, 1.2);
   cursor: pointer;
   text-decoration: none;
-  box-shadow: var(--tavern-shadow-btn);
+  box-shadow: none;
+  filter: drop-shadow(0 3px 6px rgba(18, 9, 6, 0.45));
   transition: filter 120ms ease, opacity 120ms ease;
 }
 
@@ -219,11 +220,11 @@
 }
 
 .tavern-btn:hover:not(:disabled) {
-  filter: brightness(1.07);
+  filter: drop-shadow(0 3px 6px rgba(18, 9, 6, 0.45)) brightness(1.07);
 }
 
 .tavern-btn:active:not(:disabled) {
-  filter: brightness(0.93);
+  filter: drop-shadow(0 2px 4px rgba(18, 9, 6, 0.45)) brightness(0.93);
 }
 
 .tavern-btn:focus-visible {
@@ -1079,49 +1080,61 @@
   white-space: nowrap;
 }
 
-/* Панель кубика d6 */
+/* Плавающая кнопка кубика d6 (FAB) справа снизу */
 .tavern-dice-bar {
+  position: fixed;
+  right: max(16px, calc((100vw - 440px) / 2 + 16px));
+  bottom: calc(68px + env(safe-area-inset-bottom, 0px) + 14px);
+  z-index: 750;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  pointer-events: none;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: var(--tavern-space-3, 12px);
-  width: 100%;
-  max-width: var(--tavern-max-width, 440px);
-  margin: 0 auto;
-  padding: 8px 16px;
-  background-color: var(--tavern-wood, #341D19);
-  border-top: 1px solid rgba(222, 173, 110, 0.35);
-  box-sizing: border-box;
+  justify-content: flex-end;
 }
 
 .tavern-dice-bar-btn {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: var(--tavern-tap-min, 44px);
-  padding: 8px 16px;
+  pointer-events: auto;
+  position: relative;
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  min-height: 56px;
+  padding: 0;
   margin: 0;
-  border: 1.5px solid var(--tavern-gold, #DEAD6E);
-  border-radius: 10px;
-  background-color: var(--tavern-burgundy, #5E201E);
+  border: 2px solid var(--tavern-gold, #DEAD6E);
+  border-radius: 14px;
+  background: linear-gradient(155deg, #6E2825 0%, var(--tavern-burgundy, #5E201E) 100%);
   color: var(--tavern-parchment, #E5CCAA);
-  font-family: var(--tavern-font-serif);
-  font-size: var(--tavern-text-body, 1rem);
-  font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--tavern-space-2, 8px);
   cursor: pointer;
-  box-shadow: var(--tavern-shadow-btn);
-  transition: filter 120ms ease;
+  box-shadow: none;
+  filter: drop-shadow(0 6px 14px rgba(15, 7, 5, 0.55));
+  transition: transform 120ms ease, filter 120ms ease;
+}
+
+@media (max-width: 340px) {
+  .tavern-dice-bar-btn {
+    width: 52px;
+    height: 52px;
+    min-width: 52px;
+    min-height: 52px;
+  }
 }
 
 .tavern-dice-bar-btn:hover:not(:disabled) {
-  filter: brightness(1.1);
+  filter: drop-shadow(0 6px 14px rgba(15, 7, 5, 0.55)) brightness(1.1);
 }
 
 .tavern-dice-bar-btn:active:not(:disabled) {
-  filter: brightness(0.92);
+  transform: scale(0.95);
+  filter: drop-shadow(0 3px 8px rgba(15, 7, 5, 0.55)) brightness(0.94);
 }
 
 .tavern-dice-bar-btn:focus-visible {
@@ -1134,24 +1147,6 @@
   cursor: not-allowed;
 }
 
-.tavern-dice-bar-result {
-  flex: 0 0 auto;
-  min-height: var(--tavern-tap-min, 44px);
-  padding: 0 12px;
-  border-radius: 10px;
-  border: 1.5px solid var(--tavern-parchment-edge, #C9A678);
-  background-color: var(--tavern-parchment-light, #EFE0C7);
-  color: var(--tavern-wood, #341D19);
-  font-family: var(--tavern-font-serif);
-  font-size: var(--tavern-text-body, 1rem);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-
 .tavern-dice-mini {
   width: 22px;
   height: 22px;
@@ -1162,6 +1157,37 @@
   background-color: var(--tavern-parchment, #E5CCAA);
   display: inline-flex;
   flex-shrink: 0;
+}
+
+.tavern-dice-fab-face {
+  width: 28px;
+  height: 28px;
+  padding: 4px;
+  border-radius: 6px;
+}
+
+.tavern-dice-fab-face .tavern-dice-mini-pip {
+  width: 4px;
+  height: 4px;
+}
+
+.tavern-dice-fab-badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 1.5px solid var(--tavern-wood, #341D19);
+  background-color: var(--tavern-gold, #DEAD6E);
+  color: var(--tavern-wood, #341D19);
+  font-family: var(--tavern-font-serif);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+  box-sizing: border-box;
 }
 
 .tavern-dice-mini-pips {
@@ -1202,6 +1228,10 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+}
+
+.tavern-table-layout > .tavern-shell > .tavern-shell-content {
+  padding-bottom: 84px;
 }
 
 .tavern-topbar-action {
@@ -2561,7 +2591,7 @@
 }
 
 .tavern-toast--above-dock {
-  bottom: calc(136px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(148px + env(safe-area-inset-bottom, 0px));
 }
 
 /* ── 3D Dice Roll Overlay (v0.4) ──────────────────────────────────────── */

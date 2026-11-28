@@ -17,33 +17,43 @@ export function TavernDiceBar({
   className,
 }: TavernDiceBarProps) {
   const barClass = ["tavern-dice-bar", className].filter(Boolean).join(" ");
-  const hasValidRoll = lastRoll !== undefined && lastRoll !== null && lastRoll >= 1 && lastRoll <= 6;
+  const hasValidRoll =
+    lastRoll !== undefined && lastRoll !== null && lastRoll >= 1 && lastRoll <= 6;
+  const accessibleLabel = hasValidRoll
+    ? `${label}, последнее значение: ${lastRoll}`
+    : label;
 
   return (
     <div className={barClass} role="group" aria-label="Кубик d6">
       <button
         type="button"
-        className="tavern-dice-bar-btn"
+        className="tavern-dice-bar-btn tavern-dice-fab"
+        aria-label={accessibleLabel}
+        data-dice-value={hasValidRoll ? lastRoll : undefined}
         disabled={disabled}
         onClick={onRoll}
       >
-        <DiceIcon size={20} className="tavern-dice-bar-icon" />
-        <span>{label}</span>
-      </button>
-      {lastRoll !== undefined && lastRoll !== null && (
-        <span className="tavern-dice-bar-result" aria-live="polite">
-          {hasValidRoll && (
-            <span className="tavern-dice-mini" data-face={lastRoll} aria-hidden="true">
+        {hasValidRoll ? (
+          <>
+            <span
+              className="tavern-dice-mini tavern-dice-fab-face"
+              data-face={lastRoll}
+              aria-hidden="true"
+            >
               <DicePipGrid
                 face={lastRoll}
                 className="tavern-dice-mini-pips"
                 pipClassName="tavern-dice-mini-pip"
               />
             </span>
-          )}
-          <span>d6: {lastRoll}</span>
-        </span>
-      )}
+            <span className="tavern-dice-fab-badge" aria-hidden="true">
+              {lastRoll}
+            </span>
+          </>
+        ) : (
+          <DiceIcon size={26} className="tavern-dice-bar-icon" />
+        )}
+      </button>
     </div>
   );
 }
