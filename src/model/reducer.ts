@@ -103,8 +103,9 @@ function setToast(s: GameState, text: string): GameState {
 }
 
 /**
- * Создаёт независимые подтверждения для админа и владельца персонажа.
- * Повторное добавление того же персонажа в тот же бой не дублирует записи.
+ * Создаёт подтверждения для админа и владельца персонажа. Хост, который сам
+ * играет этим персонажем, подтверждает проклятие один раз. Повторное добавление
+ * того же персонажа в тот же бой не дублирует записи.
  */
 function requestCurseAcks(
   s: GameState,
@@ -116,7 +117,11 @@ function requestCurseAcks(
   if (!s.battle) return;
   if (!Array.isArray(s.curseAcks)) s.curseAcks = [];
   const key = battleKey(s.battle);
-  for (const audience of ["admin", "owner"] as const) {
+  const hostPlaysHimself = s.role === "admin" && char.profileId === s.localPlayerId;
+  const audiences: readonly ("admin" | "owner")[] = hostPlaysHimself
+    ? ["admin"]
+    : ["admin", "owner"];
+  for (const audience of audiences) {
     const exists = s.curseAcks.some(
       (ack) =>
         ack.battleKey === key &&
@@ -981,6 +986,16 @@ export function reduce(state: GameState, action: Action, deps: ReducerDeps = def
       if (!Array.isArray(s.curseAcks)) s.curseAcks = [];
       const target = s.curseAcks.find((item) => item.id === action.ackId)!;
       target.acknowledged = true;
+      if (s.role === "admin" && target.ownerProfileId === s.localPlayerId) {
+        // Хост играет этим персонажем: старые сохранения с парой подтверждений
+        // тоже закрываются одним нажатием, чужие записи остаются нетронутыми.
+        s.curseAcks = s.curseAcks.filter(
+          (item) =>
+            item.battleKey !== target.battleKey ||
+            item.charId !== target.charId ||
+            item.ownerProfileId !== target.ownerProfileId,
+        );
+      }
       syncCurseModal(s);
       return s;
     }

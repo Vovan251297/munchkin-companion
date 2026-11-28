@@ -255,3 +255,126 @@ describe("завершение боя", () => {
     expect(s.modal.kind).toBe("none");
   });
 });
+
+describe("проклятие хоста-участника v0.4", () => {
+  it("проклятый хост начинает бой и закрывает alert одним подтверждением", () => {
+    const deps = makeDeps();
+    let s = baseState();
+    const host = char(s, "h1");
+    host.profileId = s.localPlayerId;
+    s.selectedProfileId = s.localPlayerId;
+    host.cursed = true;
+
+    s = reduce(s, action.startBattle("h1"), deps);
+    expect(s.modal.kind).toBe("curse-alert");
+    expect(s.curseAcks).toHaveLength(1);
+    expect(s.curseAcks[0]).toMatchObject({
+      audience: "admin",
+      ownerProfileId: s.localPlayerId,
+      acknowledged: false,
+    });
+
+    s = reduce(s, action.ackCurse(viewerCurseAck(s)!.id), deps);
+    expect(s.modal.kind).toBe("none");
+    expect(s.curseAcks).toEqual([]);
+  });
+
+  it("проклятый хост-помощник закрывает alert одним подтверждением", () => {
+    const deps = makeDeps();
+    let s = baseState();
+    const host = char(s, "h2");
+    host.profileId = s.localPlayerId;
+    host.cursed = true;
+
+    s = reduce(s, action.startBattle("h1"), deps);
+    expect(s.curseAcks).toEqual([]);
+    expect(s.modal.kind).toBe("none");
+
+    s = reduce(s, action.addHelper("h2"), deps);
+    expect(s.modal.kind).toBe("curse-alert");
+    expect(s.curseAcks).toHaveLength(1);
+    expect(s.curseAcks[0]).toMatchObject({
+      audience: "admin",
+      participant: "helper",
+      ownerProfileId: s.localPlayerId,
+    });
+
+    s = reduce(s, action.ackCurse(viewerCurseAck(s)!.id), deps);
+    expect(s.modal.kind).toBe("none");
+    expect(s.curseAcks).toEqual([]);
+  });
+
+  it("обычный проклятый игрок по-прежнему требует двух подтверждений и сохраняет cursed", () => {
+    const deps = makeDeps();
+    let s = baseState();
+    expect(char(s, "h2").profileId).not.toBe(s.localPlayerId);
+    char(s, "h2").cursed = true;
+    const level = char(s, "h2").level;
+    const bonus = char(s, "h2").bonus;
+
+    s = reduce(s, action.startBattle("h2"), deps);
+    expect(s.curseAcks).toHaveLength(2);
+    const adminAck = viewerCurseAck(s)!;
+    expect(adminAck.audience).toBe("admin");
+
+    s = reduce(s, action.ackCurse(adminAck.id), deps);
+    expect(s.curseAcks.filter((ack) => !ack.acknowledged)).toHaveLength(1);
+    expect(s.curseAcks.find((ack) => ack.audience === "owner")?.acknowledged).toBe(false);
+
+    s = reduce(s, action.finishBattle("win"), deps);
+    expect(char(s, "h2").cursed).toBe(true);
+    expect(char(s, "h2").level).toBe(level);
+    expect(char(s, "h2").bonus).toBe(bonus);
+    expect(s.curseAcks).toEqual([]);
+  });
+
+  it("подтверждение хоста за себя переходит к предупреждению о проклятом помощнике", () => {
+    const deps = makeDeps();
+    let s = baseState();
+    const host = char(s, "h1");
+    host.profileId = s.localPlayerId;
+    s.selectedProfileId = s.localPlayerId;
+    host.cursed = true;
+    char(s, "h2").cursed = true;
+
+    s = reduce(s, action.startBattle("h1"), deps);
+    expect(s.curseAcks).toHaveLength(1);
+    s = reduce(s, action.addHelper("h2"), deps);
+    expect(s.curseAcks).toHaveLength(3);
+
+    const hostAck = viewerCurseAck(s)!;
+    expect(hostAck.charId).toBe("h1");
+    s = reduce(s, action.ackCurse(hostAck.id), deps);
+    expect(s.curseAcks).toHaveLength(2);
+    expect(s.modal).toMatchObject({
+      kind: "curse-alert",
+      text: expect.stringContaining("Помощник"),
+    });
+
+    const helperAck = viewerCurseAck(s)!;
+    expect(helperAck.charId).toBe("h2");
+    s = reduce(s, action.ackCurse(helperAck.id), deps);
+    expect(s.modal.kind).toBe("none");
+    expect(s.curseAcks.map((ack) => ack.charId)).toEqual(["h2", "h2"]);
+    expect(s.curseAcks.filter((ack) => !ack.acknowledged)).toHaveLength(1);
+  });
+
+  it("createRoom с localPlayerId без profiles[] корректно стартует партию", () => {
+    const deps = makeDeps();
+    const initial = createInitialState(1_000);
+    const localId = initial.localPlayerId;
+    expect(initial.profiles.some((p) => p.id === localId)).toBe(false);
+
+    const lobby = reduce(initial, action.createRoom("Гимли"), deps);
+    expect(lobby.characters).toHaveLength(1);
+    expect(lobby.characters[0].profileId).toBe(localId);
+    expect(lobby.partyStarted).toBe(false);
+
+    const started = reduce(lobby, action.startParty(), deps);
+    expect(started.partyStarted).toBe(true);
+    expect(started.role).toBe("admin");
+    expect(started.screen).toBe("admin");
+    expect(started.events.some((event) => event.label === "Партия началась")).toBe(true);
+    expect(started.profiles.some((p) => p.id === localId)).toBe(false);
+  });
+});
