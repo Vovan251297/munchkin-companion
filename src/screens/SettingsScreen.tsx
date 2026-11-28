@@ -1,62 +1,294 @@
+import { useState } from "react";
 import { useDispatch, useGame } from "../store/store";
 import { action } from "../model/reducer";
-import { Button, Card, Tabs } from "../ui";
-import { ScreenShell, TopBar } from "../components/Shell";
+import {
+  BookIcon,
+  GearIcon,
+  ParchmentCard,
+  ScrollIcon,
+  SwordsIcon,
+  TavernBottomNav,
+  TavernButton,
+  TavernDiceBar,
+  TavernSettingRow,
+  TavernShell,
+  TavernStepper,
+  TavernSwitch,
+  TavernTopBar,
+  TrashIcon,
+  UsersIcon,
+} from "../components/tavern";
 
 export function SettingsScreen() {
   const state = useGame();
   const dispatch = useDispatch();
+  const [confirmClear, setConfirmClear] = useState(false);
+
+  const isAdmin = state.role === "admin";
+  const tableScreen = isAdmin ? "admin" : "player";
+
+  const handleClearStorage = () => {
+    try {
+      window.localStorage.clear();
+    } catch {
+      // Игнорируем ошибку, если localStorage недоступен.
+    }
+    setConfirmClear(false);
+    dispatch(action.toast("Локальные данные очищены"));
+  };
 
   return (
-    <ScreenShell>
-      <TopBar
-        title="Настройки"
-        onBack={() => dispatch(action.go(state.partyStarted ? "player" : "home"))}
-      />
-
-      <Card>
-        <div className="stack">
-          <h3 className="section-title">Интерфейс</h3>
-          <div className="setting-row">
-            <div>
-              <span className="setting-title">Цветовая тема</span>
-              <span className="muted">Таверна / пергамент</span>
-            </div>
-            <span className="muted">Выбрана</span>
-          </div>
-          <div className="setting-row">
-            <div>
-              <span className="setting-title">Другие темы</span>
-              <span className="muted">Тёмная гильдия и Счётная доска — позже</span>
-            </div>
-            <span className="muted">Будущее</span>
-          </div>
-        </div>
-      </Card>
-
-      <Card>
-        <strong>Режим просмотра</strong>
-        <p className="muted-note">
-          В прототипе можно переключить роль, чтобы изучить экраны игрока и хоста.
-        </p>
-        <Tabs
-          label="Роль"
-          value={state.role}
-          options={[
-            { value: "admin", label: "Администратор" },
-            { value: "player", label: "Игрок" },
-          ]}
-          onChange={(v) => dispatch(action.setRole(v as "admin" | "player"))}
+    <div className="tavern-table-layout">
+      <TavernShell headerVariant="compact" className="tavern-settings">
+        <TavernTopBar
+          title="Настройки"
+          subtitle={state.partyStarted ? "Текущая партия" : "Локальный режим · v0.4"}
+          onBack={() => dispatch(action.go(state.partyStarted ? tableScreen : "home"))}
         />
-      </Card>
 
-      <div className="actions">
-        <Button onClick={() => dispatch(action.go("journal"))}>Журнал</Button>
-        <Button onClick={() => dispatch(action.go("stats"))}>Статистика</Button>
-        <Button variant="ghost" onClick={() => dispatch(action.go("rules"))}>
-          Справочник
-        </Button>
-      </div>
-    </ScreenShell>
+        <div className="tavern-settings-stack">
+          {state.partyStarted && (
+            <ParchmentCard title="Параметры партии">
+              <div className="tavern-settings-summary">
+                <div className="tavern-settings-kv">
+                  <span>Код комнаты</span>
+                  <strong>{state.roomCode || "—"}</strong>
+                </div>
+                <div className="tavern-settings-kv">
+                  <span>Режим</span>
+                  <strong>{state.settings.epic ? "Эпическая" : "Обычная"}</strong>
+                </div>
+                <div className="tavern-settings-kv">
+                  <span>Победный уровень</span>
+                  <strong>{state.settings.winLevel}</strong>
+                </div>
+              </div>
+
+              {isAdmin ? (
+                <div className="tavern-settings-controls">
+                  <TavernSettingRow
+                    label="Эпическая партия"
+                    description="Дополнительный раздел правил с 10-го уровня"
+                    control={
+                      <TavernSwitch
+                        label="Эпическая партия"
+                        checked={state.settings.epic}
+                        onChange={(next) => dispatch(action.setEpic(next))}
+                      />
+                    }
+                  />
+
+                  <TavernSettingRow
+                    label="Победный уровень"
+                    description="От 2 до 30"
+                    control={
+                      <TavernStepper
+                        label="Победный уровень"
+                        value={state.settings.winLevel}
+                        min={2}
+                        max={30}
+                        step={1}
+                        onChange={(next) => dispatch(action.setWinLevel(next))}
+                      />
+                    }
+                  />
+
+                  <TavernSettingRow
+                    label="Таймер хода"
+                    description="Ручной отсчёт времени хода"
+                    control={
+                      <TavernSwitch
+                        label="Таймер хода"
+                        checked={state.settings.turnTimer}
+                        onChange={() => dispatch(action.toggleTimerSetting("turn"))}
+                      />
+                    }
+                  />
+
+                  {state.settings.turnTimer && (
+                    <TavernSettingRow
+                      label="Длительность хода"
+                      description="10–600 сек"
+                      control={
+                        <TavernStepper
+                          label="Длительность хода"
+                          value={state.settings.turnSeconds}
+                          displayValue={`${state.settings.turnSeconds} с`}
+                          min={10}
+                          max={600}
+                          step={30}
+                          onChange={(next) => dispatch(action.setTimerSeconds("turn", next))}
+                        />
+                      }
+                    />
+                  )}
+
+                  <TavernSettingRow
+                    label="Таймер боя"
+                    description="Ручной отсчёт времени боя"
+                    control={
+                      <TavernSwitch
+                        label="Таймер боя"
+                        checked={state.settings.fightTimer}
+                        onChange={() => dispatch(action.toggleTimerSetting("fight"))}
+                      />
+                    }
+                  />
+
+                  {state.settings.fightTimer && (
+                    <TavernSettingRow
+                      label="Длительность боя"
+                      description="10–600 сек"
+                      control={
+                        <TavernStepper
+                          label="Длительность боя"
+                          value={state.settings.fightSeconds}
+                          displayValue={`${state.settings.fightSeconds} с`}
+                          min={10}
+                          max={600}
+                          step={30}
+                          onChange={(next) => dispatch(action.setTimerSeconds("fight", next))}
+                        />
+                      }
+                    />
+                  )}
+                </div>
+              ) : (
+                <>
+                  <div className="tavern-settings-summary">
+                    <div className="tavern-settings-kv">
+                      <span>Таймер хода</span>
+                      <strong>
+                        {state.settings.turnTimer ? `${state.settings.turnSeconds} с` : "Выкл."}
+                      </strong>
+                    </div>
+                    <div className="tavern-settings-kv">
+                      <span>Таймер боя</span>
+                      <strong>
+                        {state.settings.fightTimer ? `${state.settings.fightSeconds} с` : "Выкл."}
+                      </strong>
+                    </div>
+                  </div>
+                  <p className="tavern-table-note">
+                    Настройки партии, таймеры и победный уровень изменяет хост.
+                  </p>
+                </>
+              )}
+            </ParchmentCard>
+          )}
+
+          <ParchmentCard title="Приложение и данные">
+            <p className="tavern-table-note">
+              Локальная сеть без интернета · единая тема «Таверна»
+            </p>
+            <div className="tavern-settings-summary">
+              <div className="tavern-settings-kv">
+                <span>Версия интерфейса</span>
+                <strong>v0.4</strong>
+              </div>
+              <div className="tavern-settings-kv">
+                <span>Локальный игрок</span>
+                <strong>{state.lastUsedName || "Не задан"}</strong>
+              </div>
+            </div>
+
+            <div className="tavern-settings-actions">
+              {state.partyStarted && (
+                <TavernButton
+                  variant="parchment"
+                  size="action"
+                  fullWidth
+                  onClick={() => dispatch(action.go("home"))}
+                >
+                  В главное меню
+                </TavernButton>
+              )}
+
+              {!confirmClear ? (
+                <TavernButton
+                  variant="parchment"
+                  size="action"
+                  fullWidth
+                  icon={<TrashIcon size={18} />}
+                  onClick={() => setConfirmClear(true)}
+                >
+                  Сбросить локальные данные
+                </TavernButton>
+              ) : (
+                <div className="tavern-settings-confirm" role="group" aria-label="Подтверждение сброса">
+                  <p className="tavern-table-note">
+                    Удалить сохранённые на устройстве данные и историю?
+                  </p>
+                  <div className="tavern-settings-confirm-row">
+                    <TavernButton
+                      variant="primary"
+                      size="action"
+                      fullWidth
+                      onClick={handleClearStorage}
+                    >
+                      Подтвердить
+                    </TavernButton>
+                    <TavernButton
+                      variant="parchment"
+                      size="action"
+                      fullWidth
+                      onClick={() => setConfirmClear(false)}
+                    >
+                      Отмена
+                    </TavernButton>
+                  </div>
+                </div>
+              )}
+            </div>
+          </ParchmentCard>
+        </div>
+      </TavernShell>
+
+      {state.partyStarted && (
+        <footer className="tavern-table-footer">
+          <TavernDiceBar
+            lastRoll={state.diceValue}
+            onRoll={() => dispatch(action.rollDice())}
+          />
+
+          <TavernBottomNav
+            items={[
+              {
+                id: "table",
+                label: "Стол",
+                icon: <UsersIcon size={20} />,
+                onClick: () => dispatch(action.go(tableScreen)),
+              },
+              {
+                id: "battle",
+                label: "Бой",
+                icon: <SwordsIcon size={20} />,
+                badge: state.battle ? "⚔" : undefined,
+                onClick: () => dispatch(action.go("battle")),
+              },
+              {
+                id: "journal",
+                label: "Журнал",
+                icon: <ScrollIcon size={20} />,
+                onClick: () => dispatch(action.go("journal")),
+              },
+              {
+                id: "rules",
+                label: "Справочник",
+                icon: <BookIcon size={20} />,
+                onClick: () => dispatch(action.go("rules")),
+              },
+              {
+                id: "settings",
+                label: "Настройки",
+                icon: <GearIcon size={20} />,
+                active: true,
+                onClick: () => dispatch(action.go("settings")),
+              },
+            ]}
+          />
+        </footer>
+      )}
+    </div>
   );
 }

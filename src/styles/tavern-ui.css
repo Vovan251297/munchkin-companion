@@ -2414,3 +2414,98 @@
   overflow-wrap: anywhere;
   min-width: 0;
 }
+
+/* ── SettingsScreen (v0.4) ────────────────────────────────────────────── */
+
+.tavern-settings-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tavern-settings-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tavern-settings-kv {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--tavern-parchment-edge, #C9A678);
+  background-color: var(--tavern-parchment-light, #EFE0C7);
+  font-family: var(--tavern-font-sans);
+  font-size: 0.875rem;
+  color: var(--tavern-bronze, #594929);
+}
+
+.tavern-settings-kv strong {
+  font-family: var(--tavern-font-serif);
+  color: var(--tavern-wood, #341D19);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.tavern-settings-controls {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tavern-settings-actions {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tavern-settings-confirm {
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--tavern-burgundy, #5E201E);
+  background-color: var(--tavern-parchment-light, #EFE0C7);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tavern-settings-confirm-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* ── Tavern Toast (v0.4) ──────────────────────────────────────────────── */
+
+.tavern-toast {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  width: min(calc(100vw - 32px), 408px);
+  box-sizing: border-box;
+  z-index: 800;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--tavern-gold, #DEAD6E);
+  background-color: var(--tavern-burgundy, #5E201E);
+  color: var(--tavern-parchment, #E5CCAA);
+  font-family: var(--tavern-font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  box-shadow: 0 8px 20px rgba(15, 7, 5, 0.55);
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+
+.tavern-toast--above-dock {
+  bottom: calc(136px + env(safe-area-inset-bottom, 0px));
+}

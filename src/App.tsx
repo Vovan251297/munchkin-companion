@@ -34,7 +34,7 @@ const SCREENS: Record<ScreenId, () => JSX.Element> = {
   settings: SettingsScreen,
 };
 
-const NAV_SCREENS: ScreenId[] = ["settings"];
+const NAV_SCREENS: ScreenId[] = [];
 
 function navItems(role: "admin" | "player"): NavItem[] {
   return [
@@ -66,12 +66,22 @@ export function App() {
 
   const Screen = SCREENS[state.screen] ?? HomeScreen;
   const showNav = NAV_SCREENS.includes(state.screen);
+  const hasBottomDock =
+    state.screen === "admin" ||
+    state.screen === "player" ||
+    state.screen === "battle" ||
+    state.screen === "journal" ||
+    (state.partyStarted &&
+      (state.screen === "stats" || state.screen === "rules" || state.screen === "settings"));
 
   return (
     <div className="app-shell app-frame">
       <Screen />
       {state.toast ? (
-        <div className="toast" role="status">
+        <div
+          className={hasBottomDock ? "tavern-toast tavern-toast--above-dock" : "tavern-toast"}
+          role="status"
+        >
           {state.toast}
         </div>
       ) : null}
@@ -88,7 +98,8 @@ export function App() {
       state.screen !== "battle" &&
       state.screen !== "journal" &&
       state.screen !== "stats" &&
-      state.screen !== "rules" ? (
+      state.screen !== "rules" &&
+      state.screen !== "settings" ? (
         <div className="dice-toolbar" role="group" aria-label="Кубик d6">
           <Button
             variant="primary"
