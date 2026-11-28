@@ -139,6 +139,33 @@ export function CharacterScreen() {
           )}
         </ParchmentCard>
 
+        {epicAbilities.length > 0 && (
+          <ParchmentCard title="Эпические способности">
+            <p className="tavern-epic-sub">Активно с 10 ур. · нажмите для правил</p>
+            <div className="tavern-epic-list">
+              {epicAbilities.map((ability) => (
+                <button
+                  key={ability.id}
+                  type="button"
+                  className="tavern-epic-item"
+                  onClick={() => {
+                    dispatch(action.setRulesQuery(ability.title));
+                    dispatch(action.go("rules"));
+                  }}
+                >
+                  <span className="tavern-epic-item-main">
+                    <span className="tavern-epic-item-source">
+                      Эпическая способность · {ability.sourceName}
+                    </span>
+                    <strong className="tavern-epic-item-title">{ability.title}</strong>
+                  </span>
+                  <span className="tavern-epic-item-link">Справочник ›</span>
+                </button>
+              ))}
+            </div>
+          </ParchmentCard>
+        )}
+
         <ParchmentCard title="Пол, раса и класс">
           {!editAllowed && (
             <p className="tavern-character-lock" role="status">
@@ -151,7 +178,7 @@ export function CharacterScreen() {
           <div className="tavern-character-field-group">
             <span className="tavern-setting-label">Пол</span>
             <div className="tavern-character-gender-grid" role="group" aria-label="Пол">
-              {GENDERS.map((g) => {
+              {GENDERS.filter((g) => g !== "Не выбран").map((g) => {
                 const active = c.gender === g;
                 return (
                   <button
@@ -182,8 +209,8 @@ export function CharacterScreen() {
                 disabled={!editAllowed}
                 onChange={(e) => dispatch(action.setRace(c.id, e.target.value))}
               >
-                {RACES.map((r) => (
-                  <option key={r} value={r} disabled={r === c.race2}>
+                {RACES.filter((r) => !c.halfBlood || r !== c.race2).map((r) => (
+                  <option key={r} value={r}>
                     {r}
                   </option>
                 ))}
@@ -216,8 +243,8 @@ export function CharacterScreen() {
                   onChange={(e) => dispatch(action.setRace2(c.id, e.target.value))}
                 >
                   <option value="">Не выбран</option>
-                  {RACES.map((r) => (
-                    <option key={r} value={r} disabled={r === c.race}>
+                  {RACES.filter((r) => r !== c.race).map((r) => (
+                    <option key={r} value={r}>
                       {r}
                     </option>
                   ))}
@@ -237,8 +264,8 @@ export function CharacterScreen() {
                 disabled={!editAllowed}
                 onChange={(e) => dispatch(action.setClass(c.id, e.target.value))}
               >
-                {CLASSES.map((cl) => (
-                  <option key={cl} value={cl} disabled={cl === c.cls2}>
+                {CLASSES.filter((cl) => !c.superMunchkin || !c.cls2 || cl !== c.cls2).map((cl) => (
+                  <option key={cl} value={cl}>
                     {cl}
                   </option>
                 ))}
@@ -271,8 +298,8 @@ export function CharacterScreen() {
                   onChange={(e) => dispatch(action.setClass2(c.id, e.target.value))}
                 >
                   <option value="">Не выбран</option>
-                  {SECOND_CLASSES.map((cl) => (
-                    <option key={cl} value={cl} disabled={cl === c.cls}>
+                  {SECOND_CLASSES.filter((cl) => cl !== c.cls).map((cl) => (
+                    <option key={cl} value={cl}>
                       {cl}
                     </option>
                   ))}
@@ -281,33 +308,6 @@ export function CharacterScreen() {
             />
           )}
         </ParchmentCard>
-
-        {epicAbilities.length > 0 && (
-          <ParchmentCard title="Эпические способности">
-            <p className="tavern-epic-sub">Активно с 10 ур. · нажмите для правил</p>
-            <div className="tavern-epic-list">
-              {epicAbilities.map((ability) => (
-                <button
-                  key={ability.id}
-                  type="button"
-                  className="tavern-epic-item"
-                  onClick={() => {
-                    dispatch(action.setRulesQuery(ability.title));
-                    dispatch(action.go("rules"));
-                  }}
-                >
-                  <span className="tavern-epic-item-main">
-                    <span className="tavern-epic-item-source">
-                      Эпическая способность · {ability.sourceName}
-                    </span>
-                    <strong className="tavern-epic-item-title">{ability.title}</strong>
-                  </span>
-                  <span className="tavern-epic-item-link">Справочник ›</span>
-                </button>
-              ))}
-            </div>
-          </ParchmentCard>
-        )}
 
         {isAdmin && state.partyStarted && !state.battle && (
           <TavernButton

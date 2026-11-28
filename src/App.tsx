@@ -134,6 +134,15 @@ function AppContent() {
     return () => clearInterval(id);
   }, [state.timerRunning, dispatch]);
 
+  // Сброс старого тоста при переходе на другой экран.
+  const prevScreenRef = useRef(state.screen);
+  useEffect(() => {
+    if (prevScreenRef.current !== state.screen) {
+      prevScreenRef.current = state.screen;
+      if (state.toast) dispatch(action.clearToast());
+    }
+  }, [state.screen, state.toast, dispatch]);
+
   // Автосброс тоста.
   useEffect(() => {
     if (!state.toast) return;

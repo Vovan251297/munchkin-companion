@@ -142,4 +142,36 @@ describe("CharacterScreen v0.4", () => {
     expect(store.getState().screen).toBe("rules");
     expect(store.getState().rulesQuery).toBe("Качок");
   });
+
+  it("показывает только два пола (Мужской и Женский) и исключает дубликаты в селектах Раса 1/2 и Класс 1/2", () => {
+    setupCharacter("admin");
+    const hero = store.getState().characters[0];
+    store.dispatch(action.setRace(hero.id, "Эльф"));
+    store.dispatch(action.setClass(hero.id, "Воин"));
+    store.dispatch(action.toggleHalfBlood(hero.id));
+    store.dispatch(action.toggleSuperMunchkin(hero.id));
+    render(<CharacterScreen />);
+
+    expect(screen.getByRole("button", { name: /Мужской/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Женский/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Не выбран/ })).toBeNull();
+
+    const race2Select = screen.getByLabelText("Раса 2") as HTMLSelectElement;
+    const race2Options = Array.from(race2Select.options).map((o) => o.value);
+    expect(race2Options).not.toContain("Эльф");
+
+    const race1Select = screen.getByLabelText("Раса 1") as HTMLSelectElement;
+    const race1Options = Array.from(race1Select.options).map((o) => o.value);
+    expect(race1Options).toContain("Эльф");
+
+    const class2Select = screen.getByLabelText("Класс 2") as HTMLSelectElement;
+    const class2Options = Array.from(class2Select.options).map((o) => o.value);
+    expect(class2Options).not.toContain("Воин");
+
+    fireEvent.change(race2Select, { target: { value: "Дварф" } });
+    expect(Array.from((screen.getByLabelText("Раса 1") as HTMLSelectElement).options).map((o) => o.value)).not.toContain("Дварф");
+
+    fireEvent.change(class2Select, { target: { value: "Маг" } });
+    expect(Array.from((screen.getByLabelText("Класс 1") as HTMLSelectElement).options).map((o) => o.value)).not.toContain("Маг");
+  });
 });

@@ -240,11 +240,15 @@ async function main() {
       const hero = store.getState().characters[0];
       store.dispatch(action.openCharacter(hero.id));
       store.dispatch(action.setLevel(hero.id, 10));
-      store.dispatch(action.setRace(hero.id, "Эльф"));
+      store.dispatch(action.setRace(hero.id, "Человек"));
+      store.dispatch(action.toggleHalfBlood(hero.id));
+      store.dispatch(action.setRace2(hero.id, "Эльф"));
       store.dispatch(action.setClass(hero.id, "Воин"));
       store.dispatch(action.go("character"));
     });
     await page.waitForSelector(".tavern-epic-item");
+    assert.equal(await page.locator('button:has-text("Не выбран")').count(), 0, "Gender 'Не выбран' must not exist");
+    assert.equal(await page.locator(".tavern-toast").count(), 0, "No stale toast on character screen");
 
     for (const [w, h] of [
       [390, 844],
@@ -252,6 +256,10 @@ async function main() {
     ]) {
       await page.setViewportSize({ width: w, height: h });
       await page.waitForTimeout(80);
+      if (w === 320) {
+        await page.locator(".tavern-epic-item").first().scrollIntoViewIfNeeded();
+        await page.waitForTimeout(50);
+      }
       const m = await measureCharacter(page);
       assert.ok(m.overflow <= 1, `Epic character overflow at ${w}px: ${m.overflow}`);
       const leftSpread = spread(m.cards.map((b) => b.left));
@@ -284,6 +292,7 @@ async function main() {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(80);
     assert.equal(await page.inputValue("#rules-search"), "Качок");
+    assert.equal(await page.locator(".tavern-toast").count(), 0, "No stale toast on rules screen");
     await page.screenshot({ path: path.join(SHOT_DIR, "rules_epic_390.png") });
     console.log("[epic -> rules] navigated with rulesQuery=Качок");
 
