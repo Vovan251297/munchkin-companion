@@ -58,8 +58,11 @@ function AppContent() {
   const dispatch = useDispatch();
   const lan = useSafeLan();
   const [rollNonce, setRollNonce] = useState(0);
+  const [diceOverlayOpen, setDiceOverlayOpen] = useState(false);
   const stateRef = useRef(state);
   stateRef.current = state;
+  const diceOverlayOpenRef = useRef(diceOverlayOpen);
+  diceOverlayOpenRef.current = diceOverlayOpen;
 
   // Deep link: Web ?lan=...&room=..., Android munchkin-lan:// из Intent и живых событий.
   useEffect(() => {
@@ -81,6 +84,10 @@ function AppContent() {
     });
     const unsubscribeInvite = subscribeNativeInviteUrl(handleInvite);
     const unsubscribeBack = subscribeNativeBackButton(() => {
+      if (diceOverlayOpenRef.current) {
+        setDiceOverlayOpen(false);
+        return;
+      }
       const next = resolveHardwareBackAction(stateRef.current);
       if (next === null) return;
       if (next === "closeModal") dispatch(action.closeModal());
@@ -114,6 +121,7 @@ function AppContent() {
     if (latestDiceEventId && latestDiceEventId !== prevDiceEventIdRef.current) {
       prevDiceEventIdRef.current = latestDiceEventId;
       setRollNonce((n) => n + 1);
+      setDiceOverlayOpen(true);
     } else if (!latestDiceEventId) {
       prevDiceEventIdRef.current = null;
     }
@@ -142,19 +150,27 @@ function AppContent() {
     (state.partyStarted &&
       (state.screen === "stats" || state.screen === "rules" || state.screen === "settings"));
 
+  const visibleToast =
+    state.toast && !state.toast.startsWith("Кубик d6:") ? state.toast : "";
+
   return (
     <div className="app-shell app-frame">
       <Screen />
-      {state.toast ? (
+      {visibleToast ? (
         <div
           className={hasBottomDock ? "tavern-toast tavern-toast--above-dock" : "tavern-toast"}
           role="status"
         >
-          {state.toast}
+          {visibleToast}
         </div>
       ) : null}
       <ModalHost />
-      <TavernDiceOverlay value={state.diceValue} rollNonce={rollNonce} />
+      <TavernDiceOverlay
+        value={state.diceValue}
+        rollNonce={rollNonce}
+        open={diceOverlayOpen}
+        onDismiss={() => setDiceOverlayOpen(false)}
+      />
     </div>
   );
 }

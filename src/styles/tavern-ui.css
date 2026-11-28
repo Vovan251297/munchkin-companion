@@ -1084,7 +1084,7 @@
 .tavern-dice-bar {
   position: fixed;
   right: max(16px, calc((100vw - 440px) / 2 + 16px));
-  bottom: calc(68px + env(safe-area-inset-bottom, 0px) + 14px);
+  bottom: calc(68px + env(safe-area-inset-bottom, 0px) + 8px);
   z-index: 750;
   width: auto;
   margin: 0;
@@ -1231,7 +1231,7 @@
 }
 
 .tavern-table-layout > .tavern-shell > .tavern-shell-content {
-  padding-bottom: 84px;
+  padding-bottom: 72px;
 }
 
 .tavern-topbar-action {
@@ -2591,7 +2591,7 @@
 }
 
 .tavern-toast--above-dock {
-  bottom: calc(148px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(68px + env(safe-area-inset-bottom, 0px) + 70px);
 }
 
 /* ── 3D Dice Roll Overlay (v0.4) ──────────────────────────────────────── */
@@ -2604,15 +2604,8 @@
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background-color: rgba(15, 7, 5, 0.45);
+  background-color: rgba(15, 7, 5, 0.56);
   backdrop-filter: blur(2px);
-  cursor: pointer;
-  opacity: 1;
-  transition: opacity 220ms ease;
-}
-
-.tavern-dice-overlay--fading {
-  opacity: 0;
 }
 
 .tavern-dice-stage {
@@ -2621,19 +2614,25 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 18px;
+  gap: 16px;
+}
+
+.tavern-dice-scene {
   perspective: 720px;
+  perspective-origin: 50% 45%;
+  padding: 18px;
 }
 
 .tavern-dice-glow {
   position: absolute;
-  width: 156px;
-  height: 156px;
+  top: 4px;
+  width: 168px;
+  height: 168px;
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    rgba(222, 173, 110, 0.42) 0%,
-    rgba(222, 173, 110, 0.14) 48%,
+    rgba(222, 173, 110, 0.45) 0%,
+    rgba(222, 173, 110, 0.16) 48%,
     rgba(222, 173, 110, 0) 74%
   );
   pointer-events: none;
@@ -2646,28 +2645,89 @@
   width: var(--dice-size);
   height: var(--dice-size);
   transform-style: preserve-3d;
+  will-change: transform;
   transform: rotateX(var(--dice-rx, 0deg)) rotateY(var(--dice-ry, 0deg));
-  animation: tavern-dice-roll 850ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-@keyframes tavern-dice-roll {
+.tavern-dice-cube--rolling {
+  animation: tavern-dice-roll-3d 1000ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes tavern-dice-roll-3d {
   0% {
-    transform: rotateX(calc(var(--dice-rx, 0deg) - 720deg))
-      rotateY(calc(var(--dice-ry, 0deg) + 720deg))
+    transform: translateY(28px)
+      rotateX(calc(var(--dice-rx, 0deg) - 720deg))
+      rotateY(calc(var(--dice-ry, 0deg) + 540deg))
       rotateZ(360deg)
-      scale(0.65);
+      scale(0.55);
   }
-  65% {
-    transform: rotateX(calc(var(--dice-rx, 0deg) - 32deg))
-      rotateY(calc(var(--dice-ry, 0deg) + 28deg))
-      rotateZ(-8deg)
-      scale(1.08);
+  35% {
+    transform: translateY(-44px)
+      rotateX(calc(var(--dice-rx, 0deg) - 380deg))
+      rotateY(calc(var(--dice-ry, 0deg) + 270deg))
+      rotateZ(160deg)
+      scale(1.14);
+  }
+  70% {
+    transform: translateY(10px)
+      rotateX(calc(var(--dice-rx, 0deg) - 95deg))
+      rotateY(calc(var(--dice-ry, 0deg) + 65deg))
+      rotateZ(24deg)
+      scale(0.95);
+  }
+  88% {
+    transform: translateY(-8px)
+      rotateX(calc(var(--dice-rx, 0deg) + 12deg))
+      rotateY(calc(var(--dice-ry, 0deg) - 10deg))
+      rotateZ(-4deg)
+      scale(1.03);
   }
   100% {
-    transform: rotateX(var(--dice-rx, 0deg))
+    transform: translateY(0px)
+      rotateX(var(--dice-rx, 0deg))
       rotateY(var(--dice-ry, 0deg))
       rotateZ(0deg)
       scale(1);
+  }
+}
+
+.tavern-dice-shadow {
+  width: 92px;
+  height: 18px;
+  margin-top: -12px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 0, 0, 0.55) 0%,
+    rgba(0, 0, 0, 0) 72%
+  );
+  pointer-events: none;
+}
+
+.tavern-dice-shadow--rolling {
+  animation: tavern-dice-shadow-bounce 1000ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes tavern-dice-shadow-bounce {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.45;
+  }
+  35% {
+    transform: scale(0.42);
+    opacity: 0.25;
+  }
+  70% {
+    transform: scale(1.08);
+    opacity: 0.85;
+  }
+  88% {
+    transform: scale(0.84);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0.8;
   }
 }
 
@@ -2677,7 +2737,7 @@
   padding: 14px;
   box-sizing: border-box;
   border-radius: 16px;
-  border: 2px solid var(--tavern-bronze, #594929);
+  border: 2px solid #8B6741;
   background: linear-gradient(
     145deg,
     #F3E2C6 0%,
@@ -2685,7 +2745,7 @@
     #D1AF82 100%
   );
   box-shadow: inset 0 0 12px rgba(89, 73, 41, 0.28);
-  backface-visibility: visible;
+  backface-visibility: hidden;
 }
 
 .tavern-dice-face--target {
@@ -2735,8 +2795,15 @@
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
+.tavern-dice-result-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
 .tavern-dice-caption {
-  padding: 6px 14px;
+  padding: 6px 16px;
   border-radius: 999px;
   border: 1px solid var(--tavern-gold, #DEAD6E);
   background-color: var(--tavern-burgundy, #5E201E);
@@ -2747,12 +2814,33 @@
   box-shadow: 0 6px 16px rgba(15, 7, 5, 0.5);
 }
 
+.tavern-dice-close-btn {
+  min-width: 148px;
+  min-height: 44px;
+  padding: 8px 20px;
+  border-radius: 10px;
+  border: 1.5px solid var(--tavern-gold, #DEAD6E);
+  background-color: var(--tavern-parchment-light, #EFE0C7);
+  color: var(--tavern-wood, #341D19);
+  font-family: var(--tavern-font-serif);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(15, 7, 5, 0.45);
+}
+
+.tavern-dice-close-btn:hover {
+  filter: brightness(1.06);
+}
+
+.tavern-dice-close-btn:active {
+  filter: brightness(0.94);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .tavern-dice-cube {
+  .tavern-dice-cube--rolling,
+  .tavern-dice-shadow--rolling {
     animation: none;
-  }
-  .tavern-dice-overlay {
-    transition: none;
   }
 }
 

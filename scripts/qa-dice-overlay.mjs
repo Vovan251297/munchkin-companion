@@ -1,4 +1,4 @@
-/** Visual & functional QA for v0.4 3D TavernDiceOverlay, d6 FAB & transparent button chrome. */
+/** Visual & functional QA for v0.4 3D TavernDiceOverlay (manual close) & FAB over parchment. */
 import { chromium } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
@@ -35,23 +35,58 @@ async function main() {
   });
 
   try {
-    // 1. HomeScreen (прозрачность кнопок меню на тёмном дереве)
     await page.goto(BASE_URL, { waitUntil: "networkidle" });
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.waitForSelector(".tavern-btn");
-    await page.evaluate(() => document.fonts.ready);
-    await page.waitForTimeout(80);
-    await page.screenshot({ path: path.join(SHOT_DIR, "polish_home_390.png"), fullPage: true });
-
-    // 2. TableScreen -> FAB кубика d6 + 3D оверлей
     await page.evaluate(async () => {
       const { store } = await import("/src/store/store.ts");
       const { action } = await import("/src/model/reducer.ts");
       store.dispatch(action.createRoom("Гимли"));
+      for (const name of ["Лютик", "Геральт", "Йеннифэр", "Цири"]) {
+        store.dispatch(action.addParticipant(name));
+      }
       store.dispatch(action.startParty());
     });
     await page.waitForSelector(".tavern-dice-bar-btn");
+    await page.evaluate(() => document.fonts.ready);
 
+    // 1. Проверка 3D-полёта, приземления, отсутствия автоскрытия и ручного закрытия на 390×844
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(80);
+
+    await page.click(".tavern-dice-bar-btn");
+    await page.waitForSelector('.tavern-dice-overlay[data-rolling="true"]');
+    await page.waitForTimeout(280);
+
+    const midTransform = await page.evaluate(() => {
+      const cube = document.querySelector(".tavern-dice-cube");
+      return cube ? getComputedStyle(cube).transform : "none";
+    });
+    assert.notEqual(midTransform, "none", "Cube must have active 3D transform mid-roll");
+    await page.screenshot({ path: path.join(SHOT_DIR, "dice_roll_mid_390.png") });
+    console.log(`[3D mid-roll 390x844] transform=${midTransform.slice(0, 48)}...`);
+
+    // Ждём приземления (~1000ms), затем ещё 1500ms чтобы убедиться, что не закрывается сам
+    await page.waitForSelector('.tavern-dice-overlay[data-rolling="false"]');
+    await page.waitForTimeout(1500);
+    assert.equal(
+      await page.locator(".tavern-dice-overlay").count(),
+      1,
+      "Overlay must stay open until manually closed",
+    );
+    assert.equal(
+      await page.locator(".tavern-toast").count(),
+      0,
+      "Duplicate dice toast must not be shown",
+    );
+    await page.waitForSelector('.tavern-dice-close-btn:has-text("Закрыть")');
+    await page.screenshot({ path: path.join(SHOT_DIR, "dice_roll_landed_390.png") });
+    console.log("[3D landed 390x844] stayed open >1.5s, Закрыть visible, no duplicate toast");
+
+    // Закрываем кнопкой «Закрыть»
+    await page.click(".tavern-dice-close-btn");
+    await page.waitForTimeout(60);
+    assert.equal(await page.locator(".tavern-dice-overlay").count(), 0);
+
+    // 2. Проверка FAB поверх пергамента на 390×844 и 320×568
     for (const [w, h] of [
       [390, 844],
       [320, 568],
@@ -59,50 +94,35 @@ async function main() {
       await page.setViewportSize({ width: w, height: h });
       await page.waitForTimeout(80);
 
-      await page.click(".tavern-dice-bar-btn");
-      await page.waitForSelector(".tavern-dice-overlay");
-      await page.waitForTimeout(920);
-
       const m = await page.evaluate(() => {
         const doc = document.documentElement;
-        const overlay = document.querySelector(".tavern-dice-overlay");
-        const cube = document.querySelector(".tavern-dice-cube");
-        const faces = document.querySelectorAll(".tavern-dice-face").length;
-        const target = document.querySelector(".tavern-dice-face--target");
         const fab = document.querySelector(".tavern-dice-bar-btn");
         const nav = document.querySelector(".tavern-bottom-nav");
-        const mini = fab ? fab.querySelector(".tavern-dice-mini") : null;
-        const miniPips = mini ? mini.querySelectorAll(".tavern-dice-mini-pip--on").length : 0;
-        const fabRect = fab ? fab.getBoundingClientRect() : null;
-        const navRect = nav ? nav.getBoundingClientRect() : null;
-        const cubeRect = cube ? cube.getBoundingClientRect() : null;
+        const fabRect = fab.getBoundingClientRect();
+        const navRect = nav.getBoundingClientRect();
+        const cards = [...document.querySelectorAll(".tavern-table-stack > .tavern-card")].map((el) =>
+          el.getBoundingClientRect(),
+        );
+        const overlapsParchment = cards.some(
+          (cr) =>
+            fabRect.right > cr.left &&
+            fabRect.left < cr.right &&
+            fabRect.bottom > cr.top &&
+            fabRect.top < cr.bottom,
+        );
 
         return {
           overflow: doc.scrollWidth - doc.clientWidth,
-          value: Number(overlay?.getAttribute("data-value") ?? "0"),
-          nonce: Number(overlay?.getAttribute("data-roll-nonce") ?? "0"),
-          faces,
-          targetFace: Number(target?.getAttribute("data-face") ?? "0"),
-          fabDiceValue: Number(fab?.getAttribute("data-dice-value") ?? "0"),
-          miniFace: Number(mini?.getAttribute("data-face") ?? "0"),
-          miniPips,
-          fabW: fabRect ? Math.round(fabRect.width) : 0,
-          fabH: fabRect ? Math.round(fabRect.height) : 0,
-          fabRight: fabRect ? Math.round(fabRect.right) : 0,
-          fabBottom: fabRect ? Math.round(fabRect.bottom) : 0,
-          navTop: navRect ? Math.round(navRect.top) : 0,
-          cubeCenterX: cubeRect ? Math.round(cubeRect.left + cubeRect.width / 2) : 0,
-          viewportHalfX: Math.round(doc.clientWidth / 2),
+          fabW: Math.round(fabRect.width),
+          fabH: Math.round(fabRect.height),
+          fabRight: Math.round(fabRect.right),
+          fabBottom: Math.round(fabRect.bottom),
+          navTop: Math.round(navRect.top),
+          overlapsParchment,
         };
       });
 
       assert.ok(m.overflow <= 1, `Overflow at ${w}px: ${m.overflow}`);
-      assert.equal(m.faces, 6, `Expected 6 cube faces at ${w}px`);
-      assert.ok(m.value >= 1 && m.value <= 6, `Invalid rolled value: ${m.value}`);
-      assert.equal(m.targetFace, m.value, `Target face ${m.targetFace} != value ${m.value}`);
-      assert.equal(m.fabDiceValue, m.value, `FAB data-dice-value ${m.fabDiceValue} != value ${m.value}`);
-      assert.equal(m.miniFace, m.value, `Mini face ${m.miniFace} != value ${m.value}`);
-      assert.equal(m.miniPips, m.value, `Mini pip count ${m.miniPips} != value ${m.value}`);
       assert.ok(
         m.fabW >= 44 && m.fabW <= 64 && m.fabH >= 44 && m.fabH <= 64,
         `FAB size out of bounds (${m.fabW}x${m.fabH}) at ${w}px`,
@@ -115,27 +135,18 @@ async function main() {
         m.fabBottom <= m.navTop,
         `FAB bottom (${m.fabBottom}) overlaps BottomNav top (${m.navTop}) at ${w}px`,
       );
-      assert.ok(
-        Math.abs(m.cubeCenterX - m.viewportHalfX) <= 2,
-        `Cube not centered (${m.cubeCenterX} vs ${m.viewportHalfX}) at ${w}px`,
-      );
+      assert.ok(m.overlapsParchment, `FAB should sit over parchment cards at ${w}px`);
 
-      await page.screenshot({ path: path.join(SHOT_DIR, `dice_overlay_${w}.png`) });
+      if (w === 390) {
+        await page.screenshot({ path: path.join(SHOT_DIR, "fab_over_parchment_390.png") });
+      }
       console.log(
-        `[dice fab+overlay ${w}x${h}] overflow=${m.overflow} value=${m.value} fab=${m.fabW}x${m.fabH} R=${m.fabRight} fabBottom=${m.fabBottom}<=navTop=${m.navTop}`,
+        `[fab over parchment ${w}x${h}] overflow=${m.overflow} fab=${m.fabW}x${m.fabH} R=${m.fabRight} fabBottom=${m.fabBottom}<=navTop=${m.navTop}`,
       );
-
-      // Закрываем оверлей и снимаем чистый вид стола с FAB
-      await page.click(".tavern-dice-overlay");
-      await page.waitForTimeout(80);
-      assert.equal(await page.locator(".tavern-dice-overlay").count(), 0);
-
-      // Скрываем тост при наличии для чистого скриншота стола, либо снимаем как есть
-      await page.screenshot({ path: path.join(SHOT_DIR, `polish_table_${w}.png`) });
     }
 
     assert.equal(errors.length, 0, `Runtime/console errors: ${errors.join("; ")}`);
-    console.log("ALL DICE OVERLAY & FAB QA CHECKS PASSED");
+    console.log("ALL DICE 3D & TIGHT FAB QA CHECKS PASSED");
   } finally {
     await browser.close();
   }
