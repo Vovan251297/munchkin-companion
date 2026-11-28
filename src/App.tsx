@@ -87,7 +87,8 @@ export function App() {
       state.screen !== "character" &&
       state.screen !== "battle" &&
       state.screen !== "journal" &&
-      state.screen !== "stats" ? (
+      state.screen !== "stats" &&
+      state.screen !== "rules" ? (
         <div className="dice-toolbar" role="group" aria-label="Кубик d6">
           <Button
             variant="primary"
