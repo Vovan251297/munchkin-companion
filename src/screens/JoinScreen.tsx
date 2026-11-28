@@ -1,75 +1,111 @@
-import { useState } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useDispatch, useGame } from "../store/store";
 import { action } from "../model/reducer";
-import { Button, Card, Select } from "../ui";
-import { ScreenShell, TopBar } from "../components/Shell";
+import {
+  ParchmentCard,
+  QrCodeIcon,
+  TavernButton,
+  TavernInput,
+  TavernShell,
+  TavernTopBar,
+} from "../components/tavern";
 
 export function JoinScreen() {
   const state = useGame();
   const dispatch = useDispatch();
-  const [roomCode, setRoomCode] = useState(state.roomCode);
-  const [profileId, setProfileId] = useState(state.selectedProfileId);
-  const [error, setError] = useState("");
-  const expectedCode = state.roomCode.trim().toUpperCase();
 
-  const useCurrentCode = () => {
-    setRoomCode(state.roomCode);
-    setError("");
-  };
+  const [playerName, setPlayerName] = useState(() => state.lastUsedName);
+  const [roomCode, setRoomCode] = useState("");
+  const [nameError, setNameError] = useState<string | undefined>(undefined);
+  const [codeError, setCodeError] = useState<string | undefined>(undefined);
 
-  const submit = () => {
-    const entered = roomCode.trim().toUpperCase();
-    if (!entered || entered !== expectedCode) {
-      setError(`Код не совпадает. Текущая демо-комната: ${state.roomCode}.`);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const codeInputRef = useRef<HTMLInputElement>(null);
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const trimmedName = playerName.trim();
+    const normalizedCode = roomCode.trim().toUpperCase();
+
+    const nextNameError = !trimmedName ? "Введите имя в партии" : undefined;
+    const nextCodeError = !normalizedCode ? "Введите код комнаты" : undefined;
+
+    setNameError(nextNameError);
+    setCodeError(nextCodeError);
+
+    if (nextNameError) {
+      nameInputRef.current?.focus();
       return;
     }
-    setError("");
-    dispatch(action.joinRoom(profileId, entered));
+    if (nextCodeError) {
+      codeInputRef.current?.focus();
+      return;
+    }
+
+    dispatch(action.joinRoom(state.localPlayerId, normalizedCode, trimmedName));
   };
 
   return (
-    <ScreenShell>
-      <TopBar title="Подключиться" onBack={() => dispatch(action.go("home"))} />
-      <Card>
-        <div className="stack">
-          <div className="field">
-            <label htmlFor="room-input">Код комнаты</label>
-            <input
-              id="room-input"
-              value={roomCode}
-              maxLength={8}
-              placeholder="Введите код"
-              aria-invalid={!!error}
-              aria-describedby={error ? "room-error" : undefined}
+    <TavernShell headerVariant="compact" className="tavern-join">
+      <TavernTopBar
+        title="Подключиться"
+        subtitle="Общий Wi-Fi или точка доступа хоста"
+        onBack={() => dispatch(action.go("home"))}
+      />
+
+      <form className="tavern-join-form" noValidate onSubmit={handleSubmit}>
+        <ParchmentCard title="Ваше участие">
+          <div className="tavern-join-field-block">
+            <label htmlFor="join-player-name" className="tavern-setting-label">
+              Имя в партии
+            </label>
+            <TavernInput
+              ref={nameInputRef}
+              id="join-player-name"
+              value={playerName}
+              placeholder="Введите имя"
+              error={nameError}
               onChange={(e) => {
-                setRoomCode(e.target.value.toUpperCase());
-                if (error) setError("");
+                setPlayerName(e.target.value);
+                if (nameError) setNameError(undefined);
               }}
-              onKeyDown={(e) => e.key === "Enter" && submit()}
             />
           </div>
-          {error ? (
-            <div className="pill-warning" id="room-error" role="alert">
-              {error}
-            </div>
-          ) : null}
-          <Select
-            label="Ваш персонаж"
-            value={profileId}
-            options={state.profiles.map((p) => ({ value: p.id, label: p.name }))}
-            onChange={setProfileId}
-          />
-          <p className="muted-note">
-            Демо-комната работает на одном устройстве: реальное подключение по Wi-Fi или точке доступа ещё не реализовано. Текущий код: <strong>{state.roomCode}</strong>.
-          </p>
-          <Button variant="secondary" onClick={useCurrentCode}>
-            Подставить текущий код
-          </Button>
-          <Button variant="primary" onClick={submit}>
-            Войти в комнату
-          </Button>
-        </div>
-      </Card>
-    </ScreenShell>
+        </ParchmentCard>
+
+        <ParchmentCard title="Комната в локальной сети">
+          <div className="tavern-join-field-block">
+            <label htmlFor="join-room-code" className="tavern-setting-label">
+              Код комнаты
+            </label>
+            <TavernInput
+              ref={codeInputRef}
+              id="join-room-code"
+              className="tavern-join-code-input"
+              value={roomCode}
+              placeholder="Например, 7F3K9"
+              autoCapitalize="characters"
+              autoCorrect="off"
+              spellCheck={false}
+              error={codeError}
+              onChange={(e) => {
+                setRoomCode(e.target.value.toUpperCase());
+                if (codeError) setCodeError(undefined);
+              }}
+            />
+          </div>
+          <div className="tavern-join-hint">
+            <QrCodeIcon size={18} className="tavern-join-hint-icon" />
+            <span>
+              Узнайте код у хоста партии. Вход по QR-коду появится в сетевом модуле LAN.
+            </span>
+          </div>
+        </ParchmentCard>
+
+        <TavernButton variant="primary" size="action" type="submit">
+          Подключиться
+        </TavernButton>
+      </form>
+    </TavernShell>
   );
 }

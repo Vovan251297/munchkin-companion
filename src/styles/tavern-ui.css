@@ -601,6 +601,10 @@
 }
 
 @media (max-width: 359px) {
+  .tavern-topbar-title {
+    font-size: 1.375rem;
+  }
+
   .tavern-home .tavern-shell-content {
     padding-top: 132px;
   }
@@ -635,4 +639,47 @@
   .tavern-create-control {
     width: 144px;
   }
+}
+
+/* Экран подключения */
+.tavern-join-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tavern-gap, 12px);
+  width: 100%;
+  min-width: 0;
+}
+
+.tavern-join-field-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tavern-space-2, 8px);
+  min-width: 0;
+}
+
+.tavern-join-code-input {
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.tavern-join-code-input::placeholder {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.tavern-join-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--tavern-space-2, 8px);
+  font-family: var(--tavern-font-sans);
+  font-size: var(--tavern-text-caption, 0.875rem);
+  line-height: var(--tavern-leading-caption, 1.35);
+  color: var(--tavern-bronze, #594929);
+  min-width: 0;
+}
+
+.tavern-join-hint-icon {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--tavern-bronze, #594929);
 }

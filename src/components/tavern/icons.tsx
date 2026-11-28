@@ -138,6 +138,81 @@ export function BackArrowIcon({ size = 24, className, title }: TavernIconProps) 
   );
 }
 
+export function QrCodeIcon({ size = 24, className, title }: TavernIconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="currentColor"
+      className={className}
+      {...iconA11yProps(title)}
+    >
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M3 3h7v7H3V3zm2 2v3h3V5H5zm9-2h7v7h-7V3zm2 2v3h3V5h-3zM3 14h7v7H3v-7zm2 2v3h3v-3H5z"
+      />
+      <path d="M14 14h2.5v2.5H14V14zm4.5 0H21v2.5h-2.5V14zM16.5 16.5H19V19h-2.5v-2.5zM14 19h2.5v2H14v-2zm4.5 0H21v2h-2.5v-2z" />
+    </svg>
+  );
+}
+
+export function CopyIcon({ size = 24, className, title }: TavernIconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="currentColor"
+      className={className}
+      {...iconA11yProps(title)}
+    >
+      <path d="M5 15H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 3h9a1.5 1.5 0 0 1 1.5 1.5v1H9.5A2.5 2.5 0 0 0 7 8v7H5z" />
+      <rect x="8.5" y="7" width="12.5" height="14" rx="2" />
+    </svg>
+  );
+}
+
+export function CrownIcon({ size = 24, className, title }: TavernIconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="currentColor"
+      className={className}
+      {...iconA11yProps(title)}
+    >
+      <path d="M3.5 18.5h17v2h-17v-2zm0-2.5L2.5 7l5.2 4.2L12 4.5l4.3 6.7L21.5 7l-1 9h-17z" />
+    </svg>
+  );
+}
+
+export function TrashIcon({ size = 24, className, title }: TavernIconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="currentColor"
+      className={className}
+      {...iconA11yProps(title)}
+    >
+      <path d="M9 3h6l1 2h4v2H4V5h4l1-2z" />
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M6 8h12l-1 11.5a2 2 0 0 1-2 1.8H9a2 2 0 0 1-2-1.8L6 8zm3.75 3v6.5h1.5V11h-1.5zm3 0v6.5h1.5V11h-1.5z"
+      />
+    </svg>
+  );
+}
+
 export interface GoldDividerProps {
   className?: string;
 }

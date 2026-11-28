@@ -8,6 +8,10 @@ import {
   BookIcon,
   GearIcon,
   BackArrowIcon,
+  QrCodeIcon,
+  CopyIcon,
+  CrownIcon,
+  TrashIcon,
   GoldDivider,
   type TavernIconProps,
 } from "../src/components/tavern/icons";
@@ -20,6 +24,10 @@ const MENU_ICONS: Array<{ name: string; Component: ComponentType<TavernIconProps
   { name: "BookIcon", Component: BookIcon },
   { name: "GearIcon", Component: GearIcon },
   { name: "BackArrowIcon", Component: BackArrowIcon },
+  { name: "QrCodeIcon", Component: QrCodeIcon },
+  { name: "CopyIcon", Component: CopyIcon },
+  { name: "CrownIcon", Component: CrownIcon },
+  { name: "TrashIcon", Component: TrashIcon },
 ];
 
 describe("tavern SVG icons & GoldDivider", () => {
