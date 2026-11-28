@@ -31,9 +31,20 @@ describe("RulesScreen (v0.4 Tavern UI)", () => {
     fireEvent.change(input, { target: { value: "Эпик" } });
 
     expect(store.getState().rulesQuery).toBe("Эпик");
-    expect(screen.getByText("Найдено разделов: 1")).toBeTruthy();
+    expect(screen.getByText(/Найдено разделов:/)).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Эпические способности" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Бои и помощь" })).toBeNull();
+
+    // Поиск по официальным эпическим способностям и правилам
+    for (const [query, expectedHeading] of [
+      ["Приручала", "Приручала"],
+      ["Качок", "Качок"],
+      ["Вышибаем дверь", "Вышибаем дверь!"],
+      ["Старший", "Старших надо уважать"],
+    ]) {
+      fireEvent.change(input, { target: { value: query } });
+      expect(screen.getByRole("heading", { name: expectedHeading })).toBeTruthy();
+    }
 
     fireEvent.click(screen.getByRole("button", { name: "Очистить поиск" }));
     expect(store.getState().rulesQuery).toBe("");

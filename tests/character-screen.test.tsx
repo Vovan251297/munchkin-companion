@@ -103,4 +103,43 @@ describe("CharacterScreen v0.4", () => {
     fireEvent.click(screen.getByRole("button", { name: "Назад" }));
     expect(store.getState().screen).toBe("lobby");
   });
+
+  it("показывает плашку эпических способностей строго при epic=true и level>=10, обновляет её и ведёт в RulesScreen", () => {
+    setupCharacter("admin");
+    const hero = store.getState().characters[0];
+    store.dispatch(action.setLevel(hero.id, 10));
+
+    // Обычная партия (epic: false) на 10 уровне — плашки нет
+    const { rerender } = render(<CharacterScreen />);
+    expect(screen.queryByRole("heading", { name: "Эпические способности" })).toBeNull();
+
+    // Эпическая партия на 9 уровне — плашки нет
+    store.dispatch(action.setEpic(true));
+    store.dispatch(action.setLevel(hero.id, 9));
+    rerender(<CharacterScreen />);
+    expect(screen.queryByRole("heading", { name: "Эпические способности" })).toBeNull();
+
+    // Эпическая партия на 10 уровне (Человек) — есть «Приручала»
+    store.dispatch(action.setLevel(hero.id, 10));
+    rerender(<CharacterScreen />);
+    expect(screen.getByRole("heading", { name: "Эпические способности" })).toBeInTheDocument();
+    expect(screen.getByText("Приручала")).toBeInTheDocument();
+
+    // Смена на Эльф + Воин -> «Подстрелка» и «Качок»
+    fireEvent.change(screen.getByLabelText("Раса"), { target: { value: "Эльф" } });
+    fireEvent.change(screen.getByLabelText("Класс"), { target: { value: "Воин" } });
+    expect(screen.queryByText("Приручала")).toBeNull();
+    expect(screen.getByText("Подстрелка")).toBeInTheDocument();
+    expect(screen.getByText("Качок")).toBeInTheDocument();
+
+    // Снижение уровня до 9 скрывает плашку
+    fireEvent.click(screen.getByRole("button", { name: "Уменьшить: Уровень" }));
+    expect(screen.queryByRole("heading", { name: "Эпические способности" })).toBeNull();
+
+    // Возврат к 10 и клик по плашке «Качок» -> переход в RulesScreen
+    fireEvent.click(screen.getByRole("button", { name: "Увеличить: Уровень" }));
+    fireEvent.click(screen.getByRole("button", { name: /Качок/ }));
+    expect(store.getState().screen).toBe("rules");
+    expect(store.getState().rulesQuery).toBe("Качок");
+  });
 });

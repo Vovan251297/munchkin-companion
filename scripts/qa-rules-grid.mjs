@@ -42,7 +42,7 @@ async function measureRules(page) {
       naturalWidth: img.naturalWidth,
     }));
 
-    const cards = [...document.querySelectorAll(".tavern-rules-stack > .tavern-card")].map((el) => {
+    const cards = [...document.querySelectorAll(".tavern-rules-stack .tavern-card")].map((el) => {
       const r = el.getBoundingClientRect();
       return {
         left: Math.round(r.left),
@@ -167,7 +167,7 @@ async function main() {
 
       const m = await measureRules(page);
       assert.ok(m.overflow <= 1, `Horizontal overflow at ${w}px: ${m.overflow}`);
-      assert.equal(m.cards.length, 6, `Expected 6 cards (search + 5 articles) at ${w}px`);
+      assert.ok(m.cards.length >= 25, `Expected >= 25 cards (search + base + epic) at ${w}px, got ${m.cards.length}`);
       assert.ok(m.hasDiceBar, `Expected TavernDiceBar at ${w}px`);
       assert.ok(m.hasBottomNav, `Expected TavernBottomNav at ${w}px`);
 
@@ -236,12 +236,12 @@ async function main() {
       await page.setViewportSize({ width: w, height: h });
       await page.waitForTimeout(80);
 
-      await page.fill("#rules-search", "Эпик");
+      await page.fill("#rules-search", "Приручала");
       await page.waitForTimeout(50);
 
       const mFiltered = await measureRules(page);
       assert.ok(mFiltered.overflow <= 1, `Horizontal overflow during search at ${w}px: ${mFiltered.overflow}`);
-      assert.equal(mFiltered.cards.length, 2, `Expected 2 cards (search + 1 match) at ${w}px`);
+      assert.equal(mFiltered.cards.length, 2, `Expected 2 cards (search + Приручала) at ${w}px`);
       assert.equal(mFiltered.hasDiceBar, false, `Expected no TavernDiceBar at ${w}px`);
       assert.equal(mFiltered.hasBottomNav, false, `Expected no TavernBottomNav at ${w}px`);
 
@@ -261,7 +261,7 @@ async function main() {
       await page.click('button[aria-label="Очистить поиск"]');
       await page.waitForTimeout(50);
       const mCleared = await measureRules(page);
-      assert.equal(mCleared.cards.length, 6, `Expected 6 cards after clear at ${w}px`);
+      assert.ok(mCleared.cards.length >= 25, `Expected >= 25 cards after clear at ${w}px`);
       console.log(
         `[rules home ${w}x${h}] overflow=${mFiltered.overflow} filteredCards=${mFiltered.cards.length} clearedCards=${mCleared.cards.length} minTap=${minTap}px`,
       );

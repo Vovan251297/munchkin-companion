@@ -2971,3 +2971,109 @@
   color: var(--tavern-bronze, #594929);
   text-align: center;
 }
+
+/* ── Epic Abilities & Rules Group (v0.4) ──────────────────────────────── */
+
+.tavern-epic-sub {
+  margin: 0 0 8px;
+  font-family: var(--tavern-font-sans);
+  font-size: 0.8125rem;
+  color: var(--tavern-bronze, #594929);
+}
+
+.tavern-epic-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tavern-epic-item {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--tavern-gold, #DEAD6E);
+  background-color: var(--tavern-parchment-light, #EFE0C7);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+  transition: filter 120ms ease;
+}
+
+.tavern-epic-item:hover {
+  filter: brightness(0.97);
+}
+
+.tavern-epic-item:active {
+  filter: brightness(0.94);
+}
+
+.tavern-epic-item:focus-visible {
+  outline: 2px solid var(--tavern-burgundy, #5E201E);
+  outline-offset: 2px;
+}
+
+.tavern-epic-item-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tavern-epic-item-source {
+  font-family: var(--tavern-font-sans);
+  font-size: 0.75rem;
+  color: var(--tavern-bronze, #594929);
+  overflow-wrap: anywhere;
+}
+
+.tavern-epic-item-title {
+  font-family: var(--tavern-font-serif);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--tavern-wood, #341D19);
+  overflow-wrap: anywhere;
+}
+
+.tavern-epic-item-link {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--tavern-gold, #DEAD6E);
+  background-color: var(--tavern-burgundy, #5E201E);
+  color: var(--tavern-parchment, #E5CCAA);
+  font-family: var(--tavern-font-sans);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tavern-rules-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tavern-rules-group-title {
+  margin: 6px 0 0;
+  font-family: var(--tavern-font-serif);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--tavern-gold, #DEAD6E);
+  text-shadow: 0 1px 4px rgba(18, 9, 7, 0.85);
+}
+
+.tavern-rules-set-note {
+  margin: 6px 0 0;
+  font-family: var(--tavern-font-sans);
+  font-size: 0.75rem;
+  font-style: italic;
+  color: var(--tavern-bronze, #594929);
+}

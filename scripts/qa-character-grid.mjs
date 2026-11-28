@@ -231,6 +231,62 @@ async function main() {
       console.log(`[player ${w}x${h}] overflow=${m.overflow}`);
     }
 
+    // Сценарий 3: Эпическая партия (level >= 10) -> плашка способностей и переход в RulesScreen
+    await page.evaluate(async () => {
+      const { store } = await import("/src/store/store.ts");
+      const { action } = await import("/src/model/reducer.ts");
+      store.dispatch(action.setRole("admin"));
+      store.dispatch(action.setEpic(true));
+      const hero = store.getState().characters[0];
+      store.dispatch(action.openCharacter(hero.id));
+      store.dispatch(action.setLevel(hero.id, 10));
+      store.dispatch(action.setRace(hero.id, "Эльф"));
+      store.dispatch(action.setClass(hero.id, "Воин"));
+      store.dispatch(action.go("character"));
+    });
+    await page.waitForSelector(".tavern-epic-item");
+
+    for (const [w, h] of [
+      [390, 844],
+      [320, 568],
+    ]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForTimeout(80);
+      const m = await measureCharacter(page);
+      assert.ok(m.overflow <= 1, `Epic character overflow at ${w}px: ${m.overflow}`);
+      const leftSpread = spread(m.cards.map((b) => b.left));
+      const rightSpread = spread(m.cards.map((b) => b.right));
+      assert.ok(leftSpread <= 1 && rightSpread <= 1, `Epic card spread > 1 at ${w}px`);
+
+      for (const el of m.interactive) {
+        assert.ok(
+          el.width >= 44 && el.height >= 44,
+          `Epic tap target "${el.label}" too small (${el.width}x${el.height}) at ${w}px`,
+        );
+      }
+
+      await page.screenshot({
+        path: path.join(SHOT_DIR, `character_epic_${w}.png`),
+        fullPage: true,
+      });
+      console.log(`[epic ${w}x${h}] overflow=${m.overflow} cards=${m.cards.length}`);
+    }
+
+    // Проверка скрытия при уровне 9 и возврата на 10 + переход в RulesScreen
+    await page.click('button[aria-label="Уменьшить: Уровень"]');
+    await page.waitForTimeout(50);
+    assert.equal(await page.locator(".tavern-epic-item").count(), 0, "Epic plaque must hide at level 9");
+
+    await page.click('button[aria-label="Увеличить: Уровень"]');
+    await page.waitForSelector(".tavern-epic-item");
+    await page.click('.tavern-epic-item:has-text("Качок")');
+    await page.waitForSelector(".tavern-rules-stack");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(80);
+    assert.equal(await page.inputValue("#rules-search"), "Качок");
+    await page.screenshot({ path: path.join(SHOT_DIR, "rules_epic_390.png") });
+    console.log("[epic -> rules] navigated with rulesQuery=Качок");
+
     assert.equal(errors.length, 0, `Console/page errors: ${errors.join(" | ")}`);
     console.log("QA Character Grid: ALL CHECKS PASSED");
   } finally {

@@ -7,6 +7,7 @@ import {
   power,
 } from "../model/state";
 import { CLASSES, GENDERS, RACES, SECOND_CLASSES } from "../model/constants";
+import { getCharacterEpicAbilities } from "../model/epicAbilities";
 import {
   CurseIcon,
   FemaleIcon,
@@ -32,6 +33,7 @@ export function CharacterScreen() {
   const state = useGame();
   const dispatch = useDispatch();
   const c = activeChar(state);
+  const epicAbilities = getCharacterEpicAbilities(c, state.settings);
 
   const isAdmin = state.role === "admin";
   const editAllowed = canEditIdentity(state, c.id);
@@ -279,6 +281,33 @@ export function CharacterScreen() {
             />
           )}
         </ParchmentCard>
+
+        {epicAbilities.length > 0 && (
+          <ParchmentCard title="Эпические способности">
+            <p className="tavern-epic-sub">Активно с 10 ур. · нажмите для правил</p>
+            <div className="tavern-epic-list">
+              {epicAbilities.map((ability) => (
+                <button
+                  key={ability.id}
+                  type="button"
+                  className="tavern-epic-item"
+                  onClick={() => {
+                    dispatch(action.setRulesQuery(ability.title));
+                    dispatch(action.go("rules"));
+                  }}
+                >
+                  <span className="tavern-epic-item-main">
+                    <span className="tavern-epic-item-source">
+                      Эпическая способность · {ability.sourceName}
+                    </span>
+                    <strong className="tavern-epic-item-title">{ability.title}</strong>
+                  </span>
+                  <span className="tavern-epic-item-link">Справочник ›</span>
+                </button>
+              ))}
+            </div>
+          </ParchmentCard>
+        )}
 
         {isAdmin && state.partyStarted && !state.battle && (
           <TavernButton
