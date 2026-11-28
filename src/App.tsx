@@ -16,7 +16,7 @@ import { StatsScreen } from "./screens/StatsScreen";
 import { RulesScreen } from "./screens/RulesScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
 import { ModalHost } from "./screens/ModalHost";
-import { LanProvider } from "./net";
+import { LanProvider, parseLanInvite } from "./net";
 
 const SCREENS: Record<ScreenId, () => JSX.Element> = {
   home: HomeScreen,
@@ -38,6 +38,18 @@ export function App() {
   const state = useGame();
   const dispatch = useDispatch();
   const [rollNonce, setRollNonce] = useState(0);
+  const inviteHandledRef = useRef(false);
+
+  // Автопереход на экран подключения при открытии по QR-ссылке (?lan=...&room=...).
+  useEffect(() => {
+    if (inviteHandledRef.current) return;
+    inviteHandledRef.current = true;
+    if (typeof window === "undefined") return;
+    const invite = parseLanInvite(window.location.search);
+    if (invite && state.screen === "home") {
+      dispatch(action.go("join"));
+    }
+  }, [dispatch, state.screen]);
 
   let latestDiceEventId: string | null = null;
   for (let i = state.events.length - 1; i >= 0; i -= 1) {

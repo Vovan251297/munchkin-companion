@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { App } from "../src/App";
 import { JoinScreen } from "../src/screens/JoinScreen";
 import { LanProvider } from "../src/net";
 import { action } from "../src/model/reducer";
@@ -136,5 +137,19 @@ describe("JoinScreen v0.4", () => {
     expect(urls[0]).toContain("ws://192.168.1.42:8787");
     expect(urls[0]).toContain("room=7F3K9");
     expect(screen.getByRole("button", { name: "Подключение..." })).toBeDisabled();
+  });
+
+  it("автоматически переводит App на экран join с предзаполненными полями при открытии по QR-ссылке", () => {
+    store.dispatch(action.go("home"));
+    window.history.pushState({}, "", "/?lan=ws://192.168.1.42:8787&room=7F3K9");
+
+    render(<App />);
+
+    expect(store.getState().screen).toBe("join");
+    expect(screen.getByRole("heading", { name: "Подключиться" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Код комнаты")).toHaveValue("7F3K9");
+    expect(screen.getByLabelText("Адрес хоста (необязательно для офлайн)")).toHaveValue(
+      "ws://192.168.1.42:8787",
+    );
   });
 });
