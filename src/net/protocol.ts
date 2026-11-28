@@ -1,0 +1,366 @@
+// Транспортно-независимый протокол локальной LAN-синхронизации.
+// Никаких DOM/Node API: только чистые типы, JSON и доменные данные.
+import { GENDERS } from "../model/constants";
+import { cloneState, viewerCurseAck } from "../model/state";
+import type {
+  Battle,
+  CurseAck,
+  EventRecord,
+  GameState,
+  Gender,
+  PartySettings,
+  SessionCharacter,
+} from "../model/types";
+
+export const LAN_PROTOCOL_VERSION = 1;
+
+export type LanErrorCode =
+  | "WRONG_ROOM_CODE"
+  | "INVALID_MESSAGE"
+  | "FORBIDDEN"
+  | "PROTOCOL_MISMATCH"
+  | "HOST_CLOSED";
+
+/** Общий срез комнаты: приватных локальных полей хоста здесь нет. */
+export interface RoomSnapshot {
+  roomCode: string;
+  partyStarted: boolean;
+  settings: PartySettings;
+  characters: SessionCharacter[];
+  battle: Battle | null;
+  events: EventRecord[];
+  diceValue: number | null;
+  curseAcks: CurseAck[];
+  timerRunning: boolean;
+  timerLeft: number;
+  revision: number;
+}
+
+/** Белый список того, что обычный игрок вправе просить у авторитативного хоста. */
+export type PlayerIntent =
+  | { type: "setGender"; charId: string; gender: Gender }
+  | { type: "setRace"; charId: string; value: string }
+  | { type: "setRace2"; charId: string; value: string }
+  | { type: "setClass"; charId: string; value: string }
+  | { type: "setClass2"; charId: string; value: string }
+  | { type: "toggleHalfBlood"; charId: string }
+  | { type: "toggleSuperMunchkin"; charId: string }
+  | { type: "ackCurse"; ackId: string }
+  | { type: "rollDice" };
+
+export type ClientMessage =
+  | { v: 1; type: "hello"; roomCode: string; playerId: string; playerName: string }
+  | { v: 1; type: "intent"; playerId: string; intent: PlayerIntent }
+  | { v: 1; type: "ping"; ts: number };
+
+export type HostMessage =
+  | { v: 1; type: "welcome"; roomCode: string; playerId: string; snapshot: RoomSnapshot }
+  | { v: 1; type: "snapshot"; snapshot: RoomSnapshot }
+  | { v: 1; type: "error"; code: LanErrorCode; message: string }
+  | { v: 1; type: "pong"; ts: number };
+
+export type LanMessage = ClientMessage | HostMessage;
+
+// ---------------------------------------------------------------------------
+// Валидация входящих пакетов. Любая ошибка означает null, никогда — throw.
+// ---------------------------------------------------------------------------
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function isString(value: unknown): value is string {
+  return typeof value === "string";
+}
+
+function isBoolean(value: unknown): value is boolean {
+  return typeof value === "boolean";
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function isGender(value: unknown): value is Gender {
+  return isString(value) && (GENDERS as readonly string[]).includes(value);
+}
+
+function isPartySettings(value: unknown): value is PartySettings {
+  return (
+    isRecord(value) &&
+    isBoolean(value.epic) &&
+    isFiniteNumber(value.winLevel) &&
+    isBoolean(value.turnTimer) &&
+    isBoolean(value.fightTimer) &&
+    isFiniteNumber(value.turnSeconds) &&
+    isFiniteNumber(value.fightSeconds)
+  );
+}
+
+function isCharacter(value: unknown): value is SessionCharacter {
+  return (
+    isRecord(value) &&
+    isString(value.id) &&
+    isString(value.profileId) &&
+    isString(value.name) &&
+    isFiniteNumber(value.level) &&
+    isFiniteNumber(value.bonus)
+  );
+}
+
+function isEvent(value: unknown): value is EventRecord {
+  return isRecord(value) && isString(value.id) && isString(value.label);
+}
+
+function isCurseAck(value: unknown): value is CurseAck {
+  return (
+    isRecord(value) &&
+    isString(value.id) &&
+    isString(value.battleKey) &&
+    isString(value.charId) &&
+    isString(value.ownerProfileId) &&
+    (value.audience === "admin" || value.audience === "owner") &&
+    (value.participant === "hero" || value.participant === "helper") &&
+    isBoolean(value.acknowledged)
+  );
+}
+
+function isBattle(value: unknown): value is Battle {
+  return (
+    isRecord(value) &&
+    isString(value.heroId) &&
+    Array.isArray(value.monsters) &&
+    value.monsters.every(
+      (m) => isRecord(m) && isString(m.id) && isString(m.name) && isFiniteNumber(m.power),
+    ) &&
+    isFiniteNumber(value.startedAt)
+  );
+}
+
+function isRoomSnapshot(value: unknown): value is RoomSnapshot {
+  return (
+    isRecord(value) &&
+    isString(value.roomCode) &&
+    isBoolean(value.partyStarted) &&
+    isPartySettings(value.settings) &&
+    Array.isArray(value.characters) &&
+    value.characters.every(isCharacter) &&
+    (value.battle === null || isBattle(value.battle)) &&
+    Array.isArray(value.events) &&
+    value.events.every(isEvent) &&
+    (value.diceValue === null || isFiniteNumber(value.diceValue)) &&
+    Array.isArray(value.curseAcks) &&
+    value.curseAcks.every(isCurseAck) &&
+    isBoolean(value.timerRunning) &&
+    isFiniteNumber(value.timerLeft) &&
+    isFiniteNumber(value.revision)
+  );
+}
+
+const INTENT_TYPES: readonly string[] = [
+  "setGender",
+  "setRace",
+  "setRace2",
+  "setClass",
+  "setClass2",
+  "toggleHalfBlood",
+  "toggleSuperMunchkin",
+  "ackCurse",
+  "rollDice",
+];
+
+export function isPlayerIntent(value: unknown): value is PlayerIntent {
+  if (!isRecord(value) || !isString(value.type) || !INTENT_TYPES.includes(value.type)) return false;
+  switch (value.type) {
+    case "setGender":
+      return isString(value.charId) && isGender(value.gender);
+    case "setRace":
+    case "setRace2":
+    case "setClass":
+    case "setClass2":
+      return isString(value.charId) && isString(value.value);
+    case "toggleHalfBlood":
+    case "toggleSuperMunchkin":
+      return isString(value.charId);
+    case "ackCurse":
+      return isString(value.ackId);
+    case "rollDice":
+      return true;
+    default:
+      return false;
+  }
+}
+
+export function encodeLanMessage(msg: LanMessage): string {
+  return JSON.stringify(msg);
+}
+
+/** Безопасно читает поле версии, даже если остальная структура пакета бита. */
+export function readLanVersion(raw: string): number | null {
+  try {
+    const value: unknown = JSON.parse(raw);
+    return isRecord(value) && isFiniteNumber(value.v) ? value.v : null;
+  } catch {
+    return null;
+  }
+}
+
+export function parseClientMessage(raw: string): ClientMessage | null {
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (!isRecord(value) || value.v !== LAN_PROTOCOL_VERSION || !isString(value.type)) return null;
+    switch (value.type) {
+      case "hello":
+        return isString(value.roomCode) &&
+          isString(value.playerId) &&
+          isString(value.playerName)
+          ? {
+              v: LAN_PROTOCOL_VERSION,
+              type: "hello",
+              roomCode: value.roomCode,
+              playerId: value.playerId,
+              playerName: value.playerName,
+            }
+          : null;
+      case "intent":
+        return isString(value.playerId) && isPlayerIntent(value.intent)
+          ? {
+              v: LAN_PROTOCOL_VERSION,
+              type: "intent",
+              playerId: value.playerId,
+              intent: value.intent,
+            }
+          : null;
+      case "ping":
+        return isFiniteNumber(value.ts)
+          ? { v: LAN_PROTOCOL_VERSION, type: "ping", ts: value.ts }
+          : null;
+      default:
+        return null;
+    }
+  } catch {
+    return null;
+  }
+}
+
+export function parseHostMessage(raw: string): HostMessage | null {
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (!isRecord(value) || value.v !== LAN_PROTOCOL_VERSION || !isString(value.type)) return null;
+    switch (value.type) {
+      case "welcome":
+        return isString(value.roomCode) &&
+          isString(value.playerId) &&
+          isRoomSnapshot(value.snapshot)
+          ? {
+              v: LAN_PROTOCOL_VERSION,
+              type: "welcome",
+              roomCode: value.roomCode,
+              playerId: value.playerId,
+              snapshot: value.snapshot,
+            }
+          : null;
+      case "snapshot":
+        return isRoomSnapshot(value.snapshot)
+          ? { v: LAN_PROTOCOL_VERSION, type: "snapshot", snapshot: value.snapshot }
+          : null;
+      case "error": {
+        const codes: readonly string[] = [
+          "WRONG_ROOM_CODE",
+          "INVALID_MESSAGE",
+          "FORBIDDEN",
+          "PROTOCOL_MISMATCH",
+          "HOST_CLOSED",
+        ];
+        return isString(value.code) &&
+          codes.includes(value.code) &&
+          isString(value.message)
+          ? {
+              v: LAN_PROTOCOL_VERSION,
+              type: "error",
+              code: value.code as LanErrorCode,
+              message: value.message,
+            }
+          : null;
+      }
+      case "pong":
+        return isFiniteNumber(value.ts)
+          ? { v: LAN_PROTOCOL_VERSION, type: "pong", ts: value.ts }
+          : null;
+      default:
+        return null;
+    }
+  } catch {
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Снимки комнаты.
+// ---------------------------------------------------------------------------
+
+export function extractRoomSnapshot(state: GameState, revision: number): RoomSnapshot {
+  const copy = cloneState(state);
+  return {
+    roomCode: copy.roomCode,
+    partyStarted: copy.partyStarted,
+    settings: copy.settings,
+    characters: copy.characters,
+    battle: copy.battle,
+    events: copy.events,
+    diceValue: copy.diceValue,
+    curseAcks: copy.curseAcks,
+    timerRunning: copy.timerRunning,
+    timerLeft: copy.timerLeft,
+    revision,
+  };
+}
+
+/**
+ * Накатывает общие поля комнаты на локальный стор клиента. Приватные поля
+ * устройства и пользовательские экраны не перезаписываются снимком хоста.
+ */
+export function applyRoomSnapshot(localState: GameState, snapshot: RoomSnapshot): GameState {
+  const base = cloneState(localState);
+  const incoming = structuredClone(snapshot);
+  const next: GameState = {
+    ...base,
+    // Локальная идентичность и история принадлежат устройству.
+    localPlayerId: base.localPlayerId,
+    lastUsedName: base.lastUsedName,
+    history: base.history,
+    role: "player",
+    selectedProfileId: base.localPlayerId,
+    statsTab: base.statsTab,
+    rulesQuery: base.rulesQuery,
+    profileTab: base.profileTab,
+    // Общие поля комнаты — авторитативно от хоста.
+    roomCode: incoming.roomCode,
+    partyStarted: incoming.partyStarted,
+    settings: incoming.settings,
+    characters: incoming.characters,
+    battle: incoming.battle,
+    events: incoming.events,
+    diceValue: incoming.diceValue,
+    curseAcks: incoming.curseAcks,
+    timerRunning: incoming.timerRunning,
+    timerLeft: incoming.timerLeft,
+  };
+
+  const own = next.characters.find((c) => c.profileId === base.localPlayerId);
+  if (own) next.activeCharacterId = own.id;
+
+  if (next.screen === "lobby" && next.partyStarted) next.screen = "player";
+
+  const pending = viewerCurseAck(next);
+  if (pending) {
+    const char = next.characters.find((c) => c.id === pending.charId);
+    next.modal = {
+      kind: "curse-alert",
+      text: `У персонажа ${char?.name ?? "участник"} есть проклятие. Изучите карточку перед боем.`,
+    };
+  } else if (next.modal.kind === "curse-alert") {
+    next.modal = { kind: "none" };
+  }
+  return next;
+}
