@@ -34,7 +34,7 @@ const SCREENS: Record<ScreenId, () => JSX.Element> = {
   settings: SettingsScreen,
 };
 
-const NAV_SCREENS: ScreenId[] = ["journal", "settings"];
+const NAV_SCREENS: ScreenId[] = ["settings"];
 
 function navItems(role: "admin" | "player"): NavItem[] {
   return [
@@ -85,7 +85,8 @@ export function App() {
       state.screen !== "admin" &&
       state.screen !== "player" &&
       state.screen !== "character" &&
-      state.screen !== "battle" ? (
+      state.screen !== "battle" &&
+      state.screen !== "journal" ? (
         <div className="dice-toolbar" role="group" aria-label="Кубик d6">
           <Button
             variant="primary"
