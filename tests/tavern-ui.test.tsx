@@ -11,7 +11,11 @@ import {
   TavernSelect,
   TavernSwitch,
   TavernStepper,
+  TavernBottomNav,
+  TavernDiceBar,
   PlayIcon,
+  UsersIcon,
+  SwordsIcon,
 } from "../src/components/tavern";
 
 describe("Tavern UI Kit", () => {
@@ -190,5 +194,43 @@ describe("Tavern UI Kit", () => {
       <TavernStepper label="Победный уровень" value={20} min={5} max={20} step={5} onChange={onChange} />,
     );
     expect(screen.getByRole("button", { name: "Увеличить: Победный уровень" })).toBeDisabled();
+  });
+
+  it("TavernBottomNav рендерит вкладки, aria-current='page', бейджи и обрабатывает клики", () => {
+    const onTable = vi.fn();
+    const onBattle = vi.fn();
+    render(
+      <TavernBottomNav
+        items={[
+          { id: "table", label: "Стол", icon: <UsersIcon />, active: true, onClick: onTable },
+          { id: "battle", label: "Бой", icon: <SwordsIcon />, badge: 2, onClick: onBattle },
+        ]}
+      />,
+    );
+
+    const nav = screen.getByRole("navigation", { name: "Навигация партии" });
+    expect(nav).toBeInTheDocument();
+
+    const tableBtn = screen.getByRole("button", { name: "Стол" });
+    expect(tableBtn).toHaveAttribute("aria-current", "page");
+
+    const battleBtn = screen.getByRole("button", { name: "Бой" });
+    expect(battleBtn).not.toHaveAttribute("aria-current");
+    expect(screen.getByText("2")).toBeInTheDocument();
+
+    fireEvent.click(battleBtn);
+    expect(onBattle).toHaveBeenCalledTimes(1);
+  });
+
+  it("TavernDiceBar рендерит кнопку броска d6, результат и вызывает onRoll", () => {
+    const onRoll = vi.fn();
+    const { rerender } = render(<TavernDiceBar onRoll={onRoll} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Бросить d6" }));
+    expect(onRoll).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/d6:/)).toBeNull();
+
+    rerender(<TavernDiceBar onRoll={onRoll} lastRoll={5} />);
+    expect(screen.getByText("d6: 5")).toBeInTheDocument();
   });
 });

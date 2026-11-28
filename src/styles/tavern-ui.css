@@ -962,3 +962,170 @@
   font-weight: 700;
   color: var(--tavern-bronze, #594929);
 }
+
+/* Нижняя игровая навигация */
+.tavern-bottom-nav {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  width: 100%;
+  max-width: var(--tavern-max-width, 440px);
+  margin: 0 auto;
+  padding: 4px 8px calc(4px + env(safe-area-inset-bottom, 0px));
+  gap: 4px;
+  background-color: var(--tavern-wood-deep, #241310);
+  border-top: 1.5px solid var(--tavern-gold, #DEAD6E);
+  box-sizing: border-box;
+}
+
+.tavern-bottom-nav-item {
+  position: relative;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 4px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tavern-parchment, #E5CCAA);
+  opacity: 0.78;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  transition: filter 120ms ease, opacity 120ms ease, background-color 120ms ease;
+}
+
+.tavern-bottom-nav-item--active {
+  opacity: 1;
+  background-color: var(--tavern-burgundy, #5E201E);
+  border-color: var(--tavern-gold, #DEAD6E);
+  color: var(--tavern-gold-bright, #F0C98D);
+}
+
+.tavern-bottom-nav-item:hover:not(:disabled) {
+  opacity: 1;
+  filter: brightness(1.1);
+}
+
+.tavern-bottom-nav-item:focus-visible {
+  outline: 2px solid var(--tavern-gold-bright, #F0C98D);
+  outline-offset: -2px;
+}
+
+.tavern-bottom-nav-item:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.tavern-bottom-nav-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+}
+
+.tavern-bottom-nav-badge {
+  position: absolute;
+  top: -4px;
+  right: -10px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background-color: var(--tavern-gold, #DEAD6E);
+  color: var(--tavern-wood, #341D19);
+  font-family: var(--tavern-font-sans);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.tavern-bottom-nav-label {
+  font-family: var(--tavern-font-sans);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Панель кубика d6 */
+.tavern-dice-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--tavern-space-3, 12px);
+  width: 100%;
+  max-width: var(--tavern-max-width, 440px);
+  margin: 0 auto;
+  padding: 8px 16px;
+  background-color: var(--tavern-wood, #341D19);
+  border-top: 1px solid rgba(222, 173, 110, 0.35);
+  box-sizing: border-box;
+}
+
+.tavern-dice-bar-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--tavern-tap-min, 44px);
+  padding: 8px 16px;
+  margin: 0;
+  border: 1.5px solid var(--tavern-gold, #DEAD6E);
+  border-radius: 10px;
+  background-color: var(--tavern-burgundy, #5E201E);
+  color: var(--tavern-parchment, #E5CCAA);
+  font-family: var(--tavern-font-serif);
+  font-size: var(--tavern-text-body, 1rem);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--tavern-space-2, 8px);
+  cursor: pointer;
+  box-shadow: var(--tavern-shadow-btn);
+  transition: filter 120ms ease;
+}
+
+.tavern-dice-bar-btn:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.tavern-dice-bar-btn:active:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+.tavern-dice-bar-btn:focus-visible {
+  outline: 2px solid var(--tavern-gold-bright, #F0C98D);
+  outline-offset: 2px;
+}
+
+.tavern-dice-bar-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.tavern-dice-bar-result {
+  flex: 0 0 auto;
+  min-height: var(--tavern-tap-min, 44px);
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--tavern-parchment-edge, #C9A678);
+  background-color: var(--tavern-parchment-light, #EFE0C7);
+  color: var(--tavern-wood, #341D19);
+  font-family: var(--tavern-font-serif);
+  font-size: var(--tavern-text-body, 1rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

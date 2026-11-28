@@ -213,6 +213,336 @@ export function TrashIcon({ size = 24, className, title }: TavernIconProps) {
   );
 }
 
+export function HeroIcon({ size = 24, className, title }: TavernIconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="currentColor"
+      className={className}
+      {...iconA11yProps(title)}
+    >
+      <path d="M12 3a4.2 4.2 0 0 1 4.2 4.2c0 1.7-1 3.2-2.4 3.8v1.1c3.2.7 5.7 3.3 5.7 6.9v1.5H4.5V19c0-3.6 2.5-6.2 5.7-6.9V11c-1.4-.6-2.4-2.1-2.4-3.8A4.2 4.2 0 0 1 12 3z" />
+    </svg>
+  );
+}
+
+export function MonsterIcon({ size = 24, className, title }: TavernIconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="currentColor"
+      className={className}
+      {...iconA11yProps(title)}
+    >
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M4.5 3.5c1.6.5 3.1 1.6 4 3a7.2 7.2 0 0 1 7 0c.9-1.4 2.4-2.5 4-3-.3 2-.9 3.6-1.8 4.9.5 1 .8 2.2.8 3.5 0 4.3-2.9 7.8-6.5 8.6-3.6-.8-6.5-4.3-6.5-8.6 0-1.3.3-2.5.8-3.5-.9-1.3-1.5-2.9-1.8-4.9zm4.2 7.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm6.6 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm-5.3 5.2h4l-.8 1.6h-2.4l-.8-1.6z"
+      />
+    </svg>
+  );
+}
+
+export function PowerIcon({ size = 24, className, title }: TavernIconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="currentColor"
+      className={className}
+      {...iconA11yProps(title)}
+    >
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M12 2.5L4.5 5.6v5.9c0 4.8 3.2 9.1 7.5 10.5 4.3-1.4 7.5-5.7 7.5-10.5V5.6L12 2.5zm-2.8 6.2c-.7 0-1.2.5-1.2 1.2v3.3c0 1.4 1 2.6 2.4 2.8h3.2c1.4-.2 2.4-1.4 2.4-2.8v-2.4c0-.6-.5-1.1-1.1-1.1-.4 0-.7.2-.9.5v-.7c0-.6-.5-1.1-1.1-1.1-.4 0-.8.2-1 .5-.2-.3-.5-.5-.9-.5-.4 0-.8.2-1 .5-.1-.4-.4-.7-.8-.7z"
+      />
+    </svg>
+  );
+}
+
+export function SwordsIcon({ size = 24, className, title }: TavernIconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="currentColor"
+      className={className}
+      {...iconA11yProps(title)}
+    >
+      <path d="M19.5 3.5l-4.2.7-6.8 6.8-1.8-1.8-1.4 1.4 2.1 2.1-3.4 3.4 1.9 1.9 3.4-3.4 2.1 2.1 1.4-1.4-1.8-1.8 6.8-6.8.7-4.2z" />
+      <path d="M4.5 3.5l4.2.7 2.8 2.8-1.9 1.9L7.2 6.5 6.5 7.2l2.4 2.4-1.9 1.9-2.8-2.8-.7-5.2zm10.2 10.2l1.9-1.9 3.4 3.4-1.9 1.9-1.1-1.1-1.6 1.6-1.4-1.4 1.6-1.6-0.9-0.9z" />
+    </svg>
+  );
+}
+
+export function HelperIcon({ size = 24, className, title }: TavernIconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="currentColor"
+      className={className}
+      {...iconA11yProps(title)}
+    >
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M12 2.5L4.5 5.6v5.9c0 4.8 3.2 9.1 7.5 10.5 4.3-1.4 7.5-5.7 7.5-10.5V5.6L12 2.5zm-1 5.5h2v3h3v2h-3v3h-2v-3H8v-2h3V8z"
+      />
+    </svg>
+  );
+}
+
+export function CurseIcon({ size = 24, className, title }: TavernIconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="currentColor"
+      className={className}
+      {...iconA11yProps(title)}
+    >
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M12 5C6.8 5 2.7 8.4 1.5 12c1.2 3.6 5.3 7 10.5 7s9.3-3.4 10.5-7C21.3 8.4 17.2 5 12 5zm0 2.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2.2a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6z"
+      />
+    </svg>
+  );
+}
+
+export function WarningIcon({ size = 24, className, title }: TavernIconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="currentColor"
+      className={className}
+      {...iconA11yProps(title)}
+    >
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M12 3.2L2.2 20h19.6L12 3.2zm-1 6.3h2v5.5h-2V9.5zm0 7h2v2h-2v-2z"
+      />
+    </svg>
+  );
+}
+
+export function DiceIcon({ size = 24, className, title }: TavernIconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="currentColor"
+      className={className}
+      {...iconA11yProps(title)}
+    >
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M5.5 3.5h13a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2zm2.5 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm8 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm-4 3a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm-4 3a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm8 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"
+      />
+    </svg>
+  );
+}
+
+export function ClockIcon({ size = 24, className, title }: TavernIconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="currentColor"
+      className={className}
+      {...iconA11yProps(title)}
+    >
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm-1 4.5h2v4.6l3.2 1.9-1 1.7-4.2-2.5V7.5z"
+      />
+    </svg>
+  );
+}
+
+export function PauseIcon({ size = 24, className, title }: TavernIconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="currentColor"
+      className={className}
+      {...iconA11yProps(title)}
+    >
+      <rect x="6" y="4.5" width="4.5" height="15" rx="1.2" />
+      <rect x="13.5" y="4.5" width="4.5" height="15" rx="1.2" />
+    </svg>
+  );
+}
+
+export function MaleIcon({ size = 24, className, title }: TavernIconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="currentColor"
+      className={className}
+      {...iconA11yProps(title)}
+    >
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M14 4h6v6h-2.2V7.7l-3.3 3.3a5.8 5.8 0 1 1-1.5-1.5l3.3-3.3H14V4zm-4.2 6.8a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"
+      />
+    </svg>
+  );
+}
+
+export function FemaleIcon({ size = 24, className, title }: TavernIconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="currentColor"
+      className={className}
+      {...iconA11yProps(title)}
+    >
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M12 3.5a5.5 5.5 0 0 0-1.1 10.9v2.1H8.2v2.2h2.7V21h2.2v-2.3h2.7v-2.2h-2.7v-2.1A5.5 5.5 0 0 0 12 3.5zm0 2.3a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z"
+      />
+    </svg>
+  );
+}
+
+export function UsersIcon({ size = 24, className, title }: TavernIconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="currentColor"
+      className={className}
+      {...iconA11yProps(title)}
+    >
+      <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm7.5 1a2.8 2.8 0 1 0 0-5.6 2.8 2.8 0 0 0 0 5.6zM9 13c-3.3 0-6 1.8-6 4.5V19h12v-1.5c0-2.7-2.7-4.5-6-4.5zm7.5.8c-.6 0-1.2.1-1.7.2 1.1 1 1.7 2.2 1.7 3.5V19H21v-1.3c0-2.2-2-3.9-4.5-3.9z" />
+    </svg>
+  );
+}
+
+export function CloseIcon({ size = 24, className, title }: TavernIconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="currentColor"
+      className={className}
+      {...iconA11yProps(title)}
+    >
+      <path d="M18.3 5.7a1 1 0 0 0-1.4 0L12 10.6 7.1 5.7a1 1 0 0 0-1.4 1.4l4.9 4.9-4.9 4.9a1 1 0 1 0 1.4 1.4l4.9-4.9 4.9 4.9a1 1 0 0 0 1.4-1.4L13.4 12l4.9-4.9a1 1 0 0 0 0-1.4z" />
+    </svg>
+  );
+}
+
+export function SearchIcon({ size = 24, className, title }: TavernIconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="currentColor"
+      className={className}
+      {...iconA11yProps(title)}
+    >
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M10.5 4a6.5 6.5 0 1 0 4.1 11.5l4.4 4.4a1.2 1.2 0 0 0 1.7-1.7l-4.4-4.4A6.5 6.5 0 0 0 10.5 4zm-4.2 6.5a4.2 4.2 0 1 1 8.4 0 4.2 4.2 0 0 1-8.4 0z"
+      />
+    </svg>
+  );
+}
+
+export function ChevronRightIcon({ size = 24, className, title }: TavernIconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="currentColor"
+      className={className}
+      {...iconA11yProps(title)}
+    >
+      <path d="M9.2 5.3a1.2 1.2 0 0 0 0 1.7L14.2 12l-5 5a1.2 1.2 0 1 0 1.7 1.7l5.8-5.8a1.2 1.2 0 0 0 0-1.7l-5.8-5.9a1.2 1.2 0 0 0-1.7 0z" />
+    </svg>
+  );
+}
+
+export function PlusIcon({ size = 24, className, title }: TavernIconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="currentColor"
+      className={className}
+      {...iconA11yProps(title)}
+    >
+      <path d="M12 4.5a1.3 1.3 0 0 0-1.3 1.3v4.9H5.8a1.3 1.3 0 1 0 0 2.6h4.9v4.9a1.3 1.3 0 1 0 2.6 0v-4.9h4.9a1.3 1.3 0 1 0 0-2.6h-4.9V5.8A1.3 1.3 0 0 0 12 4.5z" />
+    </svg>
+  );
+}
+
+export function MinusIcon({ size = 24, className, title }: TavernIconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="currentColor"
+      className={className}
+      {...iconA11yProps(title)}
+    >
+      <path d="M5.5 10.7a1.3 1.3 0 1 0 0 2.6h13a1.3 1.3 0 1 0 0-2.6h-13z" />
+    </svg>
+  );
+}
+
 export interface GoldDividerProps {
   className?: string;
 }
