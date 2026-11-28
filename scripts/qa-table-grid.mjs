@@ -67,6 +67,21 @@ async function measureTable(page) {
       };
     });
 
+    const navItems = [...document.querySelectorAll(".tavern-bottom-nav-item")];
+    const navBounds =
+      navItems.length > 0
+        ? {
+            left: Math.round(navItems[0].getBoundingClientRect().left),
+            right: Math.round(navItems[navItems.length - 1].getBoundingClientRect().right),
+          }
+        : null;
+
+    const navLabels = [...document.querySelectorAll(".tavern-bottom-nav-label")].map((el) => ({
+      text: el.textContent?.trim() ?? "",
+      clientWidth: el.clientWidth,
+      scrollWidth: el.scrollWidth,
+    }));
+
     return {
       clientWidth: doc.clientWidth,
       scrollWidth: doc.scrollWidth,
@@ -74,6 +89,8 @@ async function measureTable(page) {
       imgs,
       cards,
       interactive,
+      navBounds,
+      navLabels,
     };
   });
 }
@@ -162,6 +179,26 @@ async function main() {
       assert.ok(leftSpread <= 1, `Card left spread ${leftSpread} > 1 at ${w}px`);
       assert.ok(rightSpread <= 1, `Card right spread ${rightSpread} > 1 at ${w}px`);
       assert.ok(widthSpread <= 1, `Card width spread ${widthSpread} > 1 at ${w}px`);
+
+      if (m.navBounds) {
+        assert.ok(
+          Math.abs(m.navBounds.left - m.cards[0].left) <= 1,
+          `BottomNav left (${m.navBounds.left}) != card left (${m.cards[0].left}) at ${w}px`,
+        );
+        assert.ok(
+          Math.abs(m.navBounds.right - m.cards[0].right) <= 1,
+          `BottomNav right (${m.navBounds.right}) != card right (${m.cards[0].right}) at ${w}px`,
+        );
+      }
+
+      if (w >= 390) {
+        for (const lbl of m.navLabels) {
+          assert.ok(
+            lbl.scrollWidth <= lbl.clientWidth + 1,
+            `BottomNav label "${lbl.text}" truncated (${lbl.scrollWidth} > ${lbl.clientWidth}) at ${w}px`,
+          );
+        }
+      }
 
       let minTap = Infinity;
       for (const el of m.interactive) {

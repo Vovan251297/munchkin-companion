@@ -971,8 +971,8 @@
   width: 100%;
   max-width: var(--tavern-max-width, 440px);
   margin: 0 auto;
-  padding: 4px 8px calc(4px + env(safe-area-inset-bottom, 0px));
-  gap: 4px;
+  padding: 4px var(--tavern-gutter, 16px) calc(4px + env(safe-area-inset-bottom, 0px));
+  gap: 2px;
   background-color: var(--tavern-wood-deep, #241310);
   border-top: 1.5px solid var(--tavern-gold, #DEAD6E);
   box-sizing: border-box;
@@ -982,7 +982,7 @@
   position: relative;
   min-width: 0;
   min-height: 52px;
-  padding: 6px 4px;
+  padding: 6px 1px;
   margin: 0;
   border: 1px solid transparent;
   border-radius: 8px;
@@ -1049,7 +1049,7 @@
 
 .tavern-bottom-nav-label {
   font-family: var(--tavern-font-sans);
-  font-size: 0.75rem;
+  font-size: 0.625rem;
   font-weight: 700;
   line-height: 1.15;
   max-width: 100%;
@@ -1509,4 +1509,99 @@
   align-items: center;
   gap: 6px;
   cursor: pointer;
+}
+
+/* Карточка персонажа (CharacterScreen) */
+.tavern-character-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tavern-gap, 12px);
+  width: 100%;
+  min-width: 0;
+}
+
+.tavern-character-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tavern-space-2, 8px);
+}
+
+.tavern-character-lock {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--tavern-parchment-edge, #C9A678);
+  background-color: rgba(89, 73, 41, 0.12);
+  font-family: var(--tavern-font-sans);
+  font-size: var(--tavern-text-caption, 0.875rem);
+  line-height: var(--tavern-leading-caption, 1.35);
+  color: var(--tavern-wood, #341D19);
+}
+
+.tavern-character-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tavern-space-2, 8px);
+  min-width: 0;
+}
+
+.tavern-character-gender-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  min-width: 0;
+}
+
+@media (max-width: 359px) {
+  .tavern-character-gender-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.tavern-character-gender-btn {
+  min-width: 0;
+  min-height: var(--tavern-tap-min, 44px);
+  padding: 6px 8px;
+  margin: 0;
+  border: 1.5px solid var(--tavern-bronze, #594929);
+  border-radius: 8px;
+  background-color: var(--tavern-parchment-light, #EFE0C7);
+  color: var(--tavern-wood, #341D19);
+  font-family: var(--tavern-font-sans);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.tavern-character-gender-btn--active {
+  background-color: var(--tavern-burgundy, #5E201E);
+  border-color: var(--tavern-wood, #341D19);
+  color: var(--tavern-parchment, #E5CCAA);
+}
+
+.tavern-character-gender-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tavern-character-gender-btn:focus-visible {
+  outline: 2px solid var(--tavern-gold-bright, #F0C98D);
+  outline-offset: 1px;
+}
+
+.tavern-character-select {
+  width: 156px;
+  max-width: 100%;
+}
+
+@media (max-width: 359px) {
+  .tavern-character-select {
+    width: 144px;
+  }
 }

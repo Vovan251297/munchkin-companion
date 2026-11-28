@@ -83,7 +83,8 @@ export function App() {
       state.screen !== "join" &&
       state.screen !== "lobby" &&
       state.screen !== "admin" &&
-      state.screen !== "player" ? (
+      state.screen !== "player" &&
+      state.screen !== "character" ? (
         <div className="dice-toolbar" role="group" aria-label="Кубик d6">
           <Button
             variant="primary"

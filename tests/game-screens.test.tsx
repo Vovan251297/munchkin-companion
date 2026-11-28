@@ -81,7 +81,7 @@ describe("CharacterScreen", () => {
     expect(charByProfile("p1").cursed).toBe(false);
   });
 
-  it("обычный игрок видит заблокированное проклятие, но может менять пол, расу и класс", () => {
+  it("обычный игрок видит проклятие только для чтения, но может менять пол, расу и класс", () => {
     const hero = charByProfile("p1");
     store.dispatch(action.setRole("player"));
     store.dispatch(action.openProfile("p1"));
@@ -89,12 +89,10 @@ describe("CharacterScreen", () => {
     store.dispatch(action.go("character"));
     render(<CharacterScreen />);
 
-    const curse = screen.getByRole("switch", { name: "Проклятие" });
-    expect(curse).toBeDisabled();
-    fireEvent.click(curse);
+    expect(screen.queryByRole("switch", { name: "Проклятие" })).toBeNull();
     expect(charByProfile("p1").cursed).toBe(false);
 
-    fireEvent.change(screen.getByLabelText("Пол"), { target: { value: "Женский" } });
+    fireEvent.click(screen.getByRole("button", { name: "Женский" }));
     fireEvent.change(screen.getByLabelText("Раса"), { target: { value: "Дварф" } });
     fireEvent.change(screen.getByLabelText("Класс"), { target: { value: "Воин" } });
 
