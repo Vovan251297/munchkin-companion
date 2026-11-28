@@ -1,5 +1,5 @@
 // Лёгкий внешний стор поверх чистого редьюсера. Никаких зависимостей, кроме React.
-import { useSyncExternalStore } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 import type { Action, GameState } from "../model/types";
 import { reduce } from "../model/reducer";
 import { loadInitialState, persistState } from "../model/state";
@@ -21,13 +21,24 @@ class Store {
     };
   };
 
+  private commit(next: GameState): void {
+    if (next === this.state) return;
+    this.state = next;
+    persistState(next);
+    this.listeners.forEach((l) => l());
+  }
+
   dispatch = (action: Action): void => {
-    const next = reduce(this.state, action);
-    if (next !== this.state) {
-      this.state = next;
-      persistState(next);
-      this.listeners.forEach((l) => l());
-    }
+    this.commit(reduce(this.state, action));
+  };
+
+  /** Чистое обновление состояния для LAN-хоста и входящих снимков клиента. */
+  applyUpdater = (updater: (prev: GameState) => GameState): void => {
+    this.commit(updater(this.state));
+  };
+
+  replaceState = (next: GameState): void => {
+    this.commit(next);
   };
 }
 
@@ -38,7 +49,13 @@ export function useGame(): GameState {
   return useSyncExternalStore(store.subscribe, store.getState, store.getState);
 }
 
+/**
+ * Стандартный диспетчер. Провайдер LAN подменяет значение контекста, чтобы
+ * действия игрока уходили хосту, а локальная навигация оставалась на устройстве.
+ */
+export const DispatchContext = createContext<(action: Action) => void>(store.dispatch);
+
 /** Диспетчер действий. */
 export function useDispatch(): (action: Action) => void {
-  return store.dispatch;
+  return useContext(DispatchContext);
 }

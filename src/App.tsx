@@ -16,6 +16,7 @@ import { StatsScreen } from "./screens/StatsScreen";
 import { RulesScreen } from "./screens/RulesScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
 import { ModalHost } from "./screens/ModalHost";
+import { LanProvider } from "./net";
 
 const SCREENS: Record<ScreenId, () => JSX.Element> = {
   home: HomeScreen,
@@ -80,18 +81,20 @@ export function App() {
       (state.screen === "stats" || state.screen === "rules" || state.screen === "settings"));
 
   return (
-    <div className="app-shell app-frame">
-      <Screen />
-      {state.toast ? (
-        <div
-          className={hasBottomDock ? "tavern-toast tavern-toast--above-dock" : "tavern-toast"}
-          role="status"
-        >
-          {state.toast}
-        </div>
-      ) : null}
-      <ModalHost />
-      <TavernDiceOverlay value={state.diceValue} rollNonce={rollNonce} />
-    </div>
+    <LanProvider>
+      <div className="app-shell app-frame">
+        <Screen />
+        {state.toast ? (
+          <div
+            className={hasBottomDock ? "tavern-toast tavern-toast--above-dock" : "tavern-toast"}
+            role="status"
+          >
+            {state.toast}
+          </div>
+        ) : null}
+        <ModalHost />
+        <TavernDiceOverlay value={state.diceValue} rollNonce={rollNonce} />
+      </div>
+    </LanProvider>
   );
 }
