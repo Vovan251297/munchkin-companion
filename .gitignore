@@ -1,18 +1,35 @@
-node_modules
-dist
-dist-ssr
-*.local
-.DS_Store
-*.log
-playwright-report
-test-results
-coverage
+# Dependencies and generated output
+node_modules/
+dist/
+dist-ssr/
+coverage/
 artifacts/
-*.zip
+playwright-report/
+test-results/
 
-# Android / Capacitor build artifacts
-android/app/build/
-android/.gradle/
-android/build/
+# Internal agent reports, raw references and QA screenshots
+reports/
+reference/
+
+# Local environment and secrets
+.env
+.env.*
+*.local
+
+# Android / Capacitor build output and signing keys
 android/local.properties
+android/.gradle/
+android/app/build/
+android/build/
+android/captures/
 *.apk
+*.aab
+*.jks
+*.keystore
+keystore.properties
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
+*.zip
