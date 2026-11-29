@@ -70,16 +70,35 @@ async function main() {
     await page.goto(url, { waitUntil: "networkidle" });
     await page.evaluate(() => document.fonts.ready);
 
-    // 1. Проверка прямой ссылки скачивания и брендинга VSDev
-    const expectedHref =
+    const expectedApkHref =
       "https://github.com/Vovan251297/munchkin-companion/releases/latest/download/munchkin-companion.apk";
-    const heroHref = await page.getAttribute("#hero-download-btn", "href");
-    assert.equal(heroHref, expectedHref, `Expected hero APK href=${expectedHref}, got ${heroHref}`);
 
+    // 1. Нет переключателя тем и подписи активной темы
+    assert.equal(await page.locator("[data-theme-pick]").count(), 0, "Theme switcher must be removed");
+    assert.equal(await page.locator(".hero-theme-caption").count(), 0, "Theme caption must be removed");
+    assert.equal(
+      await page.evaluate(() => document.documentElement.dataset.theme),
+      "tavern",
+      "Only Tavern theme must be active",
+    );
+
+    // 2. Нет ссылок на github.com, кроме прямой ссылки скачивания APK; в футере VSDev без ссылки
+    const githubLinks = await page.evaluate(() =>
+      [...document.querySelectorAll('a[href*="github.com"]')].map((a) => a.getAttribute("href")),
+    );
+    assert.ok(githubLinks.length > 0, "Expected APK download links");
+    for (const href of githubLinks) {
+      assert.equal(href, expectedApkHref, `Unexpected GitHub link: ${href}`);
+    }
     const footerText = await page.locator(".site-footer").textContent();
     assert.ok(footerText && footerText.includes("VSDev"), "Footer must include VSDev");
+    assert.equal(
+      await page.locator('.site-footer a[href*="github.com"]').count(),
+      0,
+      "Footer must have no GitHub links",
+    );
 
-    // 2. Проверка вьюпортов: 1280x800, 390x844, 320x568
+    // 3. Проверка вьюпортов: 1280x800, 390x844, 320x568 + центрирование на 390x844
     for (const [w, h] of [
       [1280, 800],
       [390, 844],
@@ -94,9 +113,13 @@ async function main() {
           complete: img.complete,
           naturalWidth: img.naturalWidth,
         }));
+        const h1Rect = document.querySelector("h1")?.getBoundingClientRect();
+        const btnRect = document.querySelector("#hero-download-btn")?.getBoundingClientRect();
         return {
           overflow: doc.scrollWidth - doc.clientWidth,
           imgs,
+          h1Center: h1Rect ? h1Rect.left + h1Rect.width / 2 : null,
+          btnCenter: btnRect ? btnRect.left + btnRect.width / 2 : null,
         };
       });
       assert.ok(metrics.overflow <= 1, `Landing overflow at ${w}x${h}: ${metrics.overflow}`);
@@ -104,19 +127,21 @@ async function main() {
         assert.ok(img.complete && img.naturalWidth > 0, `Broken image ${img.src} at ${w}x${h}`);
       }
 
-      if (w === 1280) {
-        await page.screenshot({ path: path.join(SHOT_DIR, "landing_desktop.png") });
-      } else if (w === 390) {
+      if (w === 390) {
+        const centerX = w / 2;
+        assert.ok(
+          Math.abs(metrics.h1Center - centerX) <= 4,
+          `h1 not centered at 390px: ${metrics.h1Center} vs ${centerX}`,
+        );
+        assert.ok(
+          Math.abs(metrics.btnCenter - centerX) <= 4,
+          `download btn not centered at 390px: ${metrics.btnCenter} vs ${centerX}`,
+        );
         await page.screenshot({ path: path.join(SHOT_DIR, "landing_mobile.png") });
+      } else if (w === 1280) {
+        await page.screenshot({ path: path.join(SHOT_DIR, "landing_desktop.png") });
       }
       console.log(`[landing ${w}x${h}] overflow=${metrics.overflow} imgs=${metrics.imgs.length}`);
-    }
-
-    // 3. Переключение 4 тем
-    for (const themeId of ["dungeon", "emerald", "arcane", "tavern"]) {
-      await page.click(`[data-theme-pick="${themeId}"]`);
-      const active = await page.evaluate(() => document.documentElement.dataset.theme);
-      assert.equal(active, themeId, `Expected dataset.theme=${themeId}, got ${active}`);
     }
 
     // 4. Переключение вкладок галереи

@@ -16,8 +16,7 @@
     url("./assets/fonts/pt-serif-latin-700-normal.woff2") format("woff2");
 }
 
-:root,
-:root[data-theme="tavern"] {
+:root {
   --bg: #261411;
   --bg-alt: #1d0f0d;
   --surface: #e5ccaa;
@@ -34,63 +33,6 @@
   --card-border: #c9a678;
   --header-bg: rgba(30, 15, 13, 0.84);
   --shadow: 0 18px 42px rgba(10, 5, 4, 0.55);
-}
-
-:root[data-theme="dungeon"] {
-  --bg: #11151c;
-  --bg-alt: #0c1016;
-  --surface: #1d2430;
-  --surface-soft: #161c26;
-  --text: #f0e8d8;
-  --text-muted: #b7c0ce;
-  --card-text: #f0e8d8;
-  --card-muted: #b7c0ce;
-  --accent: #1b4d5c;
-  --accent-hover: #225e70;
-  --gold: #d6b46c;
-  --gold-bright: #eed08b;
-  --border: rgba(214, 180, 108, 0.36);
-  --card-border: #435166;
-  --header-bg: rgba(13, 17, 23, 0.86);
-  --shadow: 0 18px 42px rgba(4, 7, 12, 0.65);
-}
-
-:root[data-theme="emerald"] {
-  --bg: #13241b;
-  --bg-alt: #0d1a13;
-  --surface: #e8e0c5;
-  --surface-soft: #ddd4b6;
-  --text: #faf2db;
-  --text-muted: #c8d6c2;
-  --card-text: #1e2b22;
-  --card-muted: #435648;
-  --accent: #1c543a;
-  --accent-hover: #236848;
-  --gold: #d9b463;
-  --gold-bright: #f0d28a;
-  --border: rgba(217, 180, 99, 0.38);
-  --card-border: #7a8b74;
-  --header-bg: rgba(14, 28, 21, 0.86);
-  --shadow: 0 18px 42px rgba(6, 14, 10, 0.6);
-}
-
-:root[data-theme="arcane"] {
-  --bg: #161024;
-  --bg-alt: #0f0a1a;
-  --surface: #251d3a;
-  --surface-soft: #1b142c;
-  --text: #f2eadb;
-  --text-muted: #c7b8de;
-  --card-text: #f2eadb;
-  --card-muted: #c7b8de;
-  --accent: #5b2a7a;
-  --accent-hover: #6e3494;
-  --gold: #e2bc6b;
-  --gold-bright: #f5d68d;
-  --border: rgba(226, 188, 107, 0.36);
-  --card-border: #57457d;
-  --header-bg: rgba(16, 11, 27, 0.86);
-  --shadow: 0 18px 42px rgba(8, 4, 16, 0.68);
 }
 
 *,
@@ -216,50 +158,8 @@ a {
   flex: 0 0 auto;
 }
 
-.theme-dots {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 6px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: rgba(0, 0, 0, 0.25);
-}
-
-.theme-dot {
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.35);
-  cursor: pointer;
-  transition: transform 140ms ease, border-color 140ms ease;
-}
-
-.theme-dot:hover {
-  transform: scale(1.12);
-}
-
-.theme-dot.is-active {
-  border: 2px solid var(--gold-bright);
-  transform: scale(1.12);
-}
-
-.theme-dot--tavern {
-  background: linear-gradient(135deg, #5e201e 50%, #dead6e 50%);
-}
-.theme-dot--dungeon {
-  background: linear-gradient(135deg, #1b4d5c 50%, #d6b46c 50%);
-}
-.theme-dot--emerald {
-  background: linear-gradient(135deg, #1c543a 50%, #d9b463 50%);
-}
-.theme-dot--arcane {
-  background: linear-gradient(135deg, #5b2a7a 50%, #e2bc6b 50%);
-}
-
 .btn-mini {
-  display: none;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 38px;
@@ -283,8 +183,31 @@ a {
   .header-nav {
     display: inline-flex;
   }
-  .btn-mini {
-    display: inline-flex;
+}
+
+@media (max-width: 768px) {
+  .hero-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .hero-logo-img {
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .hero-cta-row {
+    width: 100%;
+    justify-content: center;
+  }
+  .btn-primary-apk,
+  .btn-secondary-link {
+    width: 100%;
+    max-width: 320px;
+    margin-inline: auto;
+  }
+  .step-card {
+    text-align: center;
   }
 }
 
@@ -300,13 +223,9 @@ a {
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .theme-dots {
-    gap: 4px;
-    padding: 3px 5px;
-  }
-  .theme-dot {
-    width: 18px;
-    height: 18px;
+  .btn-mini {
+    padding: 6px 10px;
+    font-size: 0.75rem;
   }
 }
 

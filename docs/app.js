@@ -1,23 +1,4 @@
 (() => {
-  const THEME_MAP = {
-    tavern: {
-      name: "Таверна",
-      shot: "./assets/screenshots/table.png",
-    },
-    dungeon: {
-      name: "Подземелье",
-      shot: "./assets/screenshots/theme-dungeon.png",
-    },
-    emerald: {
-      name: "Изумрудный лес",
-      shot: "./assets/screenshots/theme-emerald.png",
-    },
-    arcane: {
-      name: "Тайная башня",
-      shot: "./assets/screenshots/theme-arcane.png",
-    },
-  };
-
   const GALLERY_SLIDES = [
     {
       title: "Главное меню",
@@ -51,31 +32,7 @@
     },
   ];
 
-  // 1. Живое переключение 4 тем
-  const heroScreen = document.getElementById("hero-phone-screen");
-  const heroThemeName = document.getElementById("hero-theme-name");
-  const themeButtons = document.querySelectorAll("[data-theme-pick]");
-
-  function setLandingTheme(themeId) {
-    const meta = THEME_MAP[themeId] || THEME_MAP.tavern;
-    document.documentElement.dataset.theme = themeId;
-    themeButtons.forEach((btn) => {
-      const active = btn.getAttribute("data-theme-pick") === themeId;
-      btn.classList.toggle("is-active", active);
-      btn.setAttribute("aria-pressed", String(active));
-    });
-    if (heroScreen) heroScreen.src = meta.shot;
-    if (heroThemeName) heroThemeName.textContent = meta.name;
-  }
-
-  themeButtons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const id = btn.getAttribute("data-theme-pick");
-      if (id) setLandingTheme(id);
-    });
-  });
-
-  // 2. Галерея скриншотов + свайп
+  // 1. Галерея скриншотов + свайп
   let currentSlide = 0;
   const galleryImg = document.getElementById("gallery-img");
   const galleryTitle = document.getElementById("gallery-title");
@@ -137,7 +94,7 @@
     );
   }
 
-  // 3. Scroll-reveal через IntersectionObserver
+  // 2. Scroll-reveal через IntersectionObserver
   const revealEls = document.querySelectorAll(".reveal");
   if ("IntersectionObserver" in window) {
     const observer = new IntersectionObserver(
@@ -156,7 +113,7 @@
     revealEls.forEach((el) => el.classList.add("is-visible"));
   }
 
-  // 4. Подгрузка метаданных последнего релиза с GitHub Releases API
+  // 3. Подгрузка метаданных последнего релиза с GitHub Releases API
   const releaseMetaEl = document.getElementById("release-meta");
   if (releaseMetaEl && typeof fetch === "function") {
     fetch("https://api.github.com/repos/Vovan251297/munchkin-companion/releases/latest", {
