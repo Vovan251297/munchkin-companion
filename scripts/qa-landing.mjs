@@ -73,16 +73,19 @@ async function main() {
     const expectedApkHref =
       "https://github.com/Vovan251297/munchkin-companion/releases/latest/download/munchkin-companion.apk";
 
-    // 1. Нет переключателя тем и подписи активной темы
-    assert.equal(await page.locator("[data-theme-pick]").count(), 0, "Theme switcher must be removed");
-    assert.equal(await page.locator(".hero-theme-caption").count(), 0, "Theme caption must be removed");
+    // 1. В Hero нет кнопки «Смотреть скриншоты», но есть главная кнопка APK
+    assert.equal(await page.locator(".btn-secondary-link").count(), 0, "Secondary link must be removed");
     assert.equal(
-      await page.evaluate(() => document.documentElement.dataset.theme),
-      "tavern",
-      "Only Tavern theme must be active",
+      await page.getAttribute("#hero-download-btn", "href"),
+      expectedApkHref,
+      "Hero download button href mismatch",
     );
 
-    // 2. Нет ссылок на github.com, кроме прямой ссылки скачивания APK; в футере VSDev без ссылки
+    // 2. Все 5 showcase-блоков присутствуют
+    assert.equal(await page.locator(".showcase-item").count(), 5, "Expected 5 showcase items");
+
+    // 3. Нет переключателя тем, нет лишних ссылок github.com, в футере VSDev
+    assert.equal(await page.locator("[data-theme-pick]").count(), 0, "Theme switcher must be removed");
     const githubLinks = await page.evaluate(() =>
       [...document.querySelectorAll('a[href*="github.com"]')].map((a) => a.getAttribute("href")),
     );
@@ -98,7 +101,7 @@ async function main() {
       "Footer must have no GitHub links",
     );
 
-    // 3. Проверка вьюпортов: 1280x800, 390x844, 320x568 + центрирование на 390x844
+    // 4. Проверка вьюпортов: 1280x800, 390x844, 320x568 + скриншоты
     for (const [w, h] of [
       [1280, 800],
       [390, 844],
@@ -140,16 +143,12 @@ async function main() {
         await page.screenshot({ path: path.join(SHOT_DIR, "landing_mobile.png") });
       } else if (w === 1280) {
         await page.screenshot({ path: path.join(SHOT_DIR, "landing_desktop.png") });
+        await page.locator(".showcase-item").first().scrollIntoViewIfNeeded();
+        await page.waitForTimeout(520);
+        await page.screenshot({ path: path.join(SHOT_DIR, "landing_showcase_desktop.png") });
       }
       console.log(`[landing ${w}x${h}] overflow=${metrics.overflow} imgs=${metrics.imgs.length}`);
     }
-
-    // 4. Переключение вкладок галереи
-    await page.click('.gallery-tab[data-slide="2"]');
-    const galleryTitle = await page.textContent("#gallery-title");
-    assert.equal(galleryTitle?.trim(), "Бой");
-    const gallerySrc = await page.getAttribute("#gallery-img", "src");
-    assert.ok(gallerySrc?.includes("battle.png"), `Expected battle.png, got ${gallerySrc}`);
 
     assert.equal(errors.length, 0, `Runtime/console errors: ${errors.join("; ")}`);
     console.log("ALL LANDING QA CHECKS PASSED");

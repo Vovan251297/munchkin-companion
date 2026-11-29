@@ -1,100 +1,5 @@
 (() => {
-  const GALLERY_SLIDES = [
-    {
-      title: "Главное меню",
-      desc: "Атмосферная таверна с быстрым входом в новую партию, подключением по LAN, историей и справочником.",
-      src: "./assets/screenshots/home.png",
-    },
-    {
-      title: "Стол и таймер",
-      desc: "Общая сила выделена главным акцентом, а таймер хода закреплён сверху под шапкой и не мешает кубику.",
-      src: "./assets/screenshots/table.png",
-    },
-    {
-      title: "Бой",
-      desc: "Табло счёта игроков и монстров, иконки шлема и монстра, таймер боя сверху и ручной выбор исхода.",
-      src: "./assets/screenshots/battle.png",
-    },
-    {
-      title: "Карточка героя",
-      desc: "Крупная общая сила, степперы уровня и бонуса, пол, расы, классы и эпические способности с 10-го уровня.",
-      src: "./assets/screenshots/character.png",
-    },
-    {
-      title: "Справочник",
-      desc: "5 чётких разделов (Правила 1.0, 2.0, Эпик, Расы, Классы) на пергаменте и сквозной поиск.",
-      src: "./assets/screenshots/rules.png",
-    },
-    {
-      title: "Темы оформления",
-      desc: "Подземелье, Изумрудный лес и Тайная башня — с собственными текстурами, рамками и высоким контрастом.",
-      src: "./assets/screenshots/theme-dungeon.png",
-    },
-  ];
-
-  // 1. Галерея скриншотов + свайп
-  let currentSlide = 0;
-  const galleryImg = document.getElementById("gallery-img");
-  const galleryTitle = document.getElementById("gallery-title");
-  const galleryDesc = document.getElementById("gallery-desc");
-  const galleryTabs = document.querySelectorAll(".gallery-tab");
-  const prevBtn = document.getElementById("gallery-prev");
-  const nextBtn = document.getElementById("gallery-next");
-  const swipeBox = document.getElementById("gallery-swipe");
-
-  function showSlide(index) {
-    currentSlide = (index + GALLERY_SLIDES.length) % GALLERY_SLIDES.length;
-    const slide = GALLERY_SLIDES[currentSlide];
-    if (galleryImg) {
-      galleryImg.style.opacity = "0.35";
-      galleryImg.src = slide.src;
-      galleryImg.alt = slide.title;
-      requestAnimationFrame(() => {
-        galleryImg.style.opacity = "1";
-      });
-    }
-    if (galleryTitle) galleryTitle.textContent = slide.title;
-    if (galleryDesc) galleryDesc.textContent = slide.desc;
-    galleryTabs.forEach((tab, i) => {
-      const active = i === currentSlide;
-      tab.classList.toggle("is-active", active);
-      tab.setAttribute("aria-selected", String(active));
-    });
-  }
-
-  galleryTabs.forEach((tab) => {
-    tab.addEventListener("click", () => {
-      const idx = Number(tab.getAttribute("data-slide"));
-      if (!Number.isNaN(idx)) showSlide(idx);
-    });
-  });
-
-  if (prevBtn) prevBtn.addEventListener("click", () => showSlide(currentSlide - 1));
-  if (nextBtn) nextBtn.addEventListener("click", () => showSlide(currentSlide + 1));
-
-  if (swipeBox) {
-    let startX = 0;
-    swipeBox.addEventListener(
-      "touchstart",
-      (e) => {
-        startX = e.changedTouches[0]?.clientX ?? 0;
-      },
-      { passive: true },
-    );
-    swipeBox.addEventListener(
-      "touchend",
-      (e) => {
-        const endX = e.changedTouches[0]?.clientX ?? 0;
-        const dx = endX - startX;
-        if (Math.abs(dx) > 40) {
-          showSlide(dx < 0 ? currentSlide + 1 : currentSlide - 1);
-        }
-      },
-      { passive: true },
-    );
-  }
-
-  // 2. Scroll-reveal через IntersectionObserver
+  // 1. Scroll-reveal через IntersectionObserver
   const revealEls = document.querySelectorAll(".reveal");
   if ("IntersectionObserver" in window) {
     const observer = new IntersectionObserver(
@@ -106,14 +11,14 @@
           }
         });
       },
-      { threshold: 0.12 },
+      { threshold: 0.1 },
     );
     revealEls.forEach((el) => observer.observe(el));
   } else {
     revealEls.forEach((el) => el.classList.add("is-visible"));
   }
 
-  // 3. Подгрузка метаданных последнего релиза с GitHub Releases API
+  // 2. Подгрузка метаданных последнего релиза с GitHub Releases API
   const releaseMetaEl = document.getElementById("release-meta");
   if (releaseMetaEl && typeof fetch === "function") {
     fetch("https://api.github.com/repos/Vovan251297/munchkin-companion/releases/latest", {

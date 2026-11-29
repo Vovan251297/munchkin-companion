@@ -80,10 +80,6 @@
                 </svg>
                 <span>Скачать APK для Android</span>
               </a>
-
-              <a href="#screenshots" class="btn-secondary-link">
-                Смотреть скриншоты
-              </a>
             </div>
 
             <p id="release-meta" class="release-meta">v0.4.0 · Android 8+ · Офлайн LAN</p>
@@ -221,62 +217,201 @@
       <section id="screenshots" class="section section--alt">
         <div class="container">
           <div class="section-head reveal">
-            <h2 class="section-title">Экраны приложения</h2>
+            <h2 class="section-title">Экраны в деле</h2>
             <p class="section-subtitle">
-              Живые скриншоты интерфейса v0.4 — выбирай вкладку или листай свайпом.
+              Разбор ключевых экранов приложения и их преимуществ за реальным игровым столом.
             </p>
           </div>
 
-          <div class="gallery-wrap reveal">
-            <div class="gallery-tabs" role="tablist" aria-label="Экраны приложения">
-              <button type="button" class="gallery-tab is-active" data-slide="0" role="tab" aria-selected="true">
-                Главное меню
-              </button>
-              <button type="button" class="gallery-tab" data-slide="1" role="tab" aria-selected="false">
-                Стол и таймер
-              </button>
-              <button type="button" class="gallery-tab" data-slide="2" role="tab" aria-selected="false">
-                Бой
-              </button>
-              <button type="button" class="gallery-tab" data-slide="3" role="tab" aria-selected="false">
-                Карточка героя
-              </button>
-              <button type="button" class="gallery-tab" data-slide="4" role="tab" aria-selected="false">
-                Справочник
-              </button>
-              <button type="button" class="gallery-tab" data-slide="5" role="tab" aria-selected="false">
-                Темы оформления
-              </button>
-            </div>
-
-            <div class="gallery-stage">
-              <button type="button" id="gallery-prev" class="gallery-arrow" aria-label="Предыдущий экран">
-                ←
-              </button>
-
-              <div id="gallery-swipe" class="phone-mockup phone-mockup--gallery">
-                <div class="phone-notch" aria-hidden="true"></div>
-                <img
-                  id="gallery-img"
-                  src="./assets/screenshots/home.png"
-                  alt="Главное меню"
-                  class="phone-screen-img"
-                  width="390"
-                  height="844"
-                />
+          <div class="showcase-list">
+            <article class="showcase-item showcase-item--reverse reveal">
+              <div class="showcase-visual">
+                <div class="phone-mockup phone-mockup--showcase">
+                  <div class="phone-notch" aria-hidden="true"></div>
+                  <img
+                    src="./assets/screenshots/table.png"
+                    alt="Игровой стол Munchkin Companion"
+                    class="phone-screen-img"
+                    width="390"
+                    height="844"
+                  />
+                </div>
               </div>
+              <div class="showcase-copy">
+                <span class="showcase-badge">Игровой стол</span>
+                <h3 class="showcase-title">Стол под полным контролем</h3>
+                <p class="showcase-lead">
+                  Все показатели партии перед глазами: главный акцент на боевой силе, а управление ходом без лишних кликов.
+                </p>
+                <ul class="showcase-points">
+                  <li>
+                    <strong>Общая сила на первом плане:</strong> главный показатель героя и каждого соперника сразу бросается в глаза, уровень и бонус — аккуратной строкой ниже.
+                  </li>
+                  <li>
+                    <strong>Таймер хода всегда сверху:</strong> закреплён под шапкой, не мешает карточкам и не перекрывается кубиком d6.
+                  </li>
+                  <li>
+                    <strong>Синхронизация по LAN без интернета:</strong> один телефон выступает сервером, остальные подключаются по QR-коду.
+                  </li>
+                </ul>
+              </div>
+            </article>
 
-              <button type="button" id="gallery-next" class="gallery-arrow" aria-label="Следующий экран">
-                →
-              </button>
-            </div>
+            <article class="showcase-item reveal">
+              <div class="showcase-visual">
+                <div class="phone-mockup phone-mockup--showcase">
+                  <div class="phone-notch" aria-hidden="true"></div>
+                  <img
+                    src="./assets/screenshots/battle.png"
+                    alt="Экран боя Munchkin Companion"
+                    class="phone-screen-img"
+                    width="390"
+                    height="844"
+                  />
+                </div>
+              </div>
+              <div class="showcase-copy">
+                <span class="showcase-badge">Экран боя</span>
+                <h3 class="showcase-title">Честный бой без споров</h3>
+                <p class="showcase-lead">
+                  Прозрачный подсчёт сил манчкинов и монстров с мгновенным пересчётом разницы.
+                </p>
+                <ul class="showcase-points">
+                  <li>
+                    <strong>Табло «Игроки vs Монстры»:</strong> суммарная сила обеих сторон и живая разница пересчитываются мгновенно.
+                  </li>
+                  <li>
+                    <strong>Помощники, модификаторы и монстры:</strong> добавляйте бродячих тварей, штрафы, бонусы и помощников в один тап.
+                  </li>
+                  <li>
+                    <strong>Защита от забытых проклятий:</strong> при входе проклятого героя в бой появляется блокирующее напоминание.
+                  </li>
+                </ul>
+              </div>
+            </article>
 
-            <div class="gallery-caption-box">
-              <h3 id="gallery-title" class="gallery-caption-title">Главное меню</h3>
-              <p id="gallery-desc" class="gallery-caption-desc">
-                Атмосферная таверна с быстрым входом в новую партию, подключением по LAN, историей и справочником.
-              </p>
-            </div>
+            <article class="showcase-item showcase-item--reverse reveal">
+              <div class="showcase-visual">
+                <div class="phone-mockup phone-mockup--showcase">
+                  <div class="phone-notch" aria-hidden="true"></div>
+                  <img
+                    src="./assets/screenshots/character.png"
+                    alt="Карточка героя Munchkin Companion"
+                    class="phone-screen-img"
+                    width="390"
+                    height="844"
+                  />
+                </div>
+              </div>
+              <div class="showcase-copy">
+                <span class="showcase-badge">Персонаж · 10–20 ур.</span>
+                <h3 class="showcase-title">Карточка героя и Эпический Манчкин</h3>
+                <p class="showcase-lead">
+                  Удобное управление ролями персонажа и автоматические подсказки эпических свойств.
+                </p>
+                <ul class="showcase-points">
+                  <li>
+                    <strong>Роли без путаницы:</strong> пол, расы, классы, Полукровка и Суперманчкин с защитой от случайных дублей.
+                  </li>
+                  <li>
+                    <strong>Права за столом:</strong> каждый игрок сам правит свои роли вне боя, а уровни, бонусы и проклятия ведёт хост.
+                  </li>
+                  <li>
+                    <strong>Эпические способности автоматически:</strong> с 10-го уровня в карточке появляются плашки активных способностей со ссылкой на правила.
+                  </li>
+                </ul>
+              </div>
+            </article>
+
+            <article class="showcase-item reveal">
+              <div class="showcase-visual">
+                <div class="phone-mockup phone-mockup--showcase">
+                  <div class="phone-notch" aria-hidden="true"></div>
+                  <img
+                    src="./assets/screenshots/rules.png"
+                    alt="Справочник правил Munchkin Companion"
+                    class="phone-screen-img"
+                    width="390"
+                    height="844"
+                  />
+                </div>
+              </div>
+              <div class="showcase-copy">
+                <span class="showcase-badge">Справочник правил</span>
+                <h3 class="showcase-title">Офлайн-справочник из 5 разделов</h3>
+                <p class="showcase-lead">
+                  Полная база правил, рас и классов всегда под рукой без доступа к интернету.
+                </p>
+                <ul class="showcase-points">
+                  <li>
+                    <strong>Классика 1.0 и Правила 2.0:</strong> чёткое разделение редакций, включая фазу «Подслушать под дверью», монеты и стаи.
+                  </li>
+                  <li>
+                    <strong>Все классические расы и классы:</strong> 8 рас и 6 классов из наборов 1–10 с базовыми и эпическими способностями.
+                  </li>
+                  <li>
+                    <strong>Мгновенный сквозной поиск:</strong> найдите нужную способность или правило за пару секунд прямо посреди партии.
+                  </li>
+                </ul>
+              </div>
+            </article>
+
+            <article class="showcase-item showcase-item--reverse reveal">
+              <div class="showcase-visual">
+                <div class="showcase-fan">
+                  <div class="fan-shot fan-shot--1">
+                    <img
+                      src="./assets/screenshots/home.png"
+                      alt="Тема Таверна"
+                      width="390"
+                      height="844"
+                    />
+                  </div>
+                  <div class="fan-shot fan-shot--2">
+                    <img
+                      src="./assets/screenshots/theme-dungeon.png"
+                      alt="Тема Подземелье"
+                      width="390"
+                      height="844"
+                    />
+                  </div>
+                  <div class="fan-shot fan-shot--3">
+                    <img
+                      src="./assets/screenshots/theme-emerald.png"
+                      alt="Тема Изумрудный лес"
+                      width="390"
+                      height="844"
+                    />
+                  </div>
+                  <div class="fan-shot fan-shot--4">
+                    <img
+                      src="./assets/screenshots/theme-arcane.png"
+                      alt="Тема Тайная башня"
+                      width="390"
+                      height="844"
+                    />
+                  </div>
+                </div>
+              </div>
+              <div class="showcase-copy">
+                <span class="showcase-badge">Оформление внутри приложения</span>
+                <h3 class="showcase-title">4 темы оформления на выбор</h3>
+                <p class="showcase-lead">
+                  Настройте атмосферу под себя прямо в настройках приложения без влияния на других игроков.
+                </p>
+                <ul class="showcase-points">
+                  <li>
+                    <strong>Таверна, Подземелье, Изумрудный лес и Тайная башня:</strong> уникальные рамки, текстуры и палитры.
+                  </li>
+                  <li>
+                    <strong>Локально на каждом телефоне:</strong> каждый игрок выбирает свою тему, не мешая остальному столу.
+                  </li>
+                  <li>
+                    <strong>Единый векторный пак иконок:</strong> чёткая читаемость на любом экране и при любом освещении.
+                  </li>
+                </ul>
+              </div>
+            </article>
           </div>
         </div>
       </section>
