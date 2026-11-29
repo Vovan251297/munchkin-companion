@@ -3083,3 +3083,439 @@
   font-style: italic;
   color: var(--tavern-bronze, #594929);
 }
+
+/* ── Theme Switcher (v0.4) ────────────────────────────────────────────── */
+
+.tavern-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tavern-theme-tile {
+  position: relative;
+  min-width: 0;
+  min-height: 76px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--tavern-parchment-edge, #C9A678);
+  background-color: var(--tavern-parchment-light, #EFE0C7);
+  color: var(--tavern-wood, #341D19);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  text-align: left;
+  cursor: pointer;
+  transition: filter 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.tavern-theme-tile:hover {
+  filter: brightness(0.98);
+}
+
+.tavern-theme-tile:focus-visible {
+  outline: 2px solid var(--tavern-gold-bright, #F0C98D);
+  outline-offset: 2px;
+}
+
+.tavern-theme-tile--active {
+  border: 2px solid var(--tavern-gold, #DEAD6E);
+  box-shadow:
+    inset 0 0 0 1px var(--tavern-burgundy, #5E201E),
+    0 4px 10px rgba(15, 7, 5, 0.24);
+}
+
+.tavern-theme-tile-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.tavern-theme-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tavern-theme-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.28);
+  flex: 0 0 auto;
+}
+
+.tavern-theme-check {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background-color: var(--tavern-burgundy, #5E201E);
+  color: var(--tavern-gold-bright, #F0C98D);
+  border: 1px solid var(--tavern-gold, #DEAD6E);
+  font-family: var(--tavern-font-sans);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  flex: 0 0 auto;
+}
+
+.tavern-theme-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  width: 100%;
+}
+
+.tavern-theme-name {
+  font-family: var(--tavern-font-serif);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--tavern-wood, #341D19);
+  overflow-wrap: break-word;
+}
+
+.tavern-theme-sub {
+  font-family: var(--tavern-font-sans);
+  font-size: 0.6875rem;
+  line-height: 1.25;
+  color: var(--tavern-bronze, #594929);
+  overflow-wrap: break-word;
+}
+
+/* ── Theme 2: Dungeon (Тёмная тема) ───────────────────────────────────── */
+
+:root[data-theme="dungeon"] {
+  --tavern-wood: #F0E8D8;
+  --tavern-wood-deep: #0D1117;
+  --tavern-burgundy: #1B4D5C;
+  --tavern-burgundy-hover: #225E70;
+  --tavern-burgundy-active: #143B47;
+  --tavern-gold: #D6B46C;
+  --tavern-gold-bright: #EED08B;
+  --tavern-parchment: #F0E8D8;
+  --tavern-parchment-light: #161C26;
+  --tavern-parchment-edge: #435166;
+  --tavern-bronze: #B7C0CE;
+  --tavern-steel: #3A4658;
+  --tavern-shadow-card: 0 8px 20px rgba(4, 7, 12, 0.62), 0 2px 6px rgba(4, 7, 12, 0.45);
+}
+
+:root[data-theme="dungeon"] .tavern-shell {
+  background-color: #11151C;
+  background-image:
+    radial-gradient(circle at 50% 18%, rgba(35, 62, 82, 0.24), transparent 55%),
+    repeating-linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.018) 0px,
+      rgba(255, 255, 255, 0.018) 12px,
+      rgba(0, 0, 0, 0.08) 12px,
+      rgba(0, 0, 0, 0.08) 24px
+    ),
+    linear-gradient(180deg, #151B24 0%, #11151C 60%, #0C1016 100%);
+  background-size: auto;
+  color: #F0E8D8;
+}
+
+:root[data-theme="dungeon"] .tavern-shell-header {
+  filter: saturate(0.55) hue-rotate(175deg) brightness(0.84) contrast(1.08);
+}
+
+:root[data-theme="dungeon"] .tavern-shell[data-header-variant="compact"] .tavern-topbar {
+  background-color: #11151C;
+  background-image:
+    linear-gradient(
+      to bottom,
+      rgba(16, 26, 40, 0.48) 0%,
+      rgba(17, 21, 28, 0.92) 86%,
+      #11151C 100%
+    ),
+    url("../assets/tavern/castle-header.webp");
+  box-shadow: 0 6px 16px rgba(4, 7, 12, 0.78);
+}
+
+:root[data-theme="dungeon"] .tavern-card {
+  border-image-source: url("../assets/tavern/dungeon-card-slice.svg");
+  border-image-slice: 36 fill;
+  border-image-width: 20px;
+  color: #F0E8D8;
+}
+
+:root[data-theme="dungeon"] .tavern-btn--primary {
+  border-image-source: url("../assets/tavern/dungeon-btn-primary.svg");
+  border-image-slice: 24 34 24 34 fill;
+  border-image-width: 16px 22px;
+  color: #F7F1E3;
+}
+
+:root[data-theme="dungeon"] .tavern-btn--parchment {
+  border-image-source: url("../assets/tavern/dungeon-btn-secondary.svg");
+  border-image-slice: 24 34 24 34 fill;
+  border-image-width: 16px 22px;
+  color: #F0E8D8;
+}
+
+:root[data-theme="dungeon"] .tavern-btn--parchment .tavern-btn-icon {
+  color: #D6B46C;
+}
+
+:root[data-theme="dungeon"] .tavern-dice-bar-btn {
+  border-color: #D6B46C;
+  background: linear-gradient(155deg, #236173 0%, #1B4D5C 100%);
+  color: #F7F1E3;
+}
+
+:root[data-theme="dungeon"] .tavern-bottom-nav {
+  background-color: #0D1117;
+  border-top-color: #D6B46C;
+}
+
+:root[data-theme="dungeon"] .tavern-bottom-nav-item--active {
+  background-color: #1B4D5C;
+  border-color: #D6B46C;
+  color: #F7F1E3;
+}
+
+:root[data-theme="dungeon"] .tavern-bottom-nav-badge {
+  background-color: #D6B46C;
+  color: #0D1117;
+}
+
+/* ── Theme 3: Emerald Forest (Светлая пергаментная тема) ──────────────── */
+
+:root[data-theme="emerald"] {
+  --tavern-wood: #1E2B22;
+  --tavern-wood-deep: #0E1C15;
+  --tavern-burgundy: #1C543A;
+  --tavern-burgundy-hover: #236848;
+  --tavern-burgundy-active: #143E2B;
+  --tavern-gold: #D9B463;
+  --tavern-gold-bright: #F0D28A;
+  --tavern-parchment: #FAF2DB;
+  --tavern-parchment-light: #E8E0C5;
+  --tavern-parchment-edge: #7A8B74;
+  --tavern-bronze: #435648;
+  --tavern-steel: #5E7358;
+}
+
+:root[data-theme="emerald"] .tavern-shell {
+  background-color: #13241B;
+  background-image:
+    radial-gradient(circle at 20% 25%, rgba(36, 86, 58, 0.25), transparent 50%),
+    radial-gradient(circle at 80% 70%, rgba(28, 72, 48, 0.22), transparent 55%),
+    repeating-linear-gradient(
+      60deg,
+      rgba(255, 255, 255, 0.015) 0px,
+      rgba(255, 255, 255, 0.015) 14px,
+      rgba(0, 0, 0, 0.06) 14px,
+      rgba(0, 0, 0, 0.06) 28px
+    ),
+    linear-gradient(180deg, #162B20 0%, #13241B 65%, #0D1A13 100%);
+  background-size: auto;
+  color: #FAF2DB;
+}
+
+:root[data-theme="emerald"] .tavern-shell-header {
+  filter: hue-rotate(85deg) saturate(0.88) brightness(0.95);
+}
+
+:root[data-theme="emerald"] .tavern-shell[data-header-variant="compact"] .tavern-topbar {
+  background-color: #13241B;
+  background-image:
+    linear-gradient(
+      to bottom,
+      rgba(16, 44, 30, 0.42) 0%,
+      rgba(19, 36, 27, 0.92) 86%,
+      #13241B 100%
+    ),
+    url("../assets/tavern/castle-header.webp");
+  box-shadow: 0 6px 14px rgba(8, 18, 12, 0.72);
+}
+
+:root[data-theme="emerald"] .tavern-card {
+  border-image-source: url("../assets/tavern/emerald-card-slice.svg");
+  border-image-slice: 36 fill;
+  border-image-width: 20px;
+  color: #1E2B22;
+}
+
+:root[data-theme="emerald"] .tavern-btn--primary {
+  border-image-source: url("../assets/tavern/emerald-btn-primary.svg");
+  border-image-slice: 24 34 24 34 fill;
+  border-image-width: 16px 22px;
+  color: #FAF2DB;
+}
+
+:root[data-theme="emerald"] .tavern-btn--parchment {
+  border-image-source: url("../assets/tavern/emerald-btn-secondary.svg");
+  border-image-slice: 24 34 24 34 fill;
+  border-image-width: 16px 22px;
+  color: #1E2B22;
+}
+
+:root[data-theme="emerald"] .tavern-dice-bar-btn {
+  border-color: #D9B463;
+  background: linear-gradient(155deg, #236B4A 0%, #1C543A 100%);
+  color: #FAF2DB;
+}
+
+:root[data-theme="emerald"] .tavern-bottom-nav {
+  background-color: #0E1C15;
+  border-top-color: #D9B463;
+}
+
+:root[data-theme="emerald"] .tavern-bottom-nav-item--active {
+  background-color: #1C543A;
+  border-color: #D9B463;
+  color: #FAF2DB;
+}
+
+/* ── Theme 4: Arcane Tower (Тёмная магическая тема) ───────────────────── */
+
+:root[data-theme="arcane"] {
+  --tavern-wood: #F2EADB;
+  --tavern-wood-deep: #100B1B;
+  --tavern-burgundy: #5B2A7A;
+  --tavern-burgundy-hover: #6E3494;
+  --tavern-burgundy-active: #471F61;
+  --tavern-gold: #E2BC6B;
+  --tavern-gold-bright: #F5D68D;
+  --tavern-parchment: #F2EADB;
+  --tavern-parchment-light: #1B142C;
+  --tavern-parchment-edge: #57457D;
+  --tavern-bronze: #C7B8DE;
+  --tavern-steel: #4B3B6E;
+  --tavern-shadow-card: 0 8px 22px rgba(8, 4, 16, 0.66), 0 2px 6px rgba(8, 4, 16, 0.45);
+}
+
+:root[data-theme="arcane"] .tavern-shell {
+  background-color: #161024;
+  background-image:
+    radial-gradient(circle at 18% 16%, rgba(124, 68, 178, 0.24), transparent 48%),
+    radial-gradient(circle at 82% 78%, rgba(226, 188, 107, 0.1), transparent 44%),
+    radial-gradient(2px 2px at 24px 36px, rgba(242, 234, 219, 0.24), transparent),
+    radial-gradient(1.5px 1.5px at 88px 92px, rgba(226, 188, 107, 0.28), transparent),
+    linear-gradient(180deg, #1B132E 0%, #161024 62%, #0F0A1A 100%);
+  background-size: auto, auto, 128px 128px, 128px 128px, auto;
+  color: #F2EADB;
+}
+
+:root[data-theme="arcane"] .tavern-shell-header {
+  filter: hue-rotate(255deg) saturate(1.12) brightness(0.9);
+}
+
+:root[data-theme="arcane"] .tavern-shell[data-header-variant="compact"] .tavern-topbar {
+  background-color: #161024;
+  background-image:
+    linear-gradient(
+      to bottom,
+      rgba(44, 20, 68, 0.46) 0%,
+      rgba(22, 16, 36, 0.92) 86%,
+      #161024 100%
+    ),
+    url("../assets/tavern/castle-header.webp");
+  box-shadow: 0 6px 16px rgba(8, 4, 16, 0.78);
+}
+
+:root[data-theme="arcane"] .tavern-card {
+  border-image-source: url("../assets/tavern/arcane-card-slice.svg");
+  border-image-slice: 36 fill;
+  border-image-width: 20px;
+  color: #F2EADB;
+}
+
+:root[data-theme="arcane"] .tavern-btn--primary {
+  border-image-source: url("../assets/tavern/arcane-btn-primary.svg");
+  border-image-slice: 24 34 24 34 fill;
+  border-image-width: 16px 22px;
+  color: #FFF6E0;
+}
+
+:root[data-theme="arcane"] .tavern-btn--parchment {
+  border-image-source: url("../assets/tavern/arcane-btn-secondary.svg");
+  border-image-slice: 24 34 24 34 fill;
+  border-image-width: 16px 22px;
+  color: #F2EADB;
+}
+
+:root[data-theme="arcane"] .tavern-btn--parchment .tavern-btn-icon {
+  color: #E2BC6B;
+}
+
+:root[data-theme="arcane"] .tavern-dice-bar-btn {
+  border-color: #E2BC6B;
+  background: linear-gradient(155deg, #703596 0%, #5B2A7A 100%);
+  color: #FFF6E0;
+}
+
+:root[data-theme="arcane"] .tavern-bottom-nav {
+  background-color: #100B1B;
+  border-top-color: #E2BC6B;
+}
+
+:root[data-theme="arcane"] .tavern-bottom-nav-item--active {
+  background-color: #5B2A7A;
+  border-color: #E2BC6B;
+  color: #FFF6E0;
+}
+
+:root[data-theme="arcane"] .tavern-bottom-nav-badge {
+  background-color: #E2BC6B;
+  color: #100B1B;
+}
+
+/* ── Shared Dark-Mode Readability Fixes (dungeon & arcane) ────────────── */
+
+:root[data-theme="dungeon"] .tavern-select,
+:root[data-theme="arcane"] .tavern-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23F0E8D8'%3E%3Cpath d='M4 6l4 4.5L12 6z'/%3E%3C/svg%3E");
+}
+
+:root[data-theme="dungeon"] .tavern-switch--checked .tavern-switch-track,
+:root[data-theme="arcane"] .tavern-switch--checked .tavern-switch-track {
+  border-color: var(--tavern-gold);
+}
+
+:root[data-theme="dungeon"] .tavern-switch-thumb,
+:root[data-theme="arcane"] .tavern-switch-thumb {
+  background-color: var(--tavern-parchment);
+  border-color: var(--tavern-gold);
+}
+
+:root[data-theme="dungeon"] .tavern-stepper-btn:hover:not(:disabled),
+:root[data-theme="arcane"] .tavern-stepper-btn:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+:root[data-theme="dungeon"] .tavern-field-error,
+:root[data-theme="arcane"] .tavern-field-error,
+:root[data-theme="dungeon"] .tavern-modal-head--danger,
+:root[data-theme="arcane"] .tavern-modal-head--danger,
+:root[data-theme="dungeon"] .tavern-modal-head--danger .tavern-modal-title,
+:root[data-theme="arcane"] .tavern-modal-head--danger .tavern-modal-title,
+:root[data-theme="dungeon"] .tavern-modal-curse-icons,
+:root[data-theme="arcane"] .tavern-modal-curse-icons {
+  color: #F29B9B;
+}
+
+:root[data-theme="dungeon"] .tavern-badge--danger,
+:root[data-theme="arcane"] .tavern-badge--danger,
+:root[data-theme="dungeon"] .tavern-table-curse-pill,
+:root[data-theme="arcane"] .tavern-table-curse-pill {
+  background-color: #8E2727;
+  border-color: #D87A7A;
+  color: #FFF1EE;
+}
+
+:root[data-theme="dungeon"] .tavern-qr-frame,
+:root[data-theme="arcane"] .tavern-qr-frame {
+  background-color: #FFFFFF;
+  border-color: var(--tavern-gold);
+}
+

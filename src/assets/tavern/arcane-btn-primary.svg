@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="80" viewBox="0 0 220 80">
+  <defs>
+    <linearGradient id="abg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6F3494"/>
+      <stop offset="55%" stop-color="#5B2A7A"/>
+      <stop offset="100%" stop-color="#451E5E"/>
+    </linearGradient>
+  </defs>
+  <polygon points="15,3 205,3 217,15 217,65 205,77 15,77 3,65 3,15" fill="url(#abg)" stroke="#E2BC6B" stroke-width="2.2"/>
+  <polygon points="18,7 202,7 213,18 213,62 202,73 18,73 7,62 7,18" fill="none" stroke="#F5D993" stroke-width="1" stroke-opacity="0.5"/>
+  <path d="M12 25 L16 13 L28 11 M208 25 L204 13 L192 11 M12 55 L16 67 L28 69 M208 55 L204 67 L192 69" fill="none" stroke="#E2BC6B" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="16" cy="13" r="1.8" fill="#F5D993"/>
+  <circle cx="204" cy="13" r="1.8" fill="#F5D993"/>
+  <circle cx="16" cy="67" r="1.8" fill="#F5D993"/>
+  <circle cx="204" cy="67" r="1.8" fill="#F5D993"/>
+</svg>

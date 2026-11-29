@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useDispatch, useGame } from "../store/store";
 import { action } from "../model/reducer";
 import { useSafeLan } from "../net";
+import { useTheme } from "../theme";
 import {
   BookIcon,
   CloseIcon,
@@ -25,6 +26,7 @@ export function SettingsScreen() {
   const state = useGame();
   const dispatch = useDispatch();
   const lan = useSafeLan();
+  const { theme, setTheme, themes } = useTheme();
   const [confirmClear, setConfirmClear] = useState(false);
   const [partyConfirm, setPartyConfirm] = useState<"reset" | "delete" | null>(null);
 
@@ -204,6 +206,59 @@ export function SettingsScreen() {
             </ParchmentCard>
           )}
 
+          <div className="tavern-settings-appearance">
+            <ParchmentCard title="Оформление">
+              <div className="tavern-theme-grid" role="group" aria-label="Выбор темы оформления">
+                {themes.map((item) => {
+                  const isActive = theme === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={
+                        isActive
+                          ? "tavern-theme-tile tavern-theme-tile--active"
+                          : "tavern-theme-tile"
+                      }
+                      aria-pressed={isActive}
+                      onClick={() => setTheme(item.id)}
+                    >
+                      <div className="tavern-theme-tile-top">
+                        <span className="tavern-theme-swatches" aria-hidden="true">
+                          <span
+                            className="tavern-theme-swatch"
+                            style={{ backgroundColor: item.swatches.bg }}
+                          />
+                          <span
+                            className="tavern-theme-swatch"
+                            style={{ backgroundColor: item.swatches.surface }}
+                          />
+                          <span
+                            className="tavern-theme-swatch"
+                            style={{ backgroundColor: item.swatches.accent }}
+                          />
+                          <span
+                            className="tavern-theme-swatch"
+                            style={{ backgroundColor: item.swatches.gold }}
+                          />
+                        </span>
+                        {isActive && (
+                          <span className="tavern-theme-check" aria-hidden="true">
+                            ✓
+                          </span>
+                        )}
+                      </div>
+                      <div className="tavern-theme-meta">
+                        <span className="tavern-theme-name">{item.name}</span>
+                        <span className="tavern-theme-sub">{item.subtitle}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </ParchmentCard>
+          </div>
+
           {hasActiveParty && (
             <ParchmentCard title="Управление партией">
               <div className="tavern-settings-party-actions">
@@ -243,7 +298,7 @@ export function SettingsScreen() {
 
           <ParchmentCard title="Приложение и данные">
             <p className="tavern-table-note">
-              Локальная сеть без интернета · единая тема «Таверна»
+              Локальная сеть без интернета · 4 локальные темы
             </p>
             <div className="tavern-settings-summary">
               <div className="tavern-settings-kv">

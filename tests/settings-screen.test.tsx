@@ -150,4 +150,38 @@ describe("SettingsScreen & Tavern Toast (v0.4)", () => {
     expect(store.getState().characters).toHaveLength(0);
     expect(store.getState().history).toEqual(historyBefore);
   });
+
+  it("renders theme switcher with all 4 themes even without active party and updates dataset.theme", () => {
+    store.dispatch(action.deleteParty());
+    store.dispatch(action.go("settings"));
+
+    render(<SettingsScreen />);
+
+    expect(screen.getByRole("heading", { name: "Оформление" })).toBeTruthy();
+    const tavernBtn = screen.getByRole("button", { name: /Таверна/ });
+    const dungeonBtn = screen.getByRole("button", { name: /Подземелье/ });
+    const emeraldBtn = screen.getByRole("button", { name: /Изумрудный лес/ });
+    const arcaneBtn = screen.getByRole("button", { name: /Тайная башня/ });
+
+    expect(tavernBtn).toBeTruthy();
+    expect(dungeonBtn).toBeTruthy();
+    expect(emeraldBtn).toBeTruthy();
+    expect(arcaneBtn).toBeTruthy();
+
+    fireEvent.click(dungeonBtn);
+    expect(document.documentElement.dataset.theme).toBe("dungeon");
+    expect(dungeonBtn.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(emeraldBtn);
+    expect(document.documentElement.dataset.theme).toBe("emerald");
+    expect(emeraldBtn.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(arcaneBtn);
+    expect(document.documentElement.dataset.theme).toBe("arcane");
+    expect(arcaneBtn.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(tavernBtn);
+    expect(document.documentElement.dataset.theme).toBe("tavern");
+    expect(tavernBtn.getAttribute("aria-pressed")).toBe("true");
+  });
 });
