@@ -60,7 +60,7 @@ export function CharacterScreen() {
                 Ур. <strong>{c.level}</strong> / {state.settings.winLevel}
               </span>
               <span className="tavern-table-metric">
-                <PowerIcon size={16} />
+                <PowerIcon size={17} />
                 <span>
                   Сила <strong>{power(c)}</strong> ({formatSignedBonus(c.bonus)})
                 </span>
@@ -68,7 +68,7 @@ export function CharacterScreen() {
             </div>
             {c.cursed && (
               <span className="tavern-table-badge-curse">
-                <CurseIcon size={14} />
+                <CurseIcon size={15} />
                 <span>Проклят</span>
               </span>
             )}

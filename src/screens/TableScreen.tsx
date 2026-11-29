@@ -109,14 +109,14 @@ export function TableScreen() {
                 <div className="tavern-table-badges">
                   {isAdmin && (
                     <span className="tavern-lobby-badge tavern-lobby-badge--host">
-                      <CrownIcon size={14} />
+                      <CrownIcon size={15} />
                       <span>Хост</span>
                     </span>
                   )}
                   <span className="tavern-lobby-badge tavern-lobby-badge--self">Вы</span>
                   {myChar.cursed && (
                     <span className="tavern-table-badge-curse">
-                      <CurseIcon size={14} />
+                      <CurseIcon size={15} />
                       <span>Проклят</span>
                     </span>
                   )}
@@ -128,7 +128,7 @@ export function TableScreen() {
                   Ур. <strong>{myChar.level}</strong> / {state.settings.winLevel}
                 </span>
                 <span className="tavern-table-metric">
-                  <PowerIcon size={16} />
+                  <PowerIcon size={17} />
                   <span>
                     Сила <strong>{power(myChar)}</strong> ({formatSignedBonus(myChar.bonus)})
                   </span>
@@ -256,7 +256,7 @@ export function TableScreen() {
                         <span className="tavern-table-member-name">{c.name}</span>
                         {c.cursed && (
                           <span className="tavern-table-badge-curse">
-                            <CurseIcon size={13} />
+                            <CurseIcon size={15} />
                             <span>Проклят</span>
                           </span>
                         )}

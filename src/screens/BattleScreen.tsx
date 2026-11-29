@@ -87,11 +87,11 @@ export function BattleScreen() {
                 <div className="tavern-battle-score-grid">
                   <div className="tavern-battle-score-side">
                     <span className="tavern-battle-score-label">
-                      <HeroIcon size={18} />
+                      <HeroIcon size={20} />
                       <span>Игроки</span>
                     </span>
                     <span className="tavern-battle-score-val">
-                      <PowerIcon size={16} />
+                      <PowerIcon size={17} />
                       <strong>{h}</strong>
                     </span>
                   </div>
@@ -106,9 +106,10 @@ export function BattleScreen() {
                   <div className="tavern-battle-score-side tavern-battle-score-side--right">
                     <span className="tavern-battle-score-label">
                       <span>Монстры</span>
-                      <MonsterIcon size={18} />
+                      <MonsterIcon size={20} />
                     </span>
                     <span className="tavern-battle-score-val">
+                      <PowerIcon size={17} />
                       <strong>{m}</strong>
                     </span>
                   </div>
@@ -121,11 +122,11 @@ export function BattleScreen() {
                     <div className="tavern-battle-entry">
                       <div className="tavern-battle-entry-info">
                         <div className="tavern-battle-entry-head">
-                          <HeroIcon size={16} />
+                          <HeroIcon size={17} />
                           <span className="tavern-battle-entry-name">{hero.name}</span>
                           {hero.cursed && (
                             <span className="tavern-table-badge-curse">
-                              <CurseIcon size={13} />
+                              <CurseIcon size={15} />
                               <span>Проклят</span>
                             </span>
                           )}
@@ -133,7 +134,7 @@ export function BattleScreen() {
                         <span className="tavern-battle-entry-sub">{charDetail(hero)}</span>
                       </div>
                       <span className="tavern-battle-entry-power">
-                        <PowerIcon size={15} />
+                        <PowerIcon size={16} />
                         <strong>{power(hero)}</strong>
                       </span>
                     </div>
@@ -250,7 +251,7 @@ export function BattleScreen() {
                     <div className="tavern-battle-entry" key={monster.id}>
                       <div className="tavern-battle-entry-info">
                         <div className="tavern-battle-entry-head">
-                          <MonsterIcon size={16} />
+                          <MonsterIcon size={17} />
                           <span className="tavern-battle-entry-name">{monster.name}</span>
                         </div>
                       </div>
@@ -264,11 +265,12 @@ export function BattleScreen() {
                               dispatch(action.openModal({ kind: "monster", editId: monster.id }))
                             }
                           >
-                            <PowerIcon size={14} />
+                            <PowerIcon size={16} />
                             <span>{monster.power}</span>
                           </button>
                         ) : (
                           <span className="tavern-battle-entry-power">
+                            <PowerIcon size={16} />
                             <strong>{monster.power}</strong>
                           </span>
                         )}
@@ -293,7 +295,7 @@ export function BattleScreen() {
                     className="tavern-battle-add-btn"
                     onClick={() => dispatch(action.openModal({ kind: "monster", editId: null }))}
                   >
-                    <MonsterIcon size={18} />
+                    <MonsterIcon size={20} />
                     <span>Добавить монстра</span>
                   </button>
                 )}
