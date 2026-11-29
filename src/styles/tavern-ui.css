@@ -3540,28 +3540,34 @@
 
 .tavern-rules-section-btn {
   width: 100%;
-  min-height: 64px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1.5px solid var(--tavern-parchment-edge, #C9A678);
-  background-color: var(--tavern-parchment-light, #EFE0C7);
+  min-height: 76px;
+  padding: 0 2px;
+  margin: 0;
+  border-style: solid;
+  border-width: 16px 20px;
+  border-image-source: url("../assets/tavern/parchment-slice.png");
+  border-image-slice: 52 fill;
+  border-image-width: 16px 20px;
+  border-image-repeat: stretch;
+  background-color: transparent;
   color: var(--tavern-wood, #341D19);
   display: flex;
   align-items: center;
   gap: 12px;
   text-align: left;
   cursor: pointer;
-  box-shadow: var(--tavern-shadow-card);
-  transition: filter 120ms ease, border-color 120ms ease;
+  box-shadow: none;
+  filter: drop-shadow(0 4px 10px rgba(18, 9, 7, 0.38));
+  transition: filter 120ms ease, transform 120ms ease;
 }
 
 .tavern-rules-section-btn:hover {
-  border-color: var(--tavern-gold, #DEAD6E);
-  filter: brightness(0.98);
+  filter: drop-shadow(0 4px 10px rgba(18, 9, 7, 0.38)) brightness(1.04);
 }
 
 .tavern-rules-section-btn:active {
-  filter: brightness(0.94);
+  transform: translateY(1px);
+  filter: drop-shadow(0 2px 5px rgba(18, 9, 7, 0.38)) brightness(0.95);
 }
 
 .tavern-rules-section-btn:focus-visible {
@@ -3723,6 +3729,27 @@
   line-height: 1.4;
   color: var(--tavern-wood, #341D19);
   overflow-wrap: anywhere;
+}
+
+:root[data-theme="dungeon"] .tavern-rules-section-btn {
+  border-image-source: url("../assets/tavern/dungeon-card-slice.svg");
+  border-image-slice: 36 fill;
+  border-image-width: 16px 20px;
+  color: #F0E8D8;
+}
+
+:root[data-theme="emerald"] .tavern-rules-section-btn {
+  border-image-source: url("../assets/tavern/emerald-card-slice.svg");
+  border-image-slice: 36 fill;
+  border-image-width: 16px 20px;
+  color: #1E2B22;
+}
+
+:root[data-theme="arcane"] .tavern-rules-section-btn {
+  border-image-source: url("../assets/tavern/arcane-card-slice.svg");
+  border-image-slice: 36 fill;
+  border-image-width: 16px 20px;
+  color: #F2EADB;
 }
 
 :root[data-theme="dungeon"] .tavern-rules-section-count,
