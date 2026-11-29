@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="ru" data-theme="tavern">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Munchkin Companion — Офлайн LAN-компаньон для «Манчкина» | VSDev</title>
+    <meta
+      name="description"
+      content="Офлайн LAN-компаньон для настольной партии в «Манчкин»: живой подсчёт боевой силы, таймеры хода и боя, справочник из 5 разделов, 4 темы и 3D-кубик."
+    />
+    <meta name="theme-color" content="#341D19" />
+    <link rel="icon" type="image/png" href="./assets/favicon.png" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="#top" class="brand" aria-label="Munchkin Companion — наверх">
+          <img src="./assets/favicon.png" alt="Логотип Munchkin Companion" class="brand-icon" width="36" height="36" />
+          <span class="brand-text">
+            <span class="brand-title">Munchkin Companion</span>
+            <span class="brand-by">by VSDev</span>
+          </span>
+        </a>
+
+        <nav class="header-nav" aria-label="Навигация по странице">
+          <a href="#features" class="nav-link">Возможности</a>
+          <a href="#screenshots" class="nav-link">Скриншоты</a>
+          <a href="#start" class="nav-link">Как начать</a>
+        </nav>
+
+        <div class="header-actions">
+          <div class="theme-dots" role="group" aria-label="Переключатель темы оформления">
+            <button
+              type="button"
+              class="theme-dot theme-dot--tavern is-active"
+              data-theme-pick="tavern"
+              aria-label="Тема: Таверна"
+              aria-pressed="true"
+              title="Таверна"
+            ></button>
+            <button
+              type="button"
+              class="theme-dot theme-dot--dungeon"
+              data-theme-pick="dungeon"
+              aria-label="Тема: Подземелье"
+              aria-pressed="false"
+              title="Подземелье"
+            ></button>
+            <button
+              type="button"
+              class="theme-dot theme-dot--emerald"
+              data-theme-pick="emerald"
+              aria-label="Тема: Изумрудный лес"
+              aria-pressed="false"
+              title="Изумрудный лес"
+            ></button>
+            <button
+              type="button"
+              class="theme-dot theme-dot--arcane"
+              data-theme-pick="arcane"
+              aria-label="Тема: Тайная башня"
+              aria-pressed="false"
+              title="Тайная башня"
+            ></button>
+          </div>
+
+          <a
+            href="https://github.com/Vovan251297/munchkin-companion/releases/latest/download/munchkin-companion.apk"
+            download="munchkin-companion.apk"
+            class="btn-mini"
+          >
+            Скачать APK
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="hero-backdrop" aria-hidden="true"></div>
+        <div class="container hero-grid">
+          <div class="hero-copy fade-up">
+            <div class="hero-kicker">
+              <span class="kicker-badge">Android 8+ · Офлайн LAN · Без рекламы</span>
+            </div>
+
+            <div class="hero-lockup">
+              <img
+                src="./assets/logo-lockup.png"
+                alt="Munchkin Companion"
+                class="hero-logo-img"
+                width="360"
+                height="136"
+              />
+            </div>
+
+            <h1 class="hero-title">Офлайн-компаньон для партии в «Манчкин»</h1>
+            <p class="hero-subtitle">
+              Живой подсчёт боевой силы по LAN без интернета и серверов, таймеры хода и боя,
+              справочник из 5 разделов, 4 темы оформления и 3D-кубик.
+            </p>
+
+            <div class="hero-cta-row">
+              <a
+                id="hero-download-btn"
+                href="https://github.com/Vovan251297/munchkin-companion/releases/latest/download/munchkin-companion.apk"
+                download="munchkin-companion.apk"
+                class="btn-primary-apk"
+              >
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+                  <path
+                    d="M12 3a1.2 1.2 0 0 1 1.2 1.2v8.2l2.9-2.9a1.1 1.1 0 1 1 1.6 1.6l-4.9 4.9a1.2 1.2 0 0 1-1.6 0L6.3 11.1a1.1 1.1 0 1 1 1.6-1.6l2.9 2.9V4.2A1.2 1.2 0 0 1 12 3zm-7 14.5a1.2 1.2 0 0 1 1.2 1.2v.6h11.6v-.6a1.2 1.2 0 1 1 2.4 0v1.5a1.5 1.5 0 0 1-1.5 1.5H5.3a1.5 1.5 0 0 1-1.5-1.5v-1.5A1.2 1.2 0 0 1 5 17.5z"
+                  />
+                </svg>
+                <span>Скачать APK для Android</span>
+              </a>
+
+              <a
+                href="https://github.com/Vovan251297/munchkin-companion"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-secondary-link"
+              >
+                Исходный код на GitHub
+              </a>
+            </div>
+
+            <p id="release-meta" class="release-meta">v0.4.0 · Android 8+ · Офлайн LAN</p>
+          </div>
+
+          <div class="hero-visual fade-up fade-up--delay">
+            <div class="phone-mockup phone-mockup--float">
+              <div class="phone-notch" aria-hidden="true"></div>
+              <img
+                id="hero-phone-screen"
+                src="./assets/screenshots/table.png"
+                alt="Экран партии Munchkin Companion"
+                class="phone-screen-img"
+                width="390"
+                height="844"
+              />
+            </div>
+            <p class="hero-theme-caption">
+              Активная тема: <strong id="hero-theme-name">Таверна</strong>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="features" class="section">
+        <div class="container">
+          <div class="section-head reveal">
+            <h2 class="section-title">Сильные стороны</h2>
+            <p class="section-subtitle">
+              Всё, что нужно за игровым столом — быстро, честно и без зависимости от сети.
+            </p>
+          </div>
+
+          <div class="features-grid">
+            <article class="feature-card reveal">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                  <path
+                    d="M12 5.2c-3.9 0-7.5 1.5-10.2 4a1.1 1.1 0 1 0 1.5 1.6 12.8 12.8 0 0 1 17.4 0 1.1 1.1 0 1 0 1.5-1.6c-2.7-2.5-6.3-4-10.2-4zm0 4.1c-2.8 0-5.4 1.1-7.4 2.9a1.1 1.1 0 1 0 1.5 1.6 8.8 8.8 0 0 1 11.8 0 1.1 1.1 0 1 0 1.5-1.6c-2-1.8-4.6-2.9-7.4-2.9zm0 4.1c-1.7 0-3.3.7-4.5 1.8a1.1 1.1 0 1 0 1.5 1.6 4.7 4.7 0 0 1 6 0 1.1 1.1 0 1 0 1.5-1.6c-1.2-1.1-2.8-1.8-4.5-1.8zm0 3.7a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z"
+                  />
+                </svg>
+              </div>
+              <h3 class="feature-title">Автономный LAN без интернета</h3>
+              <p class="feature-desc">
+                Встроенный WebSocket-сервер прямо на телефоне хоста: подключение друзей по QR-коду
+                в общем Wi-Fi или через точку доступа.
+              </p>
+            </article>
+
+            <article class="feature-card reveal">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                  <path
+                    fill-rule="evenodd"
+                    clip-rule="evenodd"
+                    d="M12 2L4 5.2v6.1c0 5.1 3.4 9.6 8 11.1 4.6-1.5 8-6 8-11.1V5.2L12 2zm0 1.8l6.2 2.5v5c0 4.2-2.7 7.9-6.2 9.3-3.5-1.4-6.2-5.1-6.2-9.3v-5L12 3.8zm0 1.1L6.9 7v4.3c0 3.5 2.2 6.6 5.1 7.9 2.9-1.3 5.1-4.4 5.1-7.9V7L12 4.9zM9.2 8.4c-.6 0-1.1.5-1.1 1.1v3.2c0 1.5 1.1 2.7 2.5 2.9h2.8c1.4-.2 2.5-1.4 2.5-2.9v-2.4c0-.6-.5-1.1-1.1-1.1-.4 0-.7.2-.9.5v-.7c0-.6-.5-1.1-1.1-1.1-.4 0-.7.2-.9.5-.2-.3-.5-.5-.9-.5-.4 0-.7.2-.9.5-.1-.3-.5-.6-.9-.6z"
+                  />
+                </svg>
+              </div>
+              <h3 class="feature-title">Акцент на боевой силе и честный бой</h3>
+              <p class="feature-desc">
+                Общая сила героя и монстров всегда на первом плане, помощники, проклятия с
+                блокирующим предупреждением и ручной исход боя.
+              </p>
+            </article>
+
+            <article class="feature-card reveal">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                  <path
+                    fill-rule="evenodd"
+                    clip-rule="evenodd"
+                    d="M3.5 18.4h17v2.2h-17v-2.2zm0-2.4L2.3 7.2l5.3 4.1L12 4.2l4.4 7.1 5.3-4.1-1.2 8.8h-17zM12 10.6l-1.4 2.4h2.8L12 10.6z"
+                  />
+                </svg>
+              </div>
+              <h3 class="feature-title">Эпический Манчкин (10–20 ур.)</h3>
+              <p class="feature-desc">
+                Автоматические плашки активных эпических способностей в карточке героя с 10-го
+                уровня с переходом в правила в один тап.
+              </p>
+            </article>
+
+            <article class="feature-card reveal">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                  <path
+                    fill-rule="evenodd"
+                    clip-rule="evenodd"
+                    d="M2.6 5.2c2.8-.8 6.2-.4 8.7 1.1v11.6c-2.5-1.3-5.9-1.6-8.7-.9V5.2zm18.8 0c-2.8-.8-6.2-.4-8.7 1.1v11.6c2.5-1.3 5.9-1.6 8.7-.9V5.2zM2.3 18.6c3.1-.7 6.7-.3 9.7 1.2 3-1.5 6.6-1.9 9.7-1.2.4.1.7.5.6.9-.1.4-.5.7-.9.6-2.9-.6-6.2-.3-9.1 1.2a.8.8 0 0 1-.6 0c-2.9-1.5-6.2-1.8-9.1-1.2-.4.1-.8-.2-.9-.6-.1-.4.2-.8.6-.9z"
+                  />
+                </svg>
+              </div>
+              <h3 class="feature-title">Офлайн-справочник из 5 разделов</h3>
+              <p class="feature-desc">
+                Общие правила 1.0, Правила 2.0, Эпик правила, все 8 классических рас и 6 классов
+                со сквозным поиском по всему каталогу.
+              </p>
+            </article>
+
+            <article class="feature-card reveal">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                  <path
+                    fill-rule="evenodd"
+                    clip-rule="evenodd"
+                    d="M12 2c-.7 0-1.3.4-1.5 1-.3.1-.7.2-1 .3C6.6 4.4 4.8 7 4.8 10.2v4.7c0 2.7 1.6 5 4.1 6.1l2.4 1.1c.4.2 1 .2 1.4 0l2.4-1.1c2.5-1.1 4.1-3.4 4.1-6.1v-4.7c0-3.2-1.8-5.8-4.7-6.9-.3-.1-.7-.2-1-.3-.2-.6-.8-1-1.5-1zM7.4 9.6h9.2v1.9h-3.6v6.6h-2v-6.6H7.4V9.6z"
+                  />
+                </svg>
+              </div>
+              <h3 class="feature-title">4 темы оформления и единый пак иконок</h3>
+              <p class="feature-desc">
+                Таверна, Подземелье, Изумрудный лес и Тайная башня — с авторскими рамками и
+                локальным сохранением на каждом устройстве.
+              </p>
+            </article>
+
+            <article class="feature-card reveal">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                  <path
+                    fill-rule="evenodd"
+                    clip-rule="evenodd"
+                    d="M5.2 3.2h13.6a2 2 0 0 1 2 2v13.6a2 2 0 0 1-2 2H5.2a2 2 0 0 1-2-2V5.2a2 2 0 0 1 2-2zm2.6 4.1a1.55 1.55 0 1 0 0 3.1 1.55 1.55 0 0 0 0-3.1zm8.4 0a1.55 1.55 0 1 0 0 3.1 1.55 1.55 0 0 0 0-3.1zM12 10.45a1.55 1.55 0 1 0 0 3.1 1.55 1.55 0 0 0 0-3.1zm-4.2 3.15a1.55 1.55 0 1 0 0 3.1 1.55 1.55 0 0 0 0-3.1zm8.4 0a1.55 1.55 0 1 0 0 3.1 1.55 1.55 0 0 0 0-3.1z"
+                  />
+                </svg>
+              </div>
+              <h3 class="feature-title">Таймеры и 3D-кубик d6</h3>
+              <p class="feature-desc">
+                Настраиваемые таймеры хода и боя в верхней панели, объёмный 3D-бросок кубика,
+                журнал событий партии и личная статистика.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="screenshots" class="section section--alt">
+        <div class="container">
+          <div class="section-head reveal">
+            <h2 class="section-title">Экраны приложения</h2>
+            <p class="section-subtitle">
+              Живые скриншоты интерфейса v0.4 — выбирай вкладку или листай свайпом.
+            </p>
+          </div>
+
+          <div class="gallery-wrap reveal">
+            <div class="gallery-tabs" role="tablist" aria-label="Экраны приложения">
+              <button type="button" class="gallery-tab is-active" data-slide="0" role="tab" aria-selected="true">
+                Главное меню
+              </button>
+              <button type="button" class="gallery-tab" data-slide="1" role="tab" aria-selected="false">
+                Стол и таймер
+              </button>
+              <button type="button" class="gallery-tab" data-slide="2" role="tab" aria-selected="false">
+                Бой
+              </button>
+              <button type="button" class="gallery-tab" data-slide="3" role="tab" aria-selected="false">
+                Карточка героя
+              </button>
+              <button type="button" class="gallery-tab" data-slide="4" role="tab" aria-selected="false">
+                Справочник
+              </button>
+              <button type="button" class="gallery-tab" data-slide="5" role="tab" aria-selected="false">
+                Темы оформления
+              </button>
+            </div>
+
+            <div class="gallery-stage">
+              <button type="button" id="gallery-prev" class="gallery-arrow" aria-label="Предыдущий экран">
+                ←
+              </button>
+
+              <div id="gallery-swipe" class="phone-mockup phone-mockup--gallery">
+                <div class="phone-notch" aria-hidden="true"></div>
+                <img
+                  id="gallery-img"
+                  src="./assets/screenshots/home.png"
+                  alt="Главное меню"
+                  class="phone-screen-img"
+                  width="390"
+                  height="844"
+                />
+              </div>
+
+              <button type="button" id="gallery-next" class="gallery-arrow" aria-label="Следующий экран">
+                →
+              </button>
+            </div>
+
+            <div class="gallery-caption-box">
+              <h3 id="gallery-title" class="gallery-caption-title">Главное меню</h3>
+              <p id="gallery-desc" class="gallery-caption-desc">
+                Атмосферная таверна с быстрым входом в новую партию, подключением по LAN, историей и справочником.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="start" class="section">
+        <div class="container">
+          <div class="section-head reveal">
+            <h2 class="section-title">Как начать за 1 минуту</h2>
+            <p class="section-subtitle">
+              Никакой регистрации, аккаунтов и облачных серверов — только локальная сеть за столом.
+            </p>
+          </div>
+
+          <div class="steps-grid">
+            <div class="step-card reveal">
+              <span class="step-num">1</span>
+              <h3 class="step-title">Установи APK на Android</h3>
+              <p class="step-desc">
+                Скачай <code>munchkin-companion.apk</code> по прямой кнопке выше и установи на телефон.
+              </p>
+            </div>
+            <div class="step-card reveal">
+              <span class="step-num">2</span>
+              <h3 class="step-title">Создай партию и открой LAN</h3>
+              <p class="step-desc">
+                Один игрок создаёт комнату в общем Wi-Fi или включает мобильную точку доступа.
+              </p>
+            </div>
+            <div class="step-card reveal">
+              <span class="step-num">3</span>
+              <h3 class="step-title">Отсканируйте QR-код</h3>
+              <p class="step-desc">
+                Остальные игроки наводят камеру на QR-код в лобби — и весь стол синхронизирован.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="cta-banner">
+        <div class="container cta-inner reveal">
+          <h2 class="cta-title">Готовы вышибать двери?</h2>
+          <p class="cta-subtitle">
+            Скачай последнюю сборку для Android и собирай партию без бумаги и калькуляторов.
+          </p>
+          <a
+            href="https://github.com/Vovan251297/munchkin-companion/releases/latest/download/munchkin-companion.apk"
+            download="munchkin-companion.apk"
+            class="btn-primary-apk"
+          >
+            Скачать APK для Android
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <strong>Разработано <a href="https://github.com/Vovan251297" target="_blank" rel="noopener noreferrer">VSDev</a></strong>
+          <span class="footer-sep">·</span>
+          <a href="https://github.com/Vovan251297/munchkin-companion" target="_blank" rel="noopener noreferrer">
+            GitHub
+          </a>
+          <span class="footer-sep">·</span>
+          <a href="https://github.com/Vovan251297/munchkin-companion/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">
+            Лицензия MIT
+          </a>
+        </div>
+        <p class="footer-legal">
+          Некоммерческий фанатский проект. Munchkin является зарегистрированной торговой маркой Steve Jackson Games.
+        </p>
+      </div>
+    </footer>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
