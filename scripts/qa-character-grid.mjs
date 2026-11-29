@@ -194,6 +194,7 @@ async function main() {
       await page.screenshot({ path: path.join(SHOT_DIR, shotName) });
 
       if (w === 390) {
+        await page.screenshot({ path: path.join(SHOT_DIR, "power_character_390.png") });
         await addGridOverlay(page, m);
         await page.screenshot({ path: path.join(SHOT_DIR, "character_390_grid.png") });
         await page.evaluate(() => document.getElementById("qa-grid-overlay")?.remove());

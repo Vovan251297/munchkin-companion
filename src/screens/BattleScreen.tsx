@@ -65,7 +65,47 @@ export function BattleScreen() {
           title="Бой"
           subtitle={b ? `Игроки ${h} : ${m} Монстры` : "Нет активного боя"}
           onBack={() => dispatch(action.go(tableScreen))}
-        />
+        >
+          {state.settings.fightTimer && (
+            <div className="tavern-table-timer-bar">
+              <div className="tavern-table-timer-info">
+                <ClockIcon size={16} />
+                <span className="tavern-table-timer-value" data-testid="timer-value">
+                  {formatTimer(state.timerLeft)}
+                </span>
+              </div>
+              {admin && (
+                <div className="tavern-battle-timer-actions">
+                  <button
+                    type="button"
+                    className="tavern-table-timer-btn"
+                    aria-label={state.timerRunning ? "Пауза таймера" : "Старт таймера"}
+                    onClick={() => dispatch(action.toggleTimer())}
+                  >
+                    {state.timerRunning ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
+                    <span>{state.timerRunning ? "Пауза" : "Старт"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="tavern-table-timer-btn"
+                    aria-label="Продлить таймер на 30 секунд"
+                    onClick={() => dispatch(action.extendTimer())}
+                  >
+                    +30 с
+                  </button>
+                  <button
+                    type="button"
+                    className="tavern-table-timer-btn"
+                    aria-label="Завершить таймер"
+                    onClick={() => dispatch(action.stopTimer())}
+                  >
+                    Сброс
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </TavernTopBar>
 
         <div className="tavern-battle-stack">
           {!b ? (
@@ -91,7 +131,7 @@ export function BattleScreen() {
                       <span>Игроки</span>
                     </span>
                     <span className="tavern-battle-score-val">
-                      <PowerIcon size={17} />
+                      <PowerIcon size={22} />
                       <strong>{h}</strong>
                     </span>
                   </div>
@@ -109,7 +149,7 @@ export function BattleScreen() {
                       <MonsterIcon size={20} />
                     </span>
                     <span className="tavern-battle-score-val">
-                      <PowerIcon size={17} />
+                      <PowerIcon size={22} />
                       <strong>{m}</strong>
                     </span>
                   </div>
@@ -388,46 +428,6 @@ export function BattleScreen() {
       </TavernShell>
 
       <footer className="tavern-table-footer">
-        {state.settings.fightTimer && (
-          <div className="tavern-table-timer-bar">
-            <div className="tavern-table-timer-info">
-              <ClockIcon size={16} />
-              <span className="tavern-table-timer-value" data-testid="timer-value">
-                {formatTimer(state.timerLeft)}
-              </span>
-            </div>
-            {admin && (
-              <div className="tavern-battle-timer-actions">
-                <button
-                  type="button"
-                  className="tavern-table-timer-btn"
-                  aria-label={state.timerRunning ? "Пауза таймера" : "Старт таймера"}
-                  onClick={() => dispatch(action.toggleTimer())}
-                >
-                  {state.timerRunning ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
-                  <span>{state.timerRunning ? "Пауза" : "Старт"}</span>
-                </button>
-                <button
-                  type="button"
-                  className="tavern-table-timer-btn"
-                  aria-label="Продлить таймер на 30 секунд"
-                  onClick={() => dispatch(action.extendTimer())}
-                >
-                  +30 с
-                </button>
-                <button
-                  type="button"
-                  className="tavern-table-timer-btn"
-                  aria-label="Завершить таймер"
-                  onClick={() => dispatch(action.stopTimer())}
-                >
-                  Сброс
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
         <TavernDiceBar
           lastRoll={state.diceValue}
           onRoll={() => dispatch(action.rollDice())}

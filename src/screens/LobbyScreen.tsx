@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useDispatch, useGame } from "../store/store";
 import { action } from "../model/reducer";
-import { formatTimer } from "../model/state";
+import { formatTimer, power } from "../model/state";
 import {
   buildLanInviteUrl,
   getDefaultLanEndpoint,
@@ -13,6 +13,7 @@ import {
   CopyIcon,
   CrownIcon,
   ParchmentCard,
+  PowerIcon,
   TavernButton,
   TavernInput,
   TavernQrCode,
@@ -268,6 +269,13 @@ export function LobbyScreen() {
                       {isSelf && (
                         <span className="tavern-lobby-badge tavern-lobby-badge--self">Вы</span>
                       )}
+                      <span
+                        className="tavern-power-pill tavern-power-pill--sm"
+                        aria-label={`Сила ${power(c)}`}
+                      >
+                        <PowerIcon size={16} />
+                        <strong>{power(c)}</strong>
+                      </span>
                     </span>
                     <span className="tavern-lobby-member-meta">
                       Ур. {c.level} · {c.race}

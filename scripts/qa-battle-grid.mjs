@@ -278,6 +278,53 @@ async function main() {
       console.log(`[player ${w}x${h}] overflow=${m.overflow}`);
     }
 
+    // Сценарий 3: Таймер боя сверху под шапкой + проверка отсутствия перекрытия с FAB-кубиком
+    await page.evaluate(async () => {
+      const { store } = await import("/src/store/store.ts");
+      const { action } = await import("/src/model/reducer.ts");
+      store.dispatch(action.setRole("admin"));
+      if (!store.getState().settings.fightTimer) {
+        store.dispatch(action.toggleTimerSetting("fight"));
+      }
+    });
+    await page.waitForSelector(".tavern-table-timer-bar");
+    const curseAckBtn = page.locator('button:has-text("Понял, учту в бою")');
+    if ((await curseAckBtn.count()) > 0) {
+      await curseAckBtn.first().click();
+      await page.waitForTimeout(80);
+    }
+
+    for (const [w, h] of [
+      [390, 844],
+      [320, 568],
+    ]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForTimeout(80);
+      const rects = await page.evaluate(() => {
+        const doc = document.documentElement;
+        const timer = document.querySelector(".tavern-table-timer-bar")?.getBoundingClientRect();
+        const fab = document.querySelector(".tavern-dice-bar-btn")?.getBoundingClientRect();
+        return {
+          overflow: doc.scrollWidth - doc.clientWidth,
+          timer: timer ? { top: Math.round(timer.top), bottom: Math.round(timer.bottom) } : null,
+          fab: fab ? { top: Math.round(fab.top), bottom: Math.round(fab.bottom) } : null,
+        };
+      });
+      assert.ok(rects.overflow <= 1, `Timer battle overflow at ${w}px: ${rects.overflow}`);
+      assert.ok(rects.timer && rects.fab, `Expected timer and FAB rects at ${w}px`);
+      assert.ok(rects.timer.top < 200, `Battle timer must be at top (<200), got ${rects.timer.top}`);
+      assert.ok(
+        rects.fab.top > rects.timer.bottom,
+        `FAB top (${rects.fab.top}) must not overlap battle timer bottom (${rects.timer.bottom})`,
+      );
+      if (w === 390) {
+        await page.screenshot({ path: path.join(SHOT_DIR, "timer_top_battle_390.png") });
+      }
+      console.log(
+        `[timer top battle ${w}x${h}] overflow=${rects.overflow} timer=${rects.timer.top}..${rects.timer.bottom} fabTop=${rects.fab.top}`,
+      );
+    }
+
     assert.equal(errors.length, 0, `Console/page errors: ${errors.join(" | ")}`);
     console.log("QA Battle Grid: ALL CHECKS PASSED");
   } finally {

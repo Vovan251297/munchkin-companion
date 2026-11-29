@@ -80,7 +80,27 @@ export function TableScreen() {
               </button>
             ) : undefined
           }
-        />
+        >
+          {hasAnyTimer && (
+            <div className="tavern-table-timer-bar">
+              <div className="tavern-table-timer-info">
+                <ClockIcon size={16} />
+                <span className="tavern-table-timer-value">{formatTimer(state.timerLeft)}</span>
+              </div>
+              {isAdmin && (
+                <button
+                  type="button"
+                  className="tavern-table-timer-btn"
+                  aria-label={state.timerRunning ? "Пауза таймера" : "Старт таймера"}
+                  onClick={() => dispatch(action.toggleTimer())}
+                >
+                  {state.timerRunning ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
+                  <span>{state.timerRunning ? "Пауза" : "Старт"}</span>
+                </button>
+              )}
+            </div>
+          )}
+        </TavernTopBar>
 
         <div className="tavern-table-stack">
           {state.battle && (
@@ -123,16 +143,18 @@ export function TableScreen() {
                 </div>
               </div>
 
-              <div className="tavern-table-metrics">
-                <span className="tavern-table-metric">
-                  Ур. <strong>{myChar.level}</strong> / {state.settings.winLevel}
+              <div className="tavern-power-hero">
+                <PowerIcon size={24} className="tavern-power-icon" />
+                <span className="tavern-power-num">{power(myChar)}</span>
+                <span className="tavern-power-label">Общая сила</span>
+              </div>
+
+              <div className="tavern-power-sub">
+                <span>
+                  Ур. {myChar.level} / {state.settings.winLevel}
                 </span>
-                <span className="tavern-table-metric">
-                  <PowerIcon size={17} />
-                  <span>
-                    Сила <strong>{power(myChar)}</strong> ({formatSignedBonus(myChar.bonus)})
-                  </span>
-                </span>
+                <span>·</span>
+                <span>Бонус {formatSignedBonus(myChar.bonus)}</span>
               </div>
 
               <div className="tavern-table-traits">
@@ -252,17 +274,23 @@ export function TableScreen() {
                 {otherChars.map((c) => (
                   <li key={c.id} className="tavern-table-member">
                     <div className="tavern-table-member-head">
-                      <div className="tavern-table-member-title">
-                        <span className="tavern-table-member-name">{c.name}</span>
-                        {c.cursed && (
-                          <span className="tavern-table-badge-curse">
-                            <CurseIcon size={15} />
-                            <span>Проклят</span>
-                          </span>
-                        )}
+                      <div className="tavern-table-member-meta-col">
+                        <div className="tavern-table-member-title">
+                          <span className="tavern-table-member-name">{c.name}</span>
+                          {c.cursed && (
+                            <span className="tavern-table-badge-curse">
+                              <CurseIcon size={15} />
+                              <span>Проклят</span>
+                            </span>
+                          )}
+                        </div>
+                        <span className="tavern-power-sub">
+                          Ур. {c.level} · Б {formatSignedBonus(c.bonus)}
+                        </span>
                       </div>
-                      <span className="tavern-table-member-power">
-                        Ур. {c.level} · Сила {power(c)} ({formatSignedBonus(c.bonus)})
+                      <span className="tavern-power-pill" aria-label={`Сила ${power(c)}`}>
+                        <PowerIcon size={18} />
+                        <strong>{power(c)}</strong>
                       </span>
                     </div>
 
@@ -343,26 +371,6 @@ export function TableScreen() {
       </TavernShell>
 
       <footer className="tavern-table-footer">
-        {hasAnyTimer && (
-          <div className="tavern-table-timer-bar">
-            <div className="tavern-table-timer-info">
-              <ClockIcon size={16} />
-              <span className="tavern-table-timer-value">{formatTimer(state.timerLeft)}</span>
-            </div>
-            {isAdmin && (
-              <button
-                type="button"
-                className="tavern-table-timer-btn"
-                aria-label={state.timerRunning ? "Пауза таймера" : "Старт таймера"}
-                onClick={() => dispatch(action.toggleTimer())}
-              >
-                {state.timerRunning ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
-                <span>{state.timerRunning ? "Пауза" : "Старт"}</span>
-              </button>
-            )}
-          </div>
-        )}
-
         <TavernDiceBar
           lastRoll={state.diceValue}
           onRoll={() => dispatch(action.rollDice())}

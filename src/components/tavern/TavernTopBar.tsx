@@ -7,6 +7,7 @@ export interface TavernTopBarProps {
   onBack?: () => void;
   backLabel?: string;
   rightSlot?: ReactNode;
+  children?: ReactNode;
   className?: string;
 }
 
@@ -16,6 +17,7 @@ export function TavernTopBar({
   onBack,
   backLabel = "Назад",
   rightSlot,
+  children,
   className,
 }: TavernTopBarProps) {
   const barClass = ["tavern-topbar", className].filter(Boolean).join(" ");
@@ -44,6 +46,7 @@ export function TavernTopBar({
       </div>
       <GoldDivider className="tavern-topbar-divider" />
       {subtitle && <p className="tavern-topbar-subtitle">{subtitle}</p>}
+      {children}
     </header>
   );
 }

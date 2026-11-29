@@ -55,23 +55,22 @@ export function CharacterScreen() {
       <div className="tavern-character-stack">
         <ParchmentCard title="Показатели">
           <div className="tavern-character-summary">
-            <div className="tavern-table-metrics">
-              <span className="tavern-table-metric">
-                Ур. <strong>{c.level}</strong> / {state.settings.winLevel}
-              </span>
-              <span className="tavern-table-metric">
-                <PowerIcon size={17} />
-                <span>
-                  Сила <strong>{power(c)}</strong> ({formatSignedBonus(c.bonus)})
-                </span>
-              </span>
+            <div className="tavern-power-hero tavern-power-hero--center">
+              <PowerIcon size={26} className="tavern-power-icon" />
+              <span className="tavern-power-num">{power(c)}</span>
+              <span className="tavern-power-label">Общая сила</span>
             </div>
-            {c.cursed && (
-              <span className="tavern-table-badge-curse">
-                <CurseIcon size={15} />
-                <span>Проклят</span>
+            <div className="tavern-character-summary-meta">
+              <span className="tavern-power-sub">
+                Ур. {c.level} / {state.settings.winLevel} · Бонус {formatSignedBonus(c.bonus)}
               </span>
-            )}
+              {c.cursed && (
+                <span className="tavern-table-badge-curse">
+                  <CurseIcon size={15} />
+                  <span>Проклят</span>
+                </span>
+              )}
+            </div>
           </div>
 
           {isAdmin && (
