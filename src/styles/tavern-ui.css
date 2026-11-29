@@ -3529,3 +3529,210 @@
   border-color: var(--tavern-gold);
 }
 
+/* ── RulesScreen 5 Sections & Epic Callout (v0.4) ─────────────────────── */
+
+.tavern-rules-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tavern-rules-section-btn {
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--tavern-parchment-edge, #C9A678);
+  background-color: var(--tavern-parchment-light, #EFE0C7);
+  color: var(--tavern-wood, #341D19);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--tavern-shadow-card);
+  transition: filter 120ms ease, border-color 120ms ease;
+}
+
+.tavern-rules-section-btn:hover {
+  border-color: var(--tavern-gold, #DEAD6E);
+  filter: brightness(0.98);
+}
+
+.tavern-rules-section-btn:active {
+  filter: brightness(0.94);
+}
+
+.tavern-rules-section-btn:focus-visible {
+  outline: 2px solid var(--tavern-gold-bright, #F0C98D);
+  outline-offset: 2px;
+}
+
+.tavern-rules-section-icon {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--tavern-gold, #DEAD6E);
+  background-color: var(--tavern-burgundy, #5E201E);
+  color: var(--tavern-parchment, #E5CCAA);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tavern-rules-section-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tavern-rules-section-title {
+  font-family: var(--tavern-font-serif);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--tavern-wood, #341D19);
+  overflow-wrap: anywhere;
+}
+
+.tavern-rules-section-sub {
+  font-family: var(--tavern-font-sans);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  color: var(--tavern-bronze, #594929);
+  overflow-wrap: anywhere;
+}
+
+.tavern-rules-section-right {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tavern-bronze, #594929);
+}
+
+.tavern-rules-section-count {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--tavern-parchment-edge, #C9A678);
+  background-color: rgba(0, 0, 0, 0.05);
+  font-family: var(--tavern-font-sans);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 22px;
+  text-align: center;
+  color: var(--tavern-wood, #341D19);
+}
+
+.tavern-rules-section-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.tavern-rules-back-btn {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--tavern-gold, #DEAD6E);
+  background-color: var(--tavern-burgundy, #5E201E);
+  color: var(--tavern-parchment, #E5CCAA);
+  font-family: var(--tavern-font-sans);
+  font-size: 0.875rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.tavern-rules-back-btn:hover {
+  filter: brightness(1.08);
+}
+
+.tavern-rules-back-btn:focus-visible {
+  outline: 2px solid var(--tavern-gold-bright, #F0C98D);
+  outline-offset: 2px;
+}
+
+.tavern-rules-section-heading {
+  margin: 0;
+  font-family: var(--tavern-font-serif);
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--tavern-gold, #DEAD6E);
+  text-shadow: 0 1px 4px rgba(18, 9, 7, 0.85);
+}
+
+.tavern-rules-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  flex: 0 1 auto;
+}
+
+.tavern-rules-section-badge {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--tavern-gold, #DEAD6E);
+  background-color: var(--tavern-burgundy, #5E201E);
+  font-family: var(--tavern-font-sans);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--tavern-parchment, #E5CCAA);
+}
+
+.tavern-rules-epic-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--tavern-gold, #DEAD6E);
+  background-color: var(--tavern-parchment-light, #EFE0C7);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tavern-rules-epic-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--tavern-font-serif);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--tavern-burgundy, #5E201E);
+}
+
+.tavern-rules-epic-body {
+  margin: 0;
+  font-family: var(--tavern-font-sans);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--tavern-wood, #341D19);
+  overflow-wrap: anywhere;
+}
+
+:root[data-theme="dungeon"] .tavern-rules-section-count,
+:root[data-theme="arcane"] .tavern-rules-section-count {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme="dungeon"] .tavern-rules-epic-title,
+:root[data-theme="arcane"] .tavern-rules-epic-title {
+  color: var(--tavern-gold-bright, #F0C98D);
+}
+
+

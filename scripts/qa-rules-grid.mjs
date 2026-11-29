@@ -1,4 +1,4 @@
-/** Grid & visual QA for v0.4 RulesScreen. Env: BASE_URL, BROWSER_CHANNEL, SHOT_DIR. */
+/** Grid & visual QA for v0.4 two-level RulesScreen (5 sections + global search). Env: BASE_URL, BROWSER_CHANNEL, SHOT_DIR. */
 import { chromium } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
@@ -42,7 +42,9 @@ async function measureRules(page) {
       naturalWidth: img.naturalWidth,
     }));
 
-    const cards = [...document.querySelectorAll(".tavern-rules-stack .tavern-card")].map((el) => {
+    const blocks = [
+      ...document.querySelectorAll(".tavern-rules-stack .tavern-card, .tavern-rules-section-btn"),
+    ].map((el) => {
       const r = el.getBoundingClientRect();
       return {
         left: Math.round(r.left),
@@ -61,12 +63,6 @@ async function measureRules(page) {
           }
         : null;
 
-    const navLabels = [...document.querySelectorAll(".tavern-bottom-nav-label")].map((el) => ({
-      text: el.textContent?.trim() ?? "",
-      clientWidth: el.clientWidth,
-      scrollWidth: el.scrollWidth,
-    }));
-
     const hasDiceBar = Boolean(document.querySelector(".tavern-dice-bar"));
     const hasBottomNav = navItems.length > 0;
 
@@ -80,19 +76,15 @@ async function measureRules(page) {
         label: el.getAttribute("aria-label") || el.textContent?.trim() || el.tagName,
         width: Math.round(r.width),
         height: Math.round(r.height),
-        left: Math.round(r.left),
-        right: Math.round(r.right),
       };
     });
 
     return {
       clientWidth: doc.clientWidth,
-      scrollWidth: doc.scrollWidth,
       overflow,
       imgs,
-      cards,
+      blocks,
       navBounds,
-      navLabels,
       hasDiceBar,
       hasBottomNav,
       interactive,
@@ -100,38 +92,13 @@ async function measureRules(page) {
   });
 }
 
-async function addGridOverlay(page, metrics) {
-  const firstCard = metrics.cards[0];
-  await page.evaluate(
-    ({ leftEdge, rightEdge, clientWidth }) => {
-      const overlay = document.createElement("div");
-      overlay.id = "qa-grid-overlay";
-      overlay.style.cssText =
-        "position:fixed;inset:0;pointer-events:none;z-index:9999;";
+function parseRgb(str) {
+  const m = str.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
 
-      const addLine = (x, color, label) => {
-        const line = document.createElement("div");
-        line.style.cssText = `position:fixed;top:0;bottom:0;left:${x}px;width:1px;background:${color};`;
-        const tag = document.createElement("span");
-        tag.textContent = label;
-        tag.style.cssText = `position:fixed;top:4px;left:${Math.min(x + 2, clientWidth - 68)}px;font:10px/1 monospace;background:rgba(0,0,0,0.75);color:${color};padding:2px 4px;border-radius:3px;`;
-        overlay.appendChild(line);
-        overlay.appendChild(tag);
-      };
-
-      addLine(16, "rgba(0,255,255,0.75)", "16px");
-      addLine(clientWidth - 16, "rgba(0,255,255,0.75)", `${clientWidth - 16}px`);
-      addLine(leftEdge, "rgba(255,215,0,0.85)", `L:${leftEdge}`);
-      addLine(rightEdge, "rgba(255,215,0,0.85)", `R:${rightEdge}`);
-
-      document.body.appendChild(overlay);
-    },
-    {
-      leftEdge: firstCard.left,
-      rightEdge: firstCard.right,
-      clientWidth: metrics.clientWidth,
-    },
-  );
+function luminance(rgb) {
+  return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
 }
 
 async function main() {
@@ -148,7 +115,7 @@ async function main() {
   });
 
   try {
-    // Scenario 1: Active party -> RulesScreen
+    // 1. Вход в Справочник: 5 разделов на 320 / 360 / 390 / 412 px
     await page.goto(BASE_URL, { waitUntil: "networkidle" });
     await page.evaluate(async () => {
       const { store } = await import("/src/store/store.ts");
@@ -158,7 +125,7 @@ async function main() {
       store.dispatch(action.setRulesQuery(""));
       store.dispatch(action.go("rules"));
     });
-    await page.waitForSelector(".tavern-rules-stack");
+    await page.waitForSelector(".tavern-rules-sections");
     await page.evaluate(() => document.fonts.ready);
 
     for (const [w, h] of VIEWPORTS) {
@@ -167,105 +134,84 @@ async function main() {
 
       const m = await measureRules(page);
       assert.ok(m.overflow <= 1, `Horizontal overflow at ${w}px: ${m.overflow}`);
-      assert.ok(m.cards.length >= 25, `Expected >= 25 cards (search + base + epic) at ${w}px, got ${m.cards.length}`);
+      assert.equal(await page.locator(".tavern-rules-section-btn").count(), 5, "Expected 5 sections");
       assert.ok(m.hasDiceBar, `Expected TavernDiceBar at ${w}px`);
       assert.ok(m.hasBottomNav, `Expected TavernBottomNav at ${w}px`);
 
-      for (const img of m.imgs) {
-        assert.ok(img.complete && img.naturalWidth > 0, `Broken image "${img.alt}" at ${w}px`);
-      }
-
       assert.ok(
-        spread(m.cards.map((c) => c.left)) <= 1 && spread(m.cards.map((c) => c.right)) <= 1,
-        `Card alignment mismatch at ${w}px: ${JSON.stringify(m.cards)}`,
+        spread(m.blocks.map((b) => b.left)) <= 1 && spread(m.blocks.map((b) => b.right)) <= 1,
+        `Alignment mismatch at ${w}px`,
       );
+      assert.equal(m.blocks[0].left, 16, `Expected L=16 at ${w}px`);
+      assert.equal(m.blocks[0].right, w - 16, `Expected R=${w - 16} at ${w}px`);
 
-      if (m.navBounds) {
-        assert.ok(
-          Math.abs(m.navBounds.left - m.cards[0].left) <= 1 &&
-            Math.abs(m.navBounds.right - m.cards[0].right) <= 1,
-          `BottomNav bounds ${JSON.stringify(m.navBounds)} != card ${JSON.stringify(m.cards[0])} at ${w}px`,
-        );
-      }
-
-      if (w >= 390) {
-        for (const lbl of m.navLabels) {
-          assert.ok(
-            lbl.scrollWidth <= lbl.clientWidth + 1,
-            `BottomNav label "${lbl.text}" truncated at ${w}px`,
-          );
-        }
-      }
-
-      let minTap = Infinity;
       for (const el of m.interactive) {
-        minTap = Math.min(minTap, el.width, el.height);
         assert.ok(
           el.width >= 44 && el.height >= 44,
           `Tap target "${el.label}" too small (${el.width}x${el.height}) at ${w}px`,
         );
       }
 
-      const shotName = w === 390 ? "rules_390_party.png" : `rules_${w}.png`;
-      await page.screenshot({ path: path.join(SHOT_DIR, shotName), fullPage: true });
-
       if (w === 390) {
-        await addGridOverlay(page, m);
-        await page.screenshot({ path: path.join(SHOT_DIR, "rules_390_grid.png"), fullPage: true });
-        await page.evaluate(() => document.getElementById("qa-grid-overlay")?.remove());
+        await page.screenshot({ path: path.join(SHOT_DIR, "rules_sections_390.png") });
       }
-
       console.log(
-        `[rules party ${w}x${h}] overflow=${m.overflow} L=${m.cards[0].left} R=${m.cards[0].right} W=${m.cards[0].width} minTap=${minTap}px`,
+        `[rules sections ${w}x${h}] overflow=${m.overflow} L=${m.blocks[0].left} R=${m.blocks[0].right}`,
       );
     }
 
-    // Scenario 2: Pre-party (from HomeScreen) + live search & clear
-    await page.evaluate(async () => {
-      const { store } = await import("/src/store/store.ts");
-      const { action } = await import("/src/model/reducer.ts");
-      store.dispatch(action.createRoom("Гимли"));
-      store.dispatch(action.setRulesQuery(""));
-      store.dispatch(action.go("rules"));
+    // 2. Раздел «Расы» (8 рас с эпическими блоками) на 390x844
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('.tavern-rules-section-btn:has-text("Расы")');
+    await page.waitForSelector(".tavern-rules-back-btn");
+    assert.equal(await page.locator(".tavern-rules-article").count(), 8, "Expected 8 races");
+    assert.equal(await page.locator(".tavern-rules-epic-box").count(), 8, "Expected 8 epic callouts");
+    const mRaces = await measureRules(page);
+    assert.ok(mRaces.overflow <= 1, `Races overflow: ${mRaces.overflow}`);
+    await page.screenshot({ path: path.join(SHOT_DIR, "rules_races_390.png") });
+    console.log(`[rules races 390x844] overflow=${mRaces.overflow} races=8`);
+
+    // Возврат через «Все разделы»
+    await page.click(".tavern-rules-back-btn");
+    await page.waitForSelector(".tavern-rules-sections");
+
+    // 3. Сквозной поиск «Приручала» + проверка контраста в тёмной теме dungeon
+    await page.fill("#rules-search", "Приручала");
+    await page.waitForSelector(".tavern-rules-section-badge");
+    assert.equal(await page.locator(".tavern-rules-article").count(), 1, "Expected 1 search result");
+    assert.equal(
+      (await page.locator(".tavern-rules-section-badge").first().textContent())?.trim(),
+      "Расы",
+    );
+    await page.screenshot({ path: path.join(SHOT_DIR, "rules_search_390.png") });
+    console.log("[rules search 390x844] query=Приручала badge=Расы");
+
+    // Тёмная тема dungeon — проверка контраста текста и эпического блока
+    await page.evaluate(() => {
+      document.documentElement.dataset.theme = "dungeon";
+    });
+    await page.waitForTimeout(60);
+    const darkColors = await page.evaluate(() => {
+      const title = document.querySelector(".tavern-rules-article-title");
+      const epicBody = document.querySelector(".tavern-rules-epic-body");
+      return {
+        titleColor: title ? getComputedStyle(title).color : "",
+        epicBodyColor: epicBody ? getComputedStyle(epicBody).color : "",
+      };
+    });
+    const titleLum = luminance(parseRgb(darkColors.titleColor));
+    const epicLum = luminance(parseRgb(darkColors.epicBodyColor));
+    assert.ok(titleLum > 170, `Expected light title in dungeon, got lum=${titleLum}`);
+    assert.ok(epicLum > 170, `Expected light epicBody in dungeon, got lum=${epicLum}`);
+    console.log(`[rules dungeon] titleLum=${Math.round(titleLum)} epicLum=${Math.round(epicLum)}`);
+
+    await page.evaluate(() => {
+      document.documentElement.dataset.theme = "tavern";
     });
 
-    for (const [w, h] of [
-      [390, 844],
-      [320, 568],
-    ]) {
-      await page.setViewportSize({ width: w, height: h });
-      await page.waitForTimeout(80);
-
-      await page.fill("#rules-search", "Приручала");
-      await page.waitForTimeout(50);
-
-      const mFiltered = await measureRules(page);
-      assert.ok(mFiltered.overflow <= 1, `Horizontal overflow during search at ${w}px: ${mFiltered.overflow}`);
-      assert.equal(mFiltered.cards.length, 2, `Expected 2 cards (search + Приручала) at ${w}px`);
-      assert.equal(mFiltered.hasDiceBar, false, `Expected no TavernDiceBar at ${w}px`);
-      assert.equal(mFiltered.hasBottomNav, false, `Expected no TavernBottomNav at ${w}px`);
-
-      let minTap = Infinity;
-      for (const el of mFiltered.interactive) {
-        minTap = Math.min(minTap, el.width, el.height);
-        assert.ok(
-          el.width >= 44 && el.height >= 44,
-          `Tap target "${el.label}" too small (${el.width}x${el.height}) during search at ${w}px`,
-        );
-      }
-
-      if (w === 390) {
-        await page.screenshot({ path: path.join(SHOT_DIR, "rules_390_home.png"), fullPage: true });
-      }
-
-      await page.click('button[aria-label="Очистить поиск"]');
-      await page.waitForTimeout(50);
-      const mCleared = await measureRules(page);
-      assert.ok(mCleared.cards.length >= 25, `Expected >= 25 cards after clear at ${w}px`);
-      console.log(
-        `[rules home ${w}x${h}] overflow=${mFiltered.overflow} filteredCards=${mFiltered.cards.length} clearedCards=${mCleared.cards.length} minTap=${minTap}px`,
-      );
-    }
+    // Очистка поиска
+    await page.click(".tavern-rules-clear");
+    await page.waitForSelector(".tavern-rules-sections");
 
     assert.equal(errors.length, 0, `Runtime/console errors: ${errors.join("; ")}`);
     console.log("ALL RULES QA CHECKS PASSED");

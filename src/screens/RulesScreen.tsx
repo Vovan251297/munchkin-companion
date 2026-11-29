@@ -1,16 +1,22 @@
+import { useState } from "react";
 import { useDispatch, useGame } from "../store/store";
 import { action } from "../model/reducer";
-import { RULES } from "../model/constants";
 import {
-  EPIC_CLASS_ABILITIES,
-  EPIC_ENHANCERS,
-  EPIC_RACE_ABILITIES,
-  EPIC_RULE_SECTIONS,
-} from "../model/epicAbilities";
+  getRuleSectionMeta,
+  getRulesBySection,
+  RULE_SECTIONS,
+  searchRulesCatalog,
+  type RuleEntry,
+  type RuleSectionId,
+} from "../model/rulesCatalog";
 import {
+  BackArrowIcon,
   BookIcon,
+  ChevronRightIcon,
   CloseIcon,
+  CrownIcon,
   GearIcon,
+  HeroIcon,
   ParchmentCard,
   ScrollIcon,
   SearchIcon,
@@ -24,81 +30,47 @@ import {
   UsersIcon,
 } from "../components/tavern";
 
-type RuleArticle = {
-  id: string;
-  group: "base" | "epic-rules" | "epic-races" | "epic-classes" | "epic-enhancers";
-  title: string;
-  category: string;
-  sourceName?: string;
-  setNote?: string;
-  paragraphs: readonly string[];
-};
+function SectionIcon({ id }: { id: RuleSectionId }) {
+  switch (id) {
+    case "general":
+      return <BookIcon size={22} />;
+    case "edition2":
+      return <ScrollIcon size={22} />;
+    case "epic":
+      return <CrownIcon size={22} />;
+    case "races":
+      return <UsersIcon size={22} />;
+    case "classes":
+      return <HeroIcon size={22} />;
+  }
+}
 
-const ALL_ARTICLES: readonly RuleArticle[] = [
-  ...RULES.filter((r) => r.title !== "Эпические способности").map((r) => ({
-    id: `base-${r.title}`,
-    group: "base" as const,
-    title: r.title,
-    category: r.category,
-    paragraphs: [r.body],
-  })),
-  ...EPIC_RULE_SECTIONS.map((s) => ({
-    id: `epic-sec-${s.id}`,
-    group: "epic-rules" as const,
-    title: s.title,
-    category: "Эпик · Правила",
-    paragraphs: s.body,
-  })),
-  ...EPIC_RACE_ABILITIES.map((a) => ({
-    id: a.id,
-    group: "epic-races" as const,
-    title: a.title,
-    category: `Эпик · ${a.sourceName}`,
-    sourceName: a.sourceName,
-    setNote: a.setNote,
-    paragraphs: [a.description],
-  })),
-  ...EPIC_CLASS_ABILITIES.map((a) => ({
-    id: a.id,
-    group: "epic-classes" as const,
-    title: a.title,
-    category: `Эпик · ${a.sourceName}`,
-    sourceName: a.sourceName,
-    setNote: a.setNote,
-    paragraphs: [a.description],
-  })),
-  ...EPIC_ENHANCERS.map((a) => ({
-    id: a.id,
-    group: "epic-enhancers" as const,
-    title: a.title,
-    category: `Эпик · ${a.sourceName}`,
-    sourceName: a.sourceName,
-    setNote: a.setNote,
-    paragraphs: [a.description],
-  })),
-];
+function RuleCard({ entry, showSectionBadge }: { entry: RuleEntry; showSectionBadge: boolean }) {
+  const sectionMeta = showSectionBadge ? getRuleSectionMeta(entry.section) : null;
 
-const GROUP_LABELS: Array<{ group: RuleArticle["group"]; heading: string }> = [
-  { group: "base", heading: "Основные правила" },
-  { group: "epic-rules", heading: "Эпический Манчкин — общие правила" },
-  { group: "epic-races", heading: "Эпические свойства рас" },
-  { group: "epic-classes", heading: "Эпические свойства классов" },
-  { group: "epic-enhancers", heading: "Усилители рас и классов" },
-];
-
-function ArticleCard({ article }: { article: RuleArticle }) {
   return (
     <ParchmentCard className="tavern-rules-article">
       <div className="tavern-rules-article-head">
-        <h2 className="tavern-rules-article-title">{article.title}</h2>
-        <span className="tavern-rules-category">{article.category}</span>
+        <h2 className="tavern-rules-article-title">{entry.title}</h2>
+        <div className="tavern-rules-badges">
+          {sectionMeta && (
+            <span className="tavern-rules-section-badge">{sectionMeta.title}</span>
+          )}
+          {entry.badge && <span className="tavern-rules-category">{entry.badge}</span>}
+        </div>
       </div>
-      {article.setNote && <p className="tavern-rules-set-note">{article.setNote}</p>}
-      {article.paragraphs.map((p, idx) => (
-        <p key={idx} className="tavern-rules-article-body">
-          {p}
-        </p>
-      ))}
+
+      <p className="tavern-rules-article-body">{entry.summary}</p>
+
+      {entry.epicTitle && entry.epicBody && (
+        <div className="tavern-rules-epic-box">
+          <div className="tavern-rules-epic-title">
+            <CrownIcon size={15} />
+            <span>Эпическая способность (10+ ур.): {entry.epicTitle}</span>
+          </div>
+          <p className="tavern-rules-epic-body">{entry.epicBody}</p>
+        </div>
+      )}
     </ParchmentCard>
   );
 }
@@ -106,31 +78,38 @@ function ArticleCard({ article }: { article: RuleArticle }) {
 export function RulesScreen() {
   const state = useGame();
   const dispatch = useDispatch();
+  const [selectedSection, setSelectedSection] = useState<RuleSectionId | null>(null);
+
   const tableScreen = state.role === "admin" ? "admin" : "player";
   const rawQuery = state.rulesQuery;
-  const q = rawQuery.trim().toLowerCase();
+  const q = rawQuery.trim();
 
-  const results = q
-    ? ALL_ARTICLES.filter((r) =>
-        [r.title, r.category, r.sourceName ?? "", r.setNote ?? "", ...r.paragraphs]
-          .join(" ")
-          .toLowerCase()
-          .includes(q),
-      )
-    : ALL_ARTICLES;
+  const isSearchMode = q.length > 0;
+  const activeSectionMeta = selectedSection ? getRuleSectionMeta(selectedSection) : null;
+  const entries = isSearchMode
+    ? searchRulesCatalog(q)
+    : selectedSection
+      ? getRulesBySection(selectedSection)
+      : [];
+
+  const subtitle = isSearchMode
+    ? `Найдено статей: ${entries.length}`
+    : activeSectionMeta
+      ? `${activeSectionMeta.title} · статей: ${entries.length}`
+      : "5 разделов · поиск по всему справочнику";
+
+  const handleHeaderBack = () => {
+    if (selectedSection !== null && !isSearchMode) {
+      setSelectedSection(null);
+      return;
+    }
+    dispatch(action.go(state.partyStarted ? tableScreen : "home"));
+  };
 
   return (
     <div className="tavern-table-layout">
       <TavernShell headerVariant="compact" className="tavern-rules">
-        <TavernTopBar
-          title="Справочник"
-          subtitle={
-            q
-              ? `Найдено разделов: ${results.length}`
-              : "Основные правила и Эпический Манчкин"
-          }
-          onBack={() => dispatch(action.go(state.partyStarted ? tableScreen : "home"))}
-        />
+        <TavernTopBar title="Справочник" subtitle={subtitle} onBack={handleHeaderBack} />
 
         <div className="tavern-rules-stack">
           <ParchmentCard title="Поиск по справочнику">
@@ -140,8 +119,9 @@ export function RulesScreen() {
               </span>
               <TavernInput
                 id="rules-search"
+                type="text"
                 aria-label="Поиск по справочнику"
-                placeholder="Расы, классы, бои..."
+                placeholder="Расы, классы, фазы, эпик..."
                 className={
                   rawQuery
                     ? "tavern-rules-search-input tavern-rules-search-input--with-clear"
@@ -162,38 +142,72 @@ export function RulesScreen() {
               )}
             </div>
             <p className="tavern-table-note">
-              Офлайн-справочник: базовые памятки и официальные правила дополнения «Эпический
-              Манчкин».
+              Офлайн-справочник: классика 1.0, правила 2.0, Эпический Манчкин, расы и классы.
             </p>
           </ParchmentCard>
 
-          {results.length === 0 ? (
-            <ParchmentCard title="Поиск не дал результатов">
-              <p className="tavern-table-note">По запросу ничего не найдено</p>
-              <TavernButton
-                variant="parchment"
-                size="action"
-                fullWidth
-                onClick={() => dispatch(action.setRulesQuery(""))}
-              >
-                Сбросить поиск
-              </TavernButton>
-            </ParchmentCard>
-          ) : q ? (
-            results.map((article) => <ArticleCard key={article.id} article={article} />)
+          {isSearchMode ? (
+            entries.length === 0 ? (
+              <ParchmentCard title="Ничего не найдено">
+                <p className="tavern-table-note">По запросу «{q}» статей не найдено.</p>
+                <TavernButton
+                  variant="parchment"
+                  size="action"
+                  fullWidth
+                  onClick={() => dispatch(action.setRulesQuery(""))}
+                >
+                  Сбросить поиск
+                </TavernButton>
+              </ParchmentCard>
+            ) : (
+              entries.map((entry) => (
+                <RuleCard key={entry.id} entry={entry} showSectionBadge />
+              ))
+            )
+          ) : selectedSection === null ? (
+            <div className="tavern-rules-sections" role="list" aria-label="Разделы справочника">
+              {RULE_SECTIONS.map((section) => {
+                const count = getRulesBySection(section.id).length;
+                return (
+                  <button
+                    key={section.id}
+                    type="button"
+                    className="tavern-rules-section-btn"
+                    onClick={() => setSelectedSection(section.id)}
+                  >
+                    <span className="tavern-rules-section-icon" aria-hidden="true">
+                      <SectionIcon id={section.id} />
+                    </span>
+                    <span className="tavern-rules-section-meta">
+                      <span className="tavern-rules-section-title">{section.title}</span>
+                      <span className="tavern-rules-section-sub">{section.subtitle}</span>
+                    </span>
+                    <span className="tavern-rules-section-right">
+                      <span className="tavern-rules-section-count">{count}</span>
+                      <ChevronRightIcon size={18} />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           ) : (
-            GROUP_LABELS.map(({ group, heading }) => {
-              const items = results.filter((a) => a.group === group);
-              if (items.length === 0) return null;
-              return (
-                <div key={group} className="tavern-rules-group">
-                  <h2 className="tavern-rules-group-title">{heading}</h2>
-                  {items.map((article) => (
-                    <ArticleCard key={article.id} article={article} />
-                  ))}
-                </div>
-              );
-            })
+            <>
+              <div className="tavern-rules-section-bar">
+                <button
+                  type="button"
+                  className="tavern-rules-back-btn"
+                  onClick={() => setSelectedSection(null)}
+                >
+                  <BackArrowIcon size={18} />
+                  <span>Все разделы</span>
+                </button>
+                <h2 className="tavern-rules-section-heading">{activeSectionMeta?.title}</h2>
+              </div>
+
+              {entries.map((entry) => (
+                <RuleCard key={entry.id} entry={entry} showSectionBadge={false} />
+              ))}
+            </>
           )}
         </div>
       </TavernShell>
