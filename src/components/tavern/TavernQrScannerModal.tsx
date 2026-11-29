@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { registerNativeBackHandler } from "../../net";
 import { startCameraQrScan, type ParsedQrInvite, type QrScanErrorCode } from "../../net/qrScanner";
 import { CloseIcon } from "./icons";
 import { ParchmentCard } from "./ParchmentCard";
@@ -39,7 +40,14 @@ export function TavernQrScannerModal({ open, onClose, onInvite }: TavernQrScanne
       }
     };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    const unregisterBack = registerNativeBackHandler(() => {
+      onClose();
+      return true;
+    });
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      unregisterBack();
+    };
   }, [open, onClose]);
 
   useEffect(() => {

@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch, useGame } from "../store/store";
 import { action } from "../model/reducer";
+import { registerNativeBackHandler } from "../net";
 import {
   getRuleSectionMeta,
   getRulesBySection,
@@ -79,6 +80,7 @@ export function RulesScreen() {
   const state = useGame();
   const dispatch = useDispatch();
   const [selectedSection, setSelectedSection] = useState<RuleSectionId | null>(null);
+  const nativeBackRef = useRef<() => boolean>(() => false);
 
   const tableScreen = state.role === "admin" ? "admin" : "player";
   const rawQuery = state.rulesQuery;
@@ -99,12 +101,25 @@ export function RulesScreen() {
       : "5 разделов · поиск по всему справочнику";
 
   const handleHeaderBack = () => {
-    if (selectedSection !== null && !isSearchMode) {
+    if (isSearchMode) {
+      dispatch(action.setRulesQuery(""));
+      return;
+    }
+    if (selectedSection !== null) {
       setSelectedSection(null);
       return;
     }
     dispatch(action.go(state.partyStarted ? tableScreen : "home"));
   };
+
+  // Системная «Назад» внутри раздела/поиска делает то же, что кнопка в шапке.
+  nativeBackRef.current = () => {
+    if (selectedSection === null && !isSearchMode) return false;
+    handleHeaderBack();
+    return true;
+  };
+
+  useEffect(() => registerNativeBackHandler(() => nativeBackRef.current()), []);
 
   return (
     <div className="tavern-table-layout">

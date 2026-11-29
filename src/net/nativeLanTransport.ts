@@ -200,6 +200,30 @@ export function resolveHardwareBackAction(
   }
 }
 
+/**
+ * Локальный перехват системной «Назад»: последний зарегистрированный обработчик
+ * вызывается первым. Возврат `true` означает, что событие обработано экраном.
+ */
+export type NativeBackHandler = () => boolean;
+
+const nativeBackHandlers = new Set<NativeBackHandler>();
+const nativeBackSubscribers = new Emitter<[]>();
+
+export function registerNativeBackHandler(handler: NativeBackHandler): () => void {
+  nativeBackHandlers.add(handler);
+  return () => {
+    nativeBackHandlers.delete(handler);
+  };
+}
+
+/** Сначала спрашиваем экраны, затем применяем обычную маршрутизацию приложения. */
+export function dispatchNativeBack(): void {
+  for (const handler of [...nativeBackHandlers].reverse()) {
+    if (handler()) return;
+  }
+  nativeBackSubscribers.emit();
+}
+
 /** На Web/iOS все нативные хелперы безопасные no-op. */
 export function setNativeKeepScreenOn(enabled: boolean): void {
   if (!isNativeLanHostAvailable()) return;
@@ -252,7 +276,12 @@ export function subscribeNativeInviteUrl(cb: (url: string) => void): () => void 
 }
 
 export function subscribeNativeBackButton(cb: () => void): () => void {
-  return subscribeNativeEvent("hardwareBack", () => cb());
+  const unsubscribeSubscribers = nativeBackSubscribers.on(cb);
+  const unsubscribePlugin = subscribeNativeEvent("hardwareBack", () => dispatchNativeBack());
+  return () => {
+    unsubscribeSubscribers();
+    unsubscribePlugin();
+  };
 }
 
 export function minimizeNativeApp(): void {
