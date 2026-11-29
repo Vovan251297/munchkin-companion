@@ -8,11 +8,13 @@ import {
   parseLanInvite,
   useSafeLan,
 } from "../net";
+import type { ParsedQrInvite } from "../net/qrScanner";
 import {
   ParchmentCard,
   QrCodeIcon,
   TavernButton,
   TavernInput,
+  TavernQrScannerModal,
   TavernShell,
   TavernTopBar,
 } from "../components/tavern";
@@ -38,17 +40,18 @@ export function JoinScreen() {
   const [endpoint, setEndpoint] = useState(() => initialInvite?.endpoint ?? "");
   const [nameError, setNameError] = useState<string | undefined>(undefined);
   const [codeError, setCodeError] = useState<string | undefined>(undefined);
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [qrHint, setQrHint] = useState<string | undefined>(undefined);
 
   const nameInputRef = useRef<HTMLInputElement>(null);
   const codeInputRef = useRef<HTMLInputElement>(null);
 
   const isConnecting = lan.mode === "client" && lan.status === "connecting";
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    const trimmedName = playerName.trim();
-    const normalizedCode = roomCode.trim().toUpperCase();
-    const trimmedEndpoint = endpoint.trim();
+  const submitConnection = (rawName: string, rawCode: string, rawEndpoint: string) => {
+    const trimmedName = rawName.trim();
+    const normalizedCode = rawCode.trim().toUpperCase();
+    const trimmedEndpoint = rawEndpoint.trim();
 
     const nextNameError = !trimmedName ? "Введите имя в партии" : undefined;
     const nextCodeError = !normalizedCode ? "Введите код комнаты" : undefined;
@@ -77,6 +80,30 @@ export function JoinScreen() {
     });
   };
 
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    submitConnection(playerName, roomCode, endpoint);
+  };
+
+  const handleQrInvite = (invite: ParsedQrInvite) => {
+    const normalizedCode = invite.roomCode.toUpperCase();
+    setScannerOpen(false);
+    setEndpoint(invite.wsUrl);
+    setRoomCode(normalizedCode);
+    setCodeError(undefined);
+
+    if (playerName.trim()) {
+      setQrHint(undefined);
+      submitConnection(playerName, normalizedCode, invite.wsUrl);
+    } else {
+      setNameError(undefined);
+      setQrHint("QR-код распознан — введите имя и нажмите «Подключиться»");
+      requestAnimationFrame(() => {
+        nameInputRef.current?.focus();
+      });
+    }
+  };
+
   return (
     <TavernShell headerVariant="compact" className="tavern-join">
       <TavernTopBar
@@ -100,12 +127,31 @@ export function JoinScreen() {
               onChange={(e) => {
                 setPlayerName(e.target.value);
                 if (nameError) setNameError(undefined);
+                if (qrHint) setQrHint(undefined);
               }}
             />
+            {qrHint && (
+              <p className="tavern-qr-scanner-recognized" role="status">
+                {qrHint}
+              </p>
+            )}
           </div>
         </ParchmentCard>
 
         <ParchmentCard title="Комната в локальной сети">
+          <div className="tavern-qr-scanner-trigger">
+            <TavernButton
+              type="button"
+              variant="parchment"
+              size="action"
+              fullWidth
+              icon={<QrCodeIcon size={20} />}
+              onClick={() => setScannerOpen(true)}
+            >
+              Сканировать QR-код
+            </TavernButton>
+          </div>
+
           <div className="tavern-join-field-block">
             <label htmlFor="join-room-code" className="tavern-setting-label">
               Код комнаты
@@ -161,6 +207,12 @@ export function JoinScreen() {
           {isConnecting ? "Подключение..." : "Подключиться"}
         </TavernButton>
       </form>
+
+      <TavernQrScannerModal
+        open={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        onInvite={handleQrInvite}
+      />
     </TavernShell>
   );
 }

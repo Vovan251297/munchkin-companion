@@ -3867,4 +3867,157 @@
   color: var(--tavern-gold-bright, #F0C98D);
 }
 
+/* ── QR Scanner Modal & Trigger (v0.4.1) ──────────────────────────────── */
+
+.tavern-qr-scanner-trigger {
+  margin-bottom: 12px;
+}
+
+.tavern-qr-scanner-recognized {
+  margin: 4px 0 0;
+  font-family: var(--tavern-font-sans);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--tavern-burgundy, #5E201E);
+}
+
+:root[data-theme="dungeon"] .tavern-qr-scanner-recognized,
+:root[data-theme="arcane"] .tavern-qr-scanner-recognized {
+  color: var(--tavern-gold-bright, #F0C98D);
+}
+
+.tavern-qr-scanner-frame {
+  position: relative;
+  width: 100%;
+  max-width: 260px;
+  aspect-ratio: 1 / 1;
+  margin: 0 auto;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid var(--tavern-gold, #DEAD6E);
+  background-color: #100B09;
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.72);
+}
+
+.tavern-qr-scanner-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tavern-qr-scanner-corner {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-color: var(--tavern-gold-bright, #F0C98D);
+  border-style: solid;
+  pointer-events: none;
+}
+
+.tavern-qr-scanner-corner--tl {
+  top: 12px;
+  left: 12px;
+  border-width: 3px 0 0 3px;
+  border-top-left-radius: 4px;
+}
+
+.tavern-qr-scanner-corner--tr {
+  top: 12px;
+  right: 12px;
+  border-width: 3px 3px 0 0;
+  border-top-right-radius: 4px;
+}
+
+.tavern-qr-scanner-corner--bl {
+  bottom: 12px;
+  left: 12px;
+  border-width: 0 0 3px 3px;
+  border-bottom-left-radius: 4px;
+}
+
+.tavern-qr-scanner-corner--br {
+  bottom: 12px;
+  right: 12px;
+  border-width: 0 3px 3px 0;
+  border-bottom-right-radius: 4px;
+}
+
+.tavern-qr-scanner-line {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 18%;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--tavern-gold-bright, #F0C98D) 50%,
+    transparent 100%
+  );
+  box-shadow: 0 0 8px rgba(240, 201, 141, 0.85);
+  animation: tavern-qr-scan-line 2.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes tavern-qr-scan-line {
+  0%,
+  100% {
+    top: 18%;
+  }
+  50% {
+    top: 80%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tavern-qr-scanner-line {
+    animation: none;
+    top: 50%;
+  }
+}
+
+.tavern-qr-scanner-error {
+  position: absolute;
+  inset: 0;
+  padding: 16px;
+  background: rgba(16, 10, 8, 0.88);
+  color: #F29B9B;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-family: var(--tavern-font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.tavern-qr-scanner-hint {
+  margin: 0;
+  text-align: center;
+  font-family: var(--tavern-font-sans);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--tavern-bronze, #594929);
+}
+
+.tavern-qr-scanner-warn {
+  margin: 0;
+  text-align: center;
+  font-family: var(--tavern-font-sans);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #8B1E1E;
+}
+
+:root[data-theme="dungeon"] .tavern-qr-scanner-warn,
+:root[data-theme="arcane"] .tavern-qr-scanner-warn {
+  color: #F29B9B;
+}
+
+
 
