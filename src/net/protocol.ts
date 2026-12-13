@@ -5,6 +5,7 @@ import { cloneState, viewerCurseAck } from "../model/state";
 import type {
   Battle,
   CurseAck,
+  DiceRoll,
   EventRecord,
   GameState,
   Gender,
@@ -30,6 +31,8 @@ export interface RoomSnapshot {
   battle: Battle | null;
   events: EventRecord[];
   diceValue: number | null;
+  /** Активный показ броска; null — оверлей уже закрыт. */
+  diceRoll: DiceRoll | null;
   curseAcks: CurseAck[];
   timerRunning: boolean;
   timerLeft: number;
@@ -46,7 +49,8 @@ export type PlayerIntent =
   | { type: "toggleHalfBlood"; charId: string }
   | { type: "toggleSuperMunchkin"; charId: string }
   | { type: "ackCurse"; ackId: string }
-  | { type: "rollDice" };
+  | { type: "rollDice" }
+  | { type: "dismissDice"; rollId: string };
 
 export type ClientMessage =
   | { v: 1; type: "hello"; roomCode: string; playerId: string; playerName: string }
@@ -137,6 +141,15 @@ function isBattle(value: unknown): value is Battle {
   );
 }
 
+function isDiceRoll(value: unknown): value is DiceRoll {
+  return (
+    isRecord(value) &&
+    isString(value.id) &&
+    isFiniteNumber(value.value) &&
+    isString(value.rollerId)
+  );
+}
+
 function isRoomSnapshot(value: unknown): value is RoomSnapshot {
   return (
     isRecord(value) &&
@@ -149,6 +162,7 @@ function isRoomSnapshot(value: unknown): value is RoomSnapshot {
     Array.isArray(value.events) &&
     value.events.every(isEvent) &&
     (value.diceValue === null || isFiniteNumber(value.diceValue)) &&
+    (value.diceRoll === null || isDiceRoll(value.diceRoll)) &&
     Array.isArray(value.curseAcks) &&
     value.curseAcks.every(isCurseAck) &&
     isBoolean(value.timerRunning) &&
@@ -167,6 +181,7 @@ const INTENT_TYPES: readonly string[] = [
   "toggleSuperMunchkin",
   "ackCurse",
   "rollDice",
+  "dismissDice",
 ];
 
 export function isPlayerIntent(value: unknown): value is PlayerIntent {
@@ -184,6 +199,8 @@ export function isPlayerIntent(value: unknown): value is PlayerIntent {
       return isString(value.charId);
     case "ackCurse":
       return isString(value.ackId);
+    case "dismissDice":
+      return isString(value.rollId);
     case "rollDice":
       return true;
     default:
@@ -309,6 +326,7 @@ export function extractRoomSnapshot(state: GameState, revision: number): RoomSna
     battle: copy.battle,
     events: copy.events,
     diceValue: copy.diceValue,
+    diceRoll: copy.diceRoll,
     curseAcks: copy.curseAcks,
     timerRunning: copy.timerRunning,
     timerLeft: copy.timerLeft,
@@ -342,6 +360,7 @@ export function applyRoomSnapshot(localState: GameState, snapshot: RoomSnapshot)
     battle: incoming.battle,
     events: incoming.events,
     diceValue: incoming.diceValue,
+    diceRoll: incoming.diceRoll,
     curseAcks: incoming.curseAcks,
     timerRunning: incoming.timerRunning,
     timerLeft: incoming.timerLeft,

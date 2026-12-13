@@ -119,6 +119,16 @@ export interface EventRecord {
   kind: string;
 }
 
+/**
+ * Активный показ броска d6 в комнате. Живёт до закрытия бросившим игроком;
+ * `id` отличает повторный бросок с тем же значением, `rollerId` — владельца.
+ */
+export interface DiceRoll {
+  id: string;
+  value: number;
+  rollerId: string;
+}
+
 /** Партия всегда локальная: общий Wi-Fi или точка доступа хоста. */
 export interface PartySettings {
   epic: boolean;
@@ -164,6 +174,8 @@ export interface GameState {
   profileTab: ProfileTab;
   rulesQuery: string;
   diceValue: number | null;
+  /** Активный показ броска: закрывается бросившим и синхронизируется по LAN. */
+  diceRoll: DiceRoll | null;
   timerRunning: boolean;
   timerLeft: number;
   modal: ModalState;
@@ -212,7 +224,8 @@ export type Action =
   | { type: "deleteCharacter"; charId: string }
   | { type: "addParticipant"; name: string }
   | { type: "recordEvent"; key: RareEventKey; charId: string }
-  | { type: "rollDice" }
+  | { type: "rollDice"; rollerId?: string }
+  | { type: "dismissDice"; rollId: string }
   | { type: "toggleTimer" }
   | { type: "extendTimer" }
   | { type: "stopTimer" }

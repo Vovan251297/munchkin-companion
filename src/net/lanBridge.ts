@@ -35,6 +35,8 @@ export function actionToPlayerIntent(action: Action): PlayerIntent | null {
       return { type: "ackCurse", ackId: action.ackId };
     case "rollDice":
       return { type: "rollDice" };
+    case "dismissDice":
+      return { type: "dismissDice", rollId: action.rollId };
     default:
       return null;
   }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch, useGame } from "./store/store";
 import { action } from "./model/reducer";
 import type { ScreenId } from "./model/types";
@@ -58,11 +58,27 @@ function AppContent() {
   const dispatch = useDispatch();
   const lan = useSafeLan();
   const [rollNonce, setRollNonce] = useState(0);
-  const [diceOverlayOpen, setDiceOverlayOpen] = useState(false);
+  // Закрытие чужим игроком действует только локально: запоминаем id броска,
+  // а новый бросок с другим id снова показывается всем.
+  const [dismissedRollId, setDismissedRollId] = useState<string | null>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
+  const diceOverlayOpen = state.diceRoll !== null && state.diceRoll.id !== dismissedRollId;
   const diceOverlayOpenRef = useRef(diceOverlayOpen);
   diceOverlayOpenRef.current = diceOverlayOpen;
+
+  // Закрытие бросившим убирает активный бросок из состояния комнаты:
+  // у хоста — напрямую, у клиента — LAN-интентом с проверкой авторства.
+  const dismissDice = useCallback(() => {
+    const roll = stateRef.current.diceRoll;
+    if (!roll) return;
+    if (roll.rollerId === stateRef.current.localPlayerId) {
+      dispatch(action.dismissDice(roll.id));
+    }
+    setDismissedRollId(roll.id);
+  }, [dispatch]);
+  const dismissDiceRef = useRef(dismissDice);
+  dismissDiceRef.current = dismissDice;
 
   // Deep link: Web ?lan=...&room=..., Android munchkin-lan:// из Intent и живых событий.
   useEffect(() => {
@@ -85,7 +101,7 @@ function AppContent() {
     const unsubscribeInvite = subscribeNativeInviteUrl(handleInvite);
     const unsubscribeBack = subscribeNativeBackButton(() => {
       if (diceOverlayOpenRef.current) {
-        setDiceOverlayOpen(false);
+        dismissDiceRef.current();
         return;
       }
       const next = resolveHardwareBackAction(stateRef.current);
@@ -121,11 +137,16 @@ function AppContent() {
     if (latestDiceEventId && latestDiceEventId !== prevDiceEventIdRef.current) {
       prevDiceEventIdRef.current = latestDiceEventId;
       setRollNonce((n) => n + 1);
-      setDiceOverlayOpen(true);
     } else if (!latestDiceEventId) {
       prevDiceEventIdRef.current = null;
     }
   }, [latestDiceEventId]);
+
+  // Активный бросок из снимка комнаты показывается и после перезапуска
+  // приложения, когда счётчик анимации ещё равен нулю.
+  useEffect(() => {
+    if (state.diceRoll && rollNonce === 0) setRollNonce(1);
+  }, [state.diceRoll, rollNonce]);
 
   // Реальный таймер: тик каждую секунду, пока идёт отсчёт.
   useEffect(() => {
@@ -175,10 +196,10 @@ function AppContent() {
       ) : null}
       <ModalHost />
       <TavernDiceOverlay
-        value={state.diceValue}
+        value={state.diceRoll?.value ?? state.diceValue}
         rollNonce={rollNonce}
         open={diceOverlayOpen}
-        onDismiss={() => setDiceOverlayOpen(false)}
+        onDismiss={dismissDice}
       />
     </div>
   );

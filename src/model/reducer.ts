@@ -351,6 +351,7 @@ export function reduce(
       // исключают коллизии архивных ключей.
       s.adminIndex = 0;
       s.battle = null;
+      s.diceRoll = null;
       s.curseAcks = [];
       s.activeCharacterId = s.characters[0]?.id ?? "";
       s.events = [];
@@ -374,6 +375,7 @@ export function reduce(
       s.battle = null;
       s.curseAcks = [];
       s.diceValue = null;
+      s.diceRoll = null;
       s.timerRunning = false;
       s.timerLeft = s.settings.turnSeconds;
       s.modal = { kind: "none" };
@@ -396,6 +398,7 @@ export function reduce(
       s.curseAcks = [];
       s.events = [];
       s.diceValue = null;
+      s.diceRoll = null;
       s.timerRunning = false;
       s.timerLeft = s.settings.turnSeconds;
       s.modal = { kind: "none" };
@@ -948,11 +951,24 @@ export function reduce(
 
     case "rollDice": {
       const s = cloneState(state);
-      s.diceValue = 1 + Math.floor(deps.random() * 6);
+      const value = 1 + Math.floor(deps.random() * 6);
+      const rollerId = action.rollerId?.trim() || s.localPlayerId;
       // Партия может быть пустой — бросок всё равно безопасен.
-      const actor: SessionCharacter | undefined = currentChar(s);
-      pushEvent(s, deps, `Бросок d6: ${s.diceValue}`, actor?.id ?? "party", "dice", actor?.name ?? actorName(s));
-      setToast(s, `Кубик d6: выпало ${s.diceValue}`);
+      const actor: SessionCharacter | undefined =
+        s.characters.find((c) => c.profileId === rollerId) ?? currentChar(s);
+      s.diceValue = value;
+      s.diceRoll = { id: deps.newId(), value, rollerId };
+      pushEvent(s, deps, `Бросок d6: ${value}`, actor?.id ?? "party", "dice", actor?.name ?? actorName(s));
+      setToast(s, `Кубик d6: выпало ${value}`);
+      return s;
+    }
+
+    case "dismissDice": {
+      // Закрывается только показанный сейчас бросок. Запись в журнале
+      // остаётся: закрытие оверлея не является событием партии.
+      if (!state.diceRoll || state.diceRoll.id !== action.rollId) return state;
+      const s = cloneState(state);
+      s.diceRoll = null;
       return s;
     }
 
@@ -1110,7 +1126,8 @@ export const action = {
   deleteCharacter: (charId: string): Action => ({ type: "deleteCharacter", charId }),
   addParticipant: (name: string): Action => ({ type: "addParticipant", name }),
   recordEvent: (key: RareEventKey, charId: string): Action => ({ type: "recordEvent", key, charId }),
-  rollDice: (): Action => ({ type: "rollDice" }),
+  rollDice: (rollerId?: string): Action => ({ type: "rollDice", rollerId }),
+  dismissDice: (rollId: string): Action => ({ type: "dismissDice", rollId }),
   toggleTimer: (): Action => ({ type: "toggleTimer" }),
   extendTimer: (): Action => ({ type: "extendTimer" }),
   stopTimer: (): Action => ({ type: "stopTimer" }),

@@ -336,6 +336,69 @@ describe("LAN: бой, проклятие и кубик", () => {
     expect(a.getState().diceValue).toBe(4);
     expect(b.getState().diceValue).toBe(4);
   });
+
+  it("клиент бросает d6 и его закрытие убирает показ у всех, а журнал сохраняется", () => {
+    const h = makeHost();
+    const a = makeClient(h.hub, h.roomCode, "player-a", "Игрок A");
+    const b = makeClient(h.hub, h.roomCode, "player-b", "Игрок B");
+    h.dispatch(action.startParty());
+    h.host.broadcastState();
+
+    a.session.sendIntent({ type: "rollDice" });
+    const roll = h.getState().diceRoll;
+    expect(roll).not.toBeNull();
+    expect(roll?.value).toBe(4);
+    expect(roll?.rollerId).toBe("player-a");
+    expect(a.getState().diceRoll?.id).toBe(roll?.id);
+    expect(b.getState().diceRoll?.id).toBe(roll?.id);
+    const diceEvents = h.getState().events.filter((event) => event.kind === "dice");
+    expect(diceEvents).toHaveLength(1);
+
+    a.session.sendIntent({ type: "dismissDice", rollId: roll!.id });
+    expect(h.getState().diceRoll).toBeNull();
+    expect(a.getState().diceRoll).toBeNull();
+    expect(b.getState().diceRoll).toBeNull();
+    // Закрытие оверлея не удаляет запись о броске из журнала.
+    expect(h.getState().events.filter((event) => event.kind === "dice")).toEqual(diceEvents);
+  });
+
+  it("хост бросает d6 и закрывает показ у всех клиентов", () => {
+    const h = makeHost();
+    const a = makeClient(h.hub, h.roomCode, "player-a", "Игрок A");
+    const b = makeClient(h.hub, h.roomCode, "player-b", "Игрок B");
+    h.dispatch(action.startParty());
+    h.host.broadcastState();
+
+    h.dispatch(action.rollDice());
+    h.host.broadcastState();
+    const roll = h.getState().diceRoll;
+    expect(roll?.rollerId).toBe(h.getState().localPlayerId);
+    expect(a.getState().diceRoll?.id).toBe(roll?.id);
+    expect(b.getState().diceRoll?.id).toBe(roll?.id);
+
+    h.dispatch(action.dismissDice(roll!.id));
+    h.host.broadcastState();
+    expect(h.getState().diceRoll).toBeNull();
+    expect(a.getState().diceRoll).toBeNull();
+    expect(b.getState().diceRoll).toBeNull();
+    expect(a.getState().events.some((event) => event.kind === "dice")).toBe(true);
+  });
+
+  it("чужой клиент не может закрыть бросок другого игрока", () => {
+    const h = makeHost();
+    const a = makeClient(h.hub, h.roomCode, "player-a", "Игрок A");
+    const b = makeClient(h.hub, h.roomCode, "player-b", "Игрок B");
+    h.dispatch(action.startParty());
+    h.host.broadcastState();
+
+    a.session.sendIntent({ type: "rollDice" });
+    const roll = h.getState().diceRoll!;
+    b.session.sendIntent({ type: "dismissDice", rollId: roll.id });
+
+    expect(b.errors).toContain("FORBIDDEN");
+    expect(h.getState().diceRoll?.id).toBe(roll.id);
+    expect(a.getState().diceRoll?.id).toBe(roll.id);
+  });
 });
 
 describe("LAN: переподключение", () => {

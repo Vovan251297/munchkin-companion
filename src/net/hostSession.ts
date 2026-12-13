@@ -40,7 +40,14 @@ export interface HostSession {
 
 /** Проверка прав обычного игрока и преобразование интента в доменный экшен. */
 function mapIntent(intent: PlayerIntent, playerId: string, state: GameState): Action | null {
-  if (intent.type === "rollDice") return action.rollDice();
+  if (intent.type === "rollDice") return action.rollDice(playerId);
+
+  if (intent.type === "dismissDice") {
+    // Закрыть общий показ может только автор активного броска.
+    const roll = state.diceRoll;
+    if (!roll || roll.id !== intent.rollId || roll.rollerId !== playerId) return null;
+    return action.dismissDice(intent.rollId);
+  }
 
   if (intent.type === "ackCurse") {
     if (!state.battle) return null;

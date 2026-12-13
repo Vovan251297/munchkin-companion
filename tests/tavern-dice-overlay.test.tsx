@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { TavernDiceBar, TavernDiceOverlay } from "../src/components/tavern";
 import { App } from "../src/App";
 import { action } from "../src/model/reducer";
+import { applyRoomSnapshot } from "../src/net";
 import { store } from "../src/store/store";
 
 describe("TavernDiceOverlay & TavernDiceBar (v0.4)", () => {
@@ -128,5 +129,85 @@ describe("TavernDiceOverlay & TavernDiceBar (v0.4)", () => {
     }
 
     expect(sawSameConsecutive).toBe(true);
+  });
+
+  it("локальное закрытие чужого броска не скрывает следующий бросок", () => {
+    store.applyUpdater((prev) => ({
+      ...prev,
+      role: "player",
+      screen: "home",
+      localPlayerId: "player-a",
+      selectedProfileId: "player-a",
+      partyStarted: true,
+      characters: [],
+      events: [],
+      diceValue: null,
+      diceRoll: null,
+      curseAcks: [],
+    }));
+    render(<App />);
+    expect(document.querySelector(".tavern-dice-overlay")).toBeNull();
+
+    const snapshot = {
+      roomCode: "ROOM1",
+      partyStarted: true,
+      settings: store.getState().settings,
+      characters: [],
+      battle: null,
+      events: [
+        {
+          id: "event-dice-1",
+          time: 1,
+          label: "Бросок d6: 4",
+          actor: "Игрок B",
+          entity: "player-b",
+          kind: "dice",
+        },
+      ],
+      diceValue: 4,
+      diceRoll: { id: "roll-1", value: 4, rollerId: "player-b" },
+      curseAcks: [],
+      timerRunning: false,
+      timerLeft: 60,
+      revision: 1,
+    };
+    act(() => {
+      store.applyUpdater((prev) => applyRoomSnapshot(prev, snapshot));
+    });
+
+    expect(document.querySelector(".tavern-dice-overlay")?.getAttribute("data-value")).toBe("4");
+    expect(store.getState().diceRoll?.id).toBe("roll-1");
+
+    // Не бросивший закрывает оверлей только у себя: общий бросок остаётся.
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(document.querySelector(".tavern-dice-overlay")).toBeNull();
+    expect(store.getState().diceRoll?.id).toBe("roll-1");
+    expect(store.getState().events).toHaveLength(1);
+
+    act(() => {
+      store.applyUpdater((prev) =>
+        applyRoomSnapshot(prev, {
+          ...snapshot,
+          events: [
+            ...prev.events,
+            {
+              id: "event-dice-2",
+              time: 2,
+              label: "Бросок d6: 5",
+              actor: "Игрок B",
+              entity: "player-b",
+              kind: "dice",
+            },
+          ],
+          diceValue: 5,
+          diceRoll: { id: "roll-2", value: 5, rollerId: "player-b" },
+          revision: 2,
+        }),
+      );
+    });
+
+    const nextOverlay = document.querySelector(".tavern-dice-overlay");
+    expect(nextOverlay?.getAttribute("data-value")).toBe("5");
+    expect(nextOverlay?.getAttribute("data-roll-nonce")).toBe("2");
   });
 });

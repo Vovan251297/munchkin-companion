@@ -164,6 +164,10 @@ describe("actionToPlayerIntent", () => {
       ackId: "ack-1",
     });
     expect(actionToPlayerIntent(action.rollDice())).toEqual({ type: "rollDice" });
+    expect(actionToPlayerIntent(action.dismissDice("roll-1"))).toEqual({
+      type: "dismissDice",
+      rollId: "roll-1",
+    });
   });
 
   it("возвращает null для локальной навигации и действий хоста", () => {
