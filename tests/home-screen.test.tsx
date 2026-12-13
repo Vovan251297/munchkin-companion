@@ -4,12 +4,13 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { HomeScreen } from "../src/screens/HomeScreen";
 import { App } from "../src/App";
 import { action } from "../src/model/reducer";
+import { createInitialState } from "../src/model/state";
 import { store } from "../src/store/store";
+import { createDemoState } from "./fixtures";
 
 function resetToFreshHome() {
   localStorage.clear();
-  store.dispatch(action.createRoom());
-  store.dispatch(action.go("home"));
+  store.replaceState(createInitialState());
 }
 
 beforeEach(resetToFreshHome);
@@ -65,10 +66,7 @@ describe("HomeScreen v0.4", () => {
   });
 
   it("показывает кнопку «Продолжить партию» при активной партии и скрывает dice-toolbar/bottom-nav на home", () => {
-    store.dispatch(action.createRoom());
-    store.dispatch(action.startParty());
-    store.dispatch(action.setRole("admin"));
-    store.dispatch(action.go("home"));
+    store.replaceState({ ...createDemoState(), screen: "home", role: "admin", partyStarted: true });
 
     const { container } = render(<App />);
 
@@ -83,10 +81,7 @@ describe("HomeScreen v0.4", () => {
   });
 
   it("кнопка «Продолжить партию» ведёт обычного игрока на player, а при активном бое — на battle", () => {
-    store.dispatch(action.createRoom());
-    store.dispatch(action.startParty());
-    store.dispatch(action.setRole("player"));
-    store.dispatch(action.go("home"));
+    store.replaceState({ ...createDemoState(), screen: "home", role: "player", partyStarted: true });
 
     const { rerender } = render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "Продолжить партию" }));

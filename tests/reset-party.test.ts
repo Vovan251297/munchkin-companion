@@ -4,6 +4,7 @@ import { action, reduce, type ReducerDeps } from "../src/model/reducer";
 import { archiveCharacters } from "../src/model/history";
 import { createInitialState } from "../src/model/state";
 import type { GameState } from "../src/model/types";
+import { createDemoState } from "./fixtures";
 import {
   MemoryLanHub,
   applyRoomSnapshot,
@@ -27,7 +28,7 @@ function makeDeps(): ReducerDeps {
 }
 
 function makeAdventuringState(): GameState {
-  const base = createInitialState(1_000);
+  const base = createDemoState(1_000);
   const history = archiveCharacters({}, base.characters, {
     roomCode: "OLD01",
     archivedAt: 500,

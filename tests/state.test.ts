@@ -16,6 +16,7 @@ import {
   heroTotal,
   monsterTotal,
 } from "../src/model/state";
+import { createDemoState } from "./fixtures";
 import type { Action, GameState } from "../src/model/types";
 
 let counter = 0;
@@ -26,7 +27,7 @@ const deps: ReducerDeps = {
 };
 
 function fresh(): GameState {
-  return createInitialState(1_000_000);
+  return createDemoState(1_000_000);
 }
 
 function run(state: GameState, ...actions: Action[]): GameState {
@@ -34,7 +35,62 @@ function run(state: GameState, ...actions: Action[]): GameState {
 }
 
 describe("стартовое состояние и навигация", () => {
-  it("демо-партия содержит персонажей и профили", () => {
+  it("первый запуск без localStorage даёт чистое состояние без демо-партии", () => {
+    const storage = {
+      data: new Map<string, string>(),
+      getItem(key: string) {
+        return this.data.get(key) ?? null;
+      },
+      setItem(key: string, value: string) {
+        this.data.set(key, value);
+      },
+    };
+    const s = loadInitialState(storage);
+    const freshInitial = createInitialState();
+    for (const state of [s, freshInitial]) {
+      expect(state.screen).toBe("home");
+      expect(state.partyStarted).toBe(false);
+      expect(state.roomCode).toBe("");
+      expect(state.characters).toEqual([]);
+      expect(state.profiles).toEqual([]);
+      expect(state.history).toEqual({});
+      expect(state.events).toEqual([]);
+      expect(state.lastUsedName).toBe("");
+      expect(state.selectedProfileId).toBe("");
+      expect(state.activeCharacterId).toBe("");
+      expect(state.localPlayerId).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+      );
+    }
+  });
+
+  it("сохранённая активная партия загружается из localStorage без потери данных", () => {
+    const storage = {
+      data: new Map<string, string>(),
+      getItem(key: string) {
+        return this.data.get(key) ?? null;
+      },
+      setItem(key: string, value: string) {
+        this.data.set(key, value);
+      },
+    };
+    const saved = createDemoState(1_000_000);
+    saved.roomCode = "ROOM9";
+    saved.lastUsedName = "Тест";
+    saved.localPlayerId = "11111111-1111-4111-8111-111111111111";
+    persistState(saved, storage);
+
+    const loaded = loadInitialState(storage);
+    expect(loaded.partyStarted).toBe(true);
+    expect(loaded.roomCode).toBe("ROOM9");
+    expect(loaded.lastUsedName).toBe("Тест");
+    expect(loaded.localPlayerId).toBe("11111111-1111-4111-8111-111111111111");
+    expect(loaded.characters).toHaveLength(4);
+    expect(loaded.profiles).toHaveLength(4);
+    expect(loaded.events.length).toBeGreaterThan(0);
+  });
+
+  it("демо-фикстура содержит персонажей и профили", () => {
     const s = fresh();
     expect(s.profiles.length).toBe(4);
     expect(s.characters.length).toBe(4);

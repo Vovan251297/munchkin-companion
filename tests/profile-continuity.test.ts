@@ -4,12 +4,12 @@ import { action, reduce, type ReducerDeps } from "../src/model/reducer";
 import {
   LEGACY_STORAGE_KEY,
   STORAGE_KEY,
-  createInitialState,
   findChar,
   loadInitialState,
   persistState,
   type StorageLike,
 } from "../src/model/state";
+import { createDemoState } from "./fixtures";
 
 class MemoryStorage implements StorageLike {
   private data = new Map<string, string>();
@@ -67,7 +67,7 @@ function legacyCharacter() {
 describe("profile continuity across rooms", () => {
   it("archives once, survives reload, and keeps a deliberate Human choice after Elf", () => {
     const deps = makeDeps();
-    let state = createInitialState(5_000);
+    let state = createDemoState(5_000);
     // Чистый профиль без унаследованных счётчиков выбора.
     state = reduce(state, action.createProfile("Новый"), deps);
     const profileId = state.selectedProfileId;
@@ -126,7 +126,7 @@ describe("profile continuity across rooms", () => {
 
   it("archives a removed participant and opens their own profile history", () => {
     const deps = makeDeps();
-    let state = createInitialState(10);
+    let state = createDemoState(10);
     state = reduce(state, action.createRoom(), deps);
     const roomCode = state.roomCode;
     const participant = state.characters.find((c) => c.profileId === "p1")!;

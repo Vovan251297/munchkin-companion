@@ -8,6 +8,7 @@ import { CreatePartyScreen } from "../src/screens/CreatePartyScreen";
 import { LobbyScreen } from "../src/screens/LobbyScreen";
 import { action } from "../src/model/reducer";
 import { store } from "../src/store/store";
+import { createDemoState } from "./fixtures";
 
 /** createRoom выдаёт новые session id, поэтому ищем участника по стабильному профилю. */
 function charByProfile(profileId: string) {
@@ -16,6 +17,7 @@ function charByProfile(profileId: string) {
 
 function resetGame(): void {
   localStorage.clear();
+  store.replaceState(createDemoState());
   store.dispatch(action.createRoom());
   store.dispatch(action.setRole("admin"));
   store.dispatch(action.go("admin"));
