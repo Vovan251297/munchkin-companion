@@ -153,6 +153,16 @@ describe("LAN: протокол и ошибки", () => {
     expect(h.host.getConnectedPeerIds()).toEqual(["player-good"]);
   });
 
+  it("хост не создаёт персонажа для клиента с пустым playerId", () => {
+    const h = makeHost();
+    const anonymous = makeClient(h.hub, h.roomCode, "", "Аноним");
+
+    expect(anonymous.errors).toContain("FORBIDDEN");
+    expect(h.getState().characters).toHaveLength(1);
+    expect(h.getState().characters.map((c) => c.profileId)).not.toContain("");
+    expect(h.host.getConnectedPeerIds()).toHaveLength(0);
+  });
+
   it("клиент игнорирует устаревшие снимки", () => {
     const h = makeHost();
     const a = makeClient(h.hub, h.roomCode, "player-a", "Игрок A");
@@ -244,6 +254,21 @@ describe("LAN: права игрока", () => {
     expect(updated.cls).toBe("Вор");
     expect(updated.superMunchkin).toBe(true);
     expect(updated.cls2).toBe("Волшебник");
+    // Собственный экран клиента получает тот же снимок, а изменения попадают в журнал.
+    const own = charOf(a.getState(), "player-a");
+    expect(own.gender).toBe("Женский");
+    expect(own.race).toBe("Дварф");
+    expect(own.race2).toBe("Эльф");
+    expect(own.cls).toBe("Вор");
+    expect(own.cls2).toBe("Волшебник");
+    const labels = a.getState().events.map((event) => event.label);
+    expect(labels).toContain("Игрок A: пол Мужской → Женский");
+    expect(labels).toContain("Игрок A: раса Человек → Дварф");
+    expect(labels).toContain("Игрок A: Полукровка включена");
+    expect(labels).toContain("Игрок A: вторая раса → Эльф");
+    expect(labels).toContain("Игрок A: класс Без класса → Вор");
+    expect(labels).toContain("Игрок A: Суперманчкин включён");
+    expect(labels).toContain("Игрок A: второй класс → Волшебник");
     expect(charOf(b.getState(), "player-a").race).toBe("Дварф");
 
     const before = JSON.stringify(h.getState());
@@ -254,7 +279,12 @@ describe("LAN: права игрока", () => {
     a.transport.send(
       JSON.stringify({ v: 1, type: "intent", playerId: "player-a", intent: { type: "setLevel", charId: charA.id, value: 9 } }),
     );
-    expect(a.errors).toContain("INVALID_MESSAGE");
+    a.transport.send(
+      JSON.stringify({ v: 1, type: "intent", playerId: "player-a", intent: { type: "setBonus", charId: charA.id, value: 5 } }),
+    );
+    expect(a.errors.filter((code) => code === "INVALID_MESSAGE")).toHaveLength(2);
+    expect(charOf(h.getState(), "player-a").level).toBe(1);
+    expect(charOf(h.getState(), "player-a").bonus).toBe(0);
 
     a.transport.send(
       JSON.stringify({ v: 1, type: "intent", playerId: "player-b", intent: { type: "setRace", charId: charA.id, value: "Орк" } }),

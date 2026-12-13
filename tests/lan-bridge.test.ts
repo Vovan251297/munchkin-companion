@@ -382,6 +382,46 @@ describe("LanBridge и стор", () => {
     hostBridge.stop();
   });
 
+  it("клиент без localPlayerId получает новый id и меняет своего персонажа", () => {
+    freshSockets();
+    const deps = makeDeps();
+    const hub = new MemoryLanHub();
+    const hostStore = makeHostStore(deps);
+    const clientStore = makeClientStore("", "Игрок A", deps);
+
+    const hostBridge = createLanBridge({
+      store: hostStore,
+      hostTransportFactory: () => hub.hostTransport,
+    });
+    const clientBridge = createLanBridge({
+      store: clientStore,
+      clientTransportFactory: () => hub.createClientTransport(undefined),
+    });
+
+    hostBridge.startHosting("memory://host");
+    clientBridge.connectToHost({
+      endpoint: "memory://client",
+      roomCode: hostStore.getState().roomCode,
+      playerName: "Игрок A",
+    });
+
+    const playerId = clientStore.getState().localPlayerId;
+    expect(playerId.trim()).not.toBe("");
+    expect(clientStore.getState().selectedProfileId).toBe(playerId);
+    expect(hostStore.getState().characters.map((c) => c.profileId)).toContain(playerId);
+
+    hostStore.dispatch(action.startParty());
+    const charId = charOf(hostStore.getState(), playerId).id;
+    clientBridge.dispatch(action.openCharacter(charId));
+    clientBridge.dispatch(action.setGender(charId, "Женский"));
+
+    expect(charOf(hostStore.getState(), playerId).gender).toBe("Женский");
+    expect(charOf(clientStore.getState(), playerId).gender).toBe("Женский");
+
+    clientBridge.stop();
+    hostBridge.stop();
+  });
+
   it("disconnectLan снимает подписку стора и не оставляет рассылку", () => {
     freshSockets();
     const deps = makeDeps();

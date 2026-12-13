@@ -108,8 +108,11 @@ export function TableScreen() {
               <div className="tavern-table-battle-row">
                 <SwordsIcon size={18} className="tavern-table-battle-icon" />
                 <span>
-                  Идёт активный бой: игроки {heroTotal(state, state.battle)} против{" "}
-                  {monsterTotal(state.battle)} монстров
+                  Идёт активный бой: игроки {heroTotal(state, state.battle)} ·{" "}
+                  {state.battle.monsters.length === 1
+                    ? "бой с монстром силой"
+                    : "бой с монстрами силой"}{" "}
+                  {monsterTotal(state.battle)}
                 </span>
               </div>
               <TavernButton

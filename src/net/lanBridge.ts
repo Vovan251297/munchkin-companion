@@ -1,6 +1,7 @@
 // Связка чистого ядра LAN со стором приложения. Никакого DOM и React здесь нет:
 // React-провайдер живёт в lanContext.tsx и только подписывается на этот bridge.
 import type { Action, GameState } from "../model/types";
+import { generatePlayerId } from "../model/state";
 import { applyRoomSnapshot, type PlayerIntent } from "./protocol";
 import { createHostSession, type HostCommand, type HostSession } from "./hostSession";
 import { createClientSession, type ClientSession } from "./clientSession";
@@ -189,11 +190,14 @@ export function createLanBridge(options: LanBridgeOptions): LanBridge {
     const { endpoint, roomCode, playerName } = input;
     update({ mode: "client", status: "connecting", endpoint, connectedPeers: 0, lastError: null });
 
-    const playerId = store.getState().localPlayerId;
+    // После «Удалить партию» localPlayerId пуст. Если отправить пустой id,
+    // хост создаст персонажа с profileId "" и не пустит его к правкам.
+    const playerId = store.getState().localPlayerId.trim() || generatePlayerId();
     store.applyUpdater((prev) => ({
       ...prev,
+      localPlayerId: playerId,
       role: "player",
-      selectedProfileId: prev.localPlayerId,
+      selectedProfileId: playerId,
       lastUsedName: playerName ?? prev.lastUsedName,
       screen: "lobby",
     }));

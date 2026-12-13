@@ -61,6 +61,23 @@ describe("TableScreen v0.4", () => {
     expect(store.getState().screen).toBe("character");
   });
 
+  it("сила монстров в карточке боя подписана как бой с монстром/монстрами", () => {
+    const hero = store
+      .getState()
+      .characters.find((c) => c.profileId === store.getState().localPlayerId)!;
+
+    store.dispatch(action.startBattle(hero.id));
+    store.dispatch(action.go("admin"));
+    const first = render(<TableScreen />);
+    expect(screen.getByText(/бой с монстром силой 16/)).toBeInTheDocument();
+    first.unmount();
+
+    store.dispatch(action.addMonster(6));
+    store.dispatch(action.go("admin"));
+    render(<TableScreen />);
+    expect(screen.getByText(/бой с монстрами силой 22/)).toBeInTheDocument();
+  });
+
   it("TavernDiceBar бросает кубик d6, а TavernBottomNav переключает экраны", () => {
     const { container, rerender } = render(<App />);
 

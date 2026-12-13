@@ -107,6 +107,14 @@ export function createHostSession(options: HostSessionOptions): HostSession {
       transport.disconnect(peerId);
       return;
     }
+    // Пустой playerId нельзя превращать в «анонимного» владельца персонажа:
+    // иначе такой клиент не сможет доказать право на правки, а несколько
+    // анонимов получили бы общий profileId "".
+    if (!msg.playerId.trim()) {
+      sendError(peerId, "FORBIDDEN", "Не указан идентификатор игрока");
+      transport.disconnect(peerId);
+      return;
+    }
 
     const name = msg.playerName.trim() || "Игрок";
     dispatch((state: GameState) => {
