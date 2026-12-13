@@ -1,9 +1,9 @@
 {
   "name": "munchkin-companion",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.3",
   "type": "module",
-  "description": "Munchkin Companion — React-вёрстка компаньона для настольной игры (v0.3)",
+  "description": "Munchkin Companion — React-вёрстка компаньона для настольной игры",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
