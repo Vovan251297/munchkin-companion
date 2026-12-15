@@ -11,6 +11,7 @@ import { getCharacterEpicAbilities } from "../model/epicAbilities";
 import {
   CurseIcon,
   FemaleIcon,
+  LevelIcon,
   MaleIcon,
   MinusIcon,
   ParchmentCard,
@@ -55,14 +56,33 @@ export function CharacterScreen() {
       <div className="tavern-character-stack">
         <ParchmentCard title="Показатели">
           <div className="tavern-character-summary">
-            <div className="tavern-power-hero tavern-power-hero--center">
-              <PowerIcon size={26} className="tavern-power-icon" />
-              <span className="tavern-power-num">{power(c)}</span>
-              <span className="tavern-power-label">Общая сила</span>
+            <div className="tavern-stat-pair">
+              <div
+                className="tavern-power-hero tavern-power-hero--level"
+                data-testid="char-level-badge"
+                aria-label={`Уровень ${c.level}`}
+              >
+                <div className="tavern-power-hero-val">
+                  <LevelIcon size={22} className="tavern-power-icon" />
+                  <span className="tavern-power-num">{c.level}</span>
+                </div>
+                <span className="tavern-power-label">Уровень</span>
+              </div>
+              <div
+                className="tavern-power-hero"
+                data-testid="char-power-badge"
+                aria-label={`Общая сила ${power(c)}`}
+              >
+                <div className="tavern-power-hero-val">
+                  <PowerIcon size={22} className="tavern-power-icon" />
+                  <span className="tavern-power-num">{power(c)}</span>
+                </div>
+                <span className="tavern-power-label">Общая сила</span>
+              </div>
             </div>
             <div className="tavern-character-summary-meta">
               <span className="tavern-power-sub">
-                Ур. {c.level} / {state.settings.winLevel} · Бонус {formatSignedBonus(c.bonus)}
+                Бонус {formatSignedBonus(c.bonus)} · Цель {state.settings.winLevel} ур.
               </span>
               {c.cursed && (
                 <span className="tavern-table-badge-curse">

@@ -30,6 +30,7 @@ import {
   ChevronRightIcon,
   PlusIcon,
   MinusIcon,
+  LevelIcon,
   GoldDivider,
   type TavernIconProps,
 } from "../src/components/tavern/icons";
@@ -64,6 +65,7 @@ const MENU_ICONS: Array<{ name: string; Component: ComponentType<TavernIconProps
   { name: "ChevronRightIcon", Component: ChevronRightIcon },
   { name: "PlusIcon", Component: PlusIcon },
   { name: "MinusIcon", Component: MinusIcon },
+  { name: "LevelIcon", Component: LevelIcon },
 ];
 
 describe("tavern SVG icons & GoldDivider", () => {

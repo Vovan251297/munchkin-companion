@@ -18,6 +18,7 @@ import {
   CurseIcon,
   FemaleIcon,
   GearIcon,
+  LevelIcon,
   MaleIcon,
   MinusIcon,
   ParchmentCard,
@@ -146,18 +147,35 @@ export function TableScreen() {
                 </div>
               </div>
 
-              <div className="tavern-power-hero">
-                <PowerIcon size={24} className="tavern-power-icon" />
-                <span className="tavern-power-num">{power(myChar)}</span>
-                <span className="tavern-power-label">Общая сила</span>
+              <div className="tavern-stat-pair">
+                <div
+                  className="tavern-power-hero tavern-power-hero--level"
+                  data-testid="hero-level-badge"
+                  aria-label={`Уровень ${myChar.level}`}
+                >
+                  <div className="tavern-power-hero-val">
+                    <LevelIcon size={22} className="tavern-power-icon" />
+                    <span className="tavern-power-num">{myChar.level}</span>
+                  </div>
+                  <span className="tavern-power-label">Уровень</span>
+                </div>
+                <div
+                  className="tavern-power-hero"
+                  data-testid="hero-power-badge"
+                  aria-label={`Общая сила ${power(myChar)}`}
+                >
+                  <div className="tavern-power-hero-val">
+                    <PowerIcon size={22} className="tavern-power-icon" />
+                    <span className="tavern-power-num">{power(myChar)}</span>
+                  </div>
+                  <span className="tavern-power-label">Общая сила</span>
+                </div>
               </div>
 
               <div className="tavern-power-sub">
-                <span>
-                  Ур. {myChar.level} / {state.settings.winLevel}
-                </span>
-                <span>·</span>
                 <span>Бонус {formatSignedBonus(myChar.bonus)}</span>
+                <span>·</span>
+                <span>Цель {state.settings.winLevel} ур.</span>
               </div>
 
               <div className="tavern-table-traits">
@@ -288,13 +306,22 @@ export function TableScreen() {
                           )}
                         </div>
                         <span className="tavern-power-sub">
-                          Ур. {c.level} · Б {formatSignedBonus(c.bonus)}
+                          Бон. {formatSignedBonus(c.bonus)}
                         </span>
                       </div>
-                      <span className="tavern-power-pill" aria-label={`Сила ${power(c)}`}>
-                        <PowerIcon size={18} />
-                        <strong>{power(c)}</strong>
-                      </span>
+                      <div className="tavern-stat-pills">
+                        <span
+                          className="tavern-power-pill tavern-power-pill--level"
+                          aria-label={`Уровень ${c.level}`}
+                        >
+                          <LevelIcon size={15} />
+                          <strong>{c.level}</strong>
+                        </span>
+                        <span className="tavern-power-pill" aria-label={`Сила ${power(c)}`}>
+                          <PowerIcon size={16} />
+                          <strong>{power(c)}</strong>
+                        </span>
+                      </div>
                     </div>
 
                     <div className="tavern-table-traits">

@@ -32,6 +32,14 @@ describe("TableScreen v0.4", () => {
     expect(screen.getByText("Стол (1)")).toBeInTheDocument();
     expect(screen.getByText("Лютик")).toBeInTheDocument();
 
+    // Парные плашки уровня и общей силы на карточке героя и в списке стола
+    expect(screen.getByTestId("hero-level-badge")).toHaveTextContent("1");
+    expect(screen.getByTestId("hero-level-badge")).toHaveTextContent("Уровень");
+    expect(screen.getByTestId("hero-power-badge")).toHaveTextContent("1");
+    expect(screen.getByTestId("hero-power-badge")).toHaveTextContent("Общая сила");
+    expect(screen.getAllByLabelText("Уровень 1")).toHaveLength(2);
+    expect(screen.getByLabelText("Сила 1")).toBeInTheDocument();
+
     // Отсутствует кнопка «Следующий ход»
     expect(screen.queryByRole("button", { name: /Следующий ход|Передать ход/i })).toBeNull();
 
@@ -39,6 +47,9 @@ describe("TableScreen v0.4", () => {
     fireEvent.click(screen.getByRole("button", { name: "Увеличить: Уровень" }));
     fireEvent.click(screen.getByRole("button", { name: "Увеличить: Бонус" }));
     fireEvent.click(screen.getByRole("button", { name: "Проклятие" }));
+
+    expect(screen.getByTestId("hero-level-badge")).toHaveTextContent("2");
+    expect(screen.getByTestId("hero-power-badge")).toHaveTextContent("3");
 
     const myChar = store.getState().characters.find((c) => c.profileId === store.getState().localPlayerId)!;
     expect(myChar.level).toBe(2);

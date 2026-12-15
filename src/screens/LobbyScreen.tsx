@@ -12,6 +12,7 @@ import {
 import {
   CopyIcon,
   CrownIcon,
+  LevelIcon,
   ParchmentCard,
   PowerIcon,
   TavernButton,
@@ -269,16 +270,25 @@ export function LobbyScreen() {
                       {isSelf && (
                         <span className="tavern-lobby-badge tavern-lobby-badge--self">Вы</span>
                       )}
-                      <span
-                        className="tavern-power-pill tavern-power-pill--sm"
-                        aria-label={`Сила ${power(c)}`}
-                      >
-                        <PowerIcon size={16} />
-                        <strong>{power(c)}</strong>
+                      <span className="tavern-stat-pills tavern-stat-pills--end">
+                        <span
+                          className="tavern-power-pill tavern-power-pill--sm tavern-power-pill--level"
+                          aria-label={`Уровень ${c.level}`}
+                        >
+                          <LevelIcon size={14} />
+                          <strong>{c.level}</strong>
+                        </span>
+                        <span
+                          className="tavern-power-pill tavern-power-pill--sm"
+                          aria-label={`Сила ${power(c)}`}
+                        >
+                          <PowerIcon size={14} />
+                          <strong>{power(c)}</strong>
+                        </span>
                       </span>
                     </span>
                     <span className="tavern-lobby-member-meta">
-                      Ур. {c.level} · {c.race}
+                      {c.race}
                       {genderPart}
                     </span>
                   </button>

@@ -30,8 +30,15 @@ describe("CharacterScreen v0.4", () => {
   it("хост видит степперы уровня/бонуса, проклятие, пол/расу/класс и кнопку Начать бой", () => {
     render(<CharacterScreen />);
 
+    expect(screen.getByTestId("char-level-badge")).toHaveTextContent("1");
+    expect(screen.getByTestId("char-level-badge")).toHaveTextContent("Уровень");
+    expect(screen.getByTestId("char-power-badge")).toHaveTextContent("1");
+    expect(screen.getByTestId("char-power-badge")).toHaveTextContent("Общая сила");
+
     fireEvent.click(screen.getByRole("button", { name: "Увеличить: Уровень" }));
     fireEvent.click(screen.getByRole("button", { name: "Увеличить: Бонус" }));
+    expect(screen.getByTestId("char-level-badge")).toHaveTextContent("2");
+    expect(screen.getByTestId("char-power-badge")).toHaveTextContent("3");
     fireEvent.click(screen.getByRole("switch", { name: "Проклятие" }));
     fireEvent.click(screen.getByRole("button", { name: "Женский" }));
     fireEvent.click(screen.getByRole("switch", { name: "Полукровка" }));

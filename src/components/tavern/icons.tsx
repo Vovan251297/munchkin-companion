@@ -542,6 +542,23 @@ export function MinusIcon({ size = 24, className, title }: TavernIconProps) {
   );
 }
 
+/** Иконка уровня: уверенная стрелка вверх в плотном силуэтном стиле. */
+export function LevelIcon({ size = 24, className, title }: TavernIconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="currentColor"
+      className={className}
+      {...iconA11yProps(title)}
+    >
+      <path d="M12 3.2c-.35 0-.68.14-.92.39l-6.4 6.6c-.76.78-.2 2.06.88 2.06H8.8v7.35c0 .66.54 1.2 1.2 1.2h4c.66 0 1.2-.54 1.2-1.2v-7.35h3.24c1.08 0 1.64-1.28.88-2.06l-6.4-6.6a1.28 1.28 0 0 0-.92-.39z" />
+    </svg>
+  );
+}
+
 export interface GoldDividerProps {
   className?: string;
 }

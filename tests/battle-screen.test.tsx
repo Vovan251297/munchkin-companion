@@ -109,7 +109,12 @@ describe("BattleScreen: игроки за столом", () => {
     expect(heroCard).toHaveTextContent(hero.name);
     expect(heroCard).toHaveTextContent("Герой");
     expect(heroCard).toHaveTextContent("Вы");
-    expect(heroCard).toHaveTextContent(`Ур. ${hero.level}`);
+    expect(within(heroCard).getByLabelText(`Уровень ${hero.level}`)).toHaveTextContent(
+      String(hero.level),
+    );
+    expect(within(heroCard).getByLabelText(`Сила ${hero.level + hero.bonus}`)).toHaveTextContent(
+      String(hero.level + hero.bonus),
+    );
     expect(heroCard).toHaveTextContent("Бон. +0");
     expect(helperCard).toHaveTextContent(helper.name);
     expect(helperCard).toHaveTextContent("Помощник");

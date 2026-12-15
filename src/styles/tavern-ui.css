@@ -1624,12 +1624,23 @@
   }
 }
 
-/* Акцент на общей силе */
+/* Акцент на уровне и общей силе */
+.tavern-stat-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tavern-space-2, 8px);
+  width: 100%;
+  min-width: 0;
+}
+
 .tavern-power-hero {
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 10px;
   border-radius: 10px;
   border: 1.5px solid var(--tavern-gold, #DEAD6E);
   background-color: var(--tavern-burgundy, #5E201E);
@@ -1637,9 +1648,18 @@
   box-shadow: 0 2px 6px rgba(18, 9, 7, 0.25);
 }
 
-.tavern-power-hero--center {
-  width: 100%;
+.tavern-power-hero--level {
+  background-color: var(--tavern-gold, #DEAD6E);
+  border-color: var(--tavern-bronze, #594929);
+  color: var(--tavern-wood-deep, #241310);
+}
+
+.tavern-power-hero-val {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
+  gap: 6px;
+  min-width: 0;
 }
 
 .tavern-power-icon {
@@ -1656,9 +1676,11 @@
 
 .tavern-power-label {
   font-family: var(--tavern-font-sans);
-  font-size: 0.875rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  opacity: 0.92;
+  line-height: 1.15;
+  opacity: 0.94;
+  white-space: nowrap;
 }
 
 .tavern-power-sub {
@@ -1673,27 +1695,52 @@
   opacity: 0.88;
 }
 
+.tavern-stat-pills {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.tavern-stat-pills--end {
+  margin-left: auto;
+}
+
 .tavern-power-pill {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
+  gap: 4px;
+  padding: 4px 8px;
   border-radius: 999px;
   border: 1.5px solid var(--tavern-gold, #DEAD6E);
   background-color: var(--tavern-burgundy, #5E201E);
   color: var(--tavern-parchment, #E5CCAA);
   font-family: var(--tavern-font-serif);
-  font-size: 1.0625rem;
+  font-size: 1rem;
   font-weight: 700;
   line-height: 1.1;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
+.tavern-power-pill--level {
+  background-color: var(--tavern-gold, #DEAD6E);
+  border-color: var(--tavern-bronze, #594929);
+  color: var(--tavern-wood-deep, #241310);
+}
+
 .tavern-power-pill--sm {
-  margin-left: auto;
-  padding: 3px 8px;
-  font-size: 0.9375rem;
+  padding: 3px 7px;
+  font-size: 0.875rem;
+}
+
+.tavern-power-pill--xs {
+  padding: 2px 7px;
+  gap: 3px;
+  border-width: 1px;
+  font-size: 0.8125rem;
 }
 
 .tavern-table-member-meta-col {
@@ -2107,22 +2154,12 @@
   color: var(--tavern-bronze, #594929);
 }
 
-.tavern-battle-table-power {
+.tavern-battle-table-stats {
   display: flex;
   align-items: center;
-  gap: 5px;
+  flex-wrap: nowrap;
+  gap: 4px;
   min-width: 0;
-  font-family: var(--tavern-font-serif);
-  font-size: 1.125rem;
-  font-weight: 700;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-  color: var(--tavern-wood, #341D19);
-}
-
-.tavern-battle-table-power-icon {
-  flex: 0 0 auto;
-  color: var(--tavern-burgundy, #5E201E);
 }
 
 .tavern-battle-table-power-sub {
@@ -3858,9 +3895,11 @@
   border-color: var(--tavern-gold);
 }
 
-:root[data-theme="dungeon"] .tavern-battle-table-power-icon,
-:root[data-theme="arcane"] .tavern-battle-table-power-icon {
-  color: var(--tavern-gold-bright);
+:root[data-theme="dungeon"] .tavern-power-hero--level,
+:root[data-theme="arcane"] .tavern-power-hero--level,
+:root[data-theme="dungeon"] .tavern-power-pill--level,
+:root[data-theme="arcane"] .tavern-power-pill--level {
+  border-color: var(--tavern-gold-bright);
 }
 
 :root[data-theme="dungeon"] .tavern-battle-table-card--hero,

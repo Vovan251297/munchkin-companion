@@ -20,6 +20,7 @@ import {
   HelperIcon,
   HeroIcon,
   LanStatusBanner,
+  LevelIcon,
   MinusIcon,
   MonsterIcon,
   ParchmentCard,
@@ -443,12 +444,24 @@ export function BattleScreen() {
                             {c.cursed && <CurseIcon size={13} title="Проклят" />}
                           </span>
                         </span>
-                        <span className="tavern-battle-table-power">
-                          <PowerIcon size={16} className="tavern-battle-table-power-icon" />
-                          <strong>{personalBattlePower(c, b)}</strong>
-                          <span className="tavern-battle-table-power-sub">
-                            Ур. {c.level} · Бон. {signedBonus}
+                        <span className="tavern-battle-table-stats">
+                          <span
+                            className="tavern-power-pill tavern-power-pill--xs tavern-power-pill--level"
+                            aria-label={`Уровень ${c.level}`}
+                          >
+                            <LevelIcon size={13} />
+                            <strong>{c.level}</strong>
                           </span>
+                          <span
+                            className="tavern-power-pill tavern-power-pill--xs"
+                            aria-label={`Сила ${personalBattlePower(c, b)}`}
+                          >
+                            <PowerIcon size={13} />
+                            <strong>{personalBattlePower(c, b)}</strong>
+                          </span>
+                        </span>
+                        <span className="tavern-battle-table-power-sub">
+                          Бон. {signedBonus}
                         </span>
                         <span className="tavern-battle-table-traits">{charDetail(c)}</span>
                         {(isMe || isHero || isHelper) && (
