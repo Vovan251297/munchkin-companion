@@ -85,6 +85,8 @@ export interface Monster {
 }
 
 export interface Battle {
+  /** Уникальный id боя: по его смене клиенты один раз переходят на экран боя. */
+  id: string;
   heroId: string;
   helperId: string | null;
   monsters: Monster[];
@@ -147,7 +149,8 @@ export type ModalState =
   | { kind: "action"; action: "reset" | "delete"; charId: string }
   | { kind: "game-event"; charId: string }
   | { kind: "new-participant" }
-  | { kind: "curse-alert"; text: string };
+  | { kind: "first-monster"; charId: string; curseConfirmed?: boolean }
+  | { kind: "curse-alert"; text: string; charId?: string };
 
 export interface GameState {
   screen: ScreenId;
@@ -211,7 +214,7 @@ export type Action =
   | { type: "toggleHalfBlood"; charId: string }
   | { type: "toggleSuperMunchkin"; charId: string }
   | { type: "toggleCurse"; charId: string }
-  | { type: "startBattle"; charId: string }
+  | { type: "startBattle"; charId: string; power?: number }
   | { type: "addHelper"; charId: string }
   | { type: "removeHelper" }
   | { type: "addMonster"; power: number }

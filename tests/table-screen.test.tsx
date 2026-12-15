@@ -66,7 +66,7 @@ describe("TableScreen v0.4", () => {
       .getState()
       .characters.find((c) => c.profileId === store.getState().localPlayerId)!;
 
-    store.dispatch(action.startBattle(hero.id));
+    store.dispatch(action.startBattle(hero.id, 16));
     store.dispatch(action.go("admin"));
     const first = render(<TableScreen />);
     expect(screen.getByText(/бой с монстром силой 16/)).toBeInTheDocument();

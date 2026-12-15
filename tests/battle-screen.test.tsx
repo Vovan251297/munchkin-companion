@@ -14,7 +14,7 @@ function setupBattle(role: "admin" | "player" = "admin", start = true) {
   if (start) {
     const hero = store.getState().characters[0];
     store.dispatch(action.toggleCurse(hero.id));
-    store.dispatch(action.startBattle(hero.id));
+    store.dispatch(action.startBattle(hero.id, 16));
   }
   store.dispatch(action.setRole(role));
   store.dispatch(action.go("battle"));

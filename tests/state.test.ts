@@ -203,7 +203,7 @@ describe("уровень и бонус", () => {
 
 describe("бой", () => {
   it("создаёт бой с одним монстром", () => {
-    const s = run(fresh(), action.startBattle("c1"));
+    const s = run(fresh(), action.startBattle("c1", 16));
     expect(s.battle).not.toBeNull();
     expect(s.battle!.heroId).toBe("c1");
     expect(s.battle!.monsters.length).toBe(1);
@@ -211,14 +211,14 @@ describe("бой", () => {
   });
 
   it("на комнату только один бой", () => {
-    const s = run(fresh(), action.startBattle("c1"), action.startBattle("c2"));
+    const s = run(fresh(), action.startBattle("c1", 16), action.startBattle("c2"));
     expect(s.battle!.heroId).toBe("c1");
   });
 
   it("добавляет помощника и нескольких монстров", () => {
     const s = run(
       fresh(),
-      action.startBattle("c1"),
+      action.startBattle("c1", 16),
       action.addHelper("c2"),
       action.addMonster(10),
       action.addMonster(5),
@@ -230,7 +230,7 @@ describe("бой", () => {
   it("боевые бонус и штраф независимы для сторон", () => {
     const s = run(
       fresh(),
-      action.startBattle("c1"),
+      action.startBattle("c1", 16),
       action.battleMod("heroBonus", 3),
       action.battleMod("heroDebuff", 2),
       action.battleMod("monsterBonus", 1),
@@ -245,7 +245,7 @@ describe("бой", () => {
   it("старт боя не засчитывает исход, а равная разница сил нейтральна", () => {
     const before = fresh();
     const beforeHero = before.characters.find((c) => c.id === "c1")!;
-    const s = run(before, action.startBattle("c1"));
+    const s = run(before, action.startBattle("c1", 16));
     const hero = s.characters.find((c) => c.id === "c1")!;
 
     // Демо-персонаж уже имеет историю: старт боя не должен её менять.
@@ -262,7 +262,7 @@ describe("бой", () => {
   it("завершение боя фиксирует исход вручную и не меняет уровень", () => {
     const before = fresh();
     const beforeHero = before.characters.find((c) => c.id === "c1")!;
-    const s = run(before, action.startBattle("c1"), action.finishBattle("win"));
+    const s = run(before, action.startBattle("c1", 16), action.finishBattle("win"));
     const c = s.characters.find((c) => c.id === "c1")!;
 
     expect(s.battle).toBeNull();
@@ -275,7 +275,7 @@ describe("бой", () => {
     // Админ начинает бой Гимли и добавляет Лютика помощником, затем роли меняются.
     const s = run(
       fresh(),
-      action.startBattle("c1"),
+      action.startBattle("c1", 16),
       action.addHelper("c2"),
       action.setRole("player"),
       action.openProfile("p2"),
@@ -284,25 +284,44 @@ describe("бой", () => {
   });
 
   it("администратор может редактировать помощника в бою", () => {
-    const s = run(fresh(), action.startBattle("c1"), action.addHelper("c2"));
+    const s = run(fresh(), action.startBattle("c1", 16), action.addHelper("c2"));
     expect(canEditIdentity(s, "c2")).toBe(true);
   });
 });
 
 describe("проклятия", () => {
   it("старт боя с проклятым героем показывает блокирующее уведомление", () => {
-    const s = run(fresh(), action.toggleCurse("c1"), action.startBattle("c1"));
+    const s = run(fresh(), action.toggleCurse("c1"), action.startBattle("c1", 16));
     expect(s.modal.kind).toBe("curse-alert");
   });
 
   it("присоединение проклятого помощника показывает уведомление", () => {
-    const s = run(fresh(), action.startBattle("c1"), action.toggleCurse("c2"), action.addHelper("c2"));
+    const s = run(fresh(), action.startBattle("c1", 16), action.toggleCurse("c2"), action.addHelper("c2"));
     expect(s.modal.kind).toBe("curse-alert");
   });
 
   it("флаг снимается только вручную", () => {
     const s = run(fresh(), action.toggleCurse("c1"), action.toggleCurse("c1"));
     expect(s.characters.find((c) => c.id === "c1")?.cursed).toBe(false);
+  });
+});
+
+describe("раса Гном", () => {
+  it("выбирается основной и второй расой, но не дублируется", () => {
+    let s = run(fresh(), action.setRace("c1", "Гном"));
+    expect(s.characters.find((c) => c.id === "c1")?.race).toBe("Гном");
+
+    s = run(s, action.toggleHalfBlood("c1"));
+    s = run(s, action.setRace2("c1", "Гном"));
+    expect(s.characters.find((c) => c.id === "c1")?.race2).toBeNull();
+    expect(s.toast).toBe("Расы не должны повторяться");
+
+    s = run(s, action.setRace2("c1", "Эльф"));
+    expect(s.characters.find((c) => c.id === "c1")?.race2).toBe("Эльф");
+
+    s = run(s, action.setRace("c1", "Эльф"));
+    expect(s.characters.find((c) => c.id === "c1")?.race).toBe("Гном");
+    expect(s.toast).toBe("Расы не должны повторяться");
   });
 });
 
@@ -422,7 +441,7 @@ describe("таймеры, кубик и прочее", () => {
     const beforeHero = before.characters.find((c) => c.id === "c1")!;
     let s = run(
       before,
-      action.startBattle("c1"),
+      action.startBattle("c1", 16),
       action.setTimerSeconds("fight", 20),
       action.resetTimer("fight"),
       action.toggleTimer(),
@@ -516,7 +535,7 @@ describe("сохранение и загрузка", () => {
 
 describe("battleDelta", () => {
   it("считает разницу между сторонами", () => {
-    const s = run(fresh(), action.startBattle("c1"));
+    const s = run(fresh(), action.startBattle("c1", 16));
     expect(battleDelta(s, s.battle!)).toBe(heroTotal(s, s.battle!) - monsterTotal(s.battle!));
   });
 });

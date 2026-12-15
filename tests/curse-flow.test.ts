@@ -89,7 +89,7 @@ describe("единый флаг проклятия", () => {
     expect(reduce(s, action.setBonus("h1", 5), deps)).toBe(s);
     const stepped = reduce(s, action.stepLevel("h1", 1), deps);
     expect(char(stepped, "h1").level).toBe(char(s, "h1").level);
-    expect(reduce(s, action.startBattle("h1"), deps)).toBe(s);
+    expect(reduce(s, action.startBattle("h1", 16), deps)).toBe(s);
     expect(reduce(s, action.toggleTimer(), deps)).toBe(s);
 
     s = reduce(s, action.setGender("h1", "Женский"), deps);
@@ -132,7 +132,7 @@ describe("обязательное подтверждение в бою", () => 
     let s = baseState();
     char(s, "h1").cursed = true;
 
-    s = reduce(s, action.startBattle("h1"), deps);
+    s = reduce(s, action.startBattle("h1", 16), deps);
     expect(s.modal.kind).toBe("curse-alert");
     expect(s.curseAcks).toHaveLength(2);
     expect(s.curseAcks.map((ack) => ack.audience).sort()).toEqual(["admin", "owner"]);
@@ -165,7 +165,7 @@ describe("обязательное подтверждение в бою", () => 
     let s = baseState();
     char(s, "h2").cursed = true;
 
-    s = reduce(s, action.startBattle("h1"), deps);
+    s = reduce(s, action.startBattle("h1", 16), deps);
     expect(s.curseAcks).toHaveLength(0);
 
     s = reduce(s, action.addHelper("h2"), deps);
@@ -189,7 +189,7 @@ describe("обязательное подтверждение в бою", () => 
     const storage = memoryStorage();
     let s = baseState();
     char(s, "h1").cursed = true;
-    s = reduce(s, action.startBattle("h1"), deps);
+    s = reduce(s, action.startBattle("h1", 16), deps);
     const adminAck = viewerCurseAck(s)!;
     s = reduce(s, action.ackCurse(adminAck.id), deps);
     persistState(s, storage);
@@ -225,7 +225,7 @@ describe("завершение боя", () => {
     char(s, "h1").cursed = true;
     char(s, "h2").cursed = true;
 
-    s = reduce(s, action.startBattle("h1"), deps);
+    s = reduce(s, action.startBattle("h1", 16), deps);
     s = reduce(s, action.addHelper("h2"), deps);
     expect(s.curseAcks).toHaveLength(4);
 
@@ -235,7 +235,7 @@ describe("завершение боя", () => {
     expect(char(s, "h1").cursed).toBe(true);
     expect(char(s, "h2").cursed).toBe(true);
 
-    s = reduce(s, action.startBattle("h1"), deps);
+    s = reduce(s, action.startBattle("h1", 16), deps);
     expect(s.curseAcks).toHaveLength(2);
     expect(s.modal.kind).toBe("curse-alert");
   });
@@ -244,13 +244,13 @@ describe("завершение боя", () => {
     const deps = makeDeps();
     let s = baseState();
     s = reduce(s, action.toggleCurse("h1"), deps);
-    s = reduce(s, action.startBattle("h1"), deps);
+    s = reduce(s, action.startBattle("h1", 16), deps);
     s = reduce(s, action.finishBattle("loss"), deps);
     expect(char(s, "h1").cursed).toBe(true);
 
     s = reduce(s, action.toggleCurse("h1"), deps);
     expect(char(s, "h1").cursed).toBe(false);
-    s = reduce(s, action.startBattle("h1"), deps);
+    s = reduce(s, action.startBattle("h1", 16), deps);
     expect(s.curseAcks).toHaveLength(0);
     expect(s.modal.kind).toBe("none");
   });
@@ -265,7 +265,7 @@ describe("проклятие хоста-участника v0.4", () => {
     s.selectedProfileId = s.localPlayerId;
     host.cursed = true;
 
-    s = reduce(s, action.startBattle("h1"), deps);
+    s = reduce(s, action.startBattle("h1", 16), deps);
     expect(s.modal.kind).toBe("curse-alert");
     expect(s.curseAcks).toHaveLength(1);
     expect(s.curseAcks[0]).toMatchObject({
@@ -286,7 +286,7 @@ describe("проклятие хоста-участника v0.4", () => {
     host.profileId = s.localPlayerId;
     host.cursed = true;
 
-    s = reduce(s, action.startBattle("h1"), deps);
+    s = reduce(s, action.startBattle("h1", 16), deps);
     expect(s.curseAcks).toEqual([]);
     expect(s.modal.kind).toBe("none");
 
@@ -312,7 +312,7 @@ describe("проклятие хоста-участника v0.4", () => {
     const level = char(s, "h2").level;
     const bonus = char(s, "h2").bonus;
 
-    s = reduce(s, action.startBattle("h2"), deps);
+    s = reduce(s, action.startBattle("h2", 16), deps);
     expect(s.curseAcks).toHaveLength(2);
     const adminAck = viewerCurseAck(s)!;
     expect(adminAck.audience).toBe("admin");
@@ -337,7 +337,7 @@ describe("проклятие хоста-участника v0.4", () => {
     host.cursed = true;
     char(s, "h2").cursed = true;
 
-    s = reduce(s, action.startBattle("h1"), deps);
+    s = reduce(s, action.startBattle("h1", 16), deps);
     expect(s.curseAcks).toHaveLength(1);
     s = reduce(s, action.addHelper("h2"), deps);
     expect(s.curseAcks).toHaveLength(3);

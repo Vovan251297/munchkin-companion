@@ -119,7 +119,7 @@ describe("SettingsScreen & Tavern Toast (v0.4)", () => {
     const roomBefore = store.getState().roomCode;
     const historyBefore = store.getState().history;
     store.dispatch(action.setLevel(hero.id, 6));
-    store.dispatch(action.startBattle(hero.id));
+    store.dispatch(action.startBattle(hero.id, 16));
     store.dispatch(action.go("settings"));
 
     render(<SettingsScreen />);

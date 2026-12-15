@@ -69,6 +69,7 @@ function makeAdventuringState(): GameState {
     cursed: true,
   });
   state.battle = {
+    id: "battle-1",
     heroId: first.id,
     helperId: second.id,
     monsters: [{ id: "m1", name: "Гоблин", power: 3 }],
@@ -235,7 +236,7 @@ describe("LAN: синхронизация resetParty", () => {
     h.dispatch(action.setLevel(charA.id, 9));
     h.dispatch(action.toggleCurse(charA.id));
     h.dispatch(action.rollDice());
-    h.dispatch(action.startBattle(charA.id));
+    h.dispatch(action.startBattle(charA.id, 16));
     h.host.broadcastState();
 
     const before = client.getState().characters.find((c) => c.profileId === "player-a")!;

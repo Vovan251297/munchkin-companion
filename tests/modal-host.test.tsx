@@ -12,7 +12,7 @@ function setupParty(withBattle = true) {
   store.dispatch(action.startParty());
   if (withBattle) {
     const hero = store.getState().characters[0];
-    store.dispatch(action.startBattle(hero.id));
+    store.dispatch(action.startBattle(hero.id, 16));
   }
 }
 
@@ -55,7 +55,7 @@ describe("ModalHost v0.4", () => {
     setupParty(false);
     const hero = store.getState().characters[0];
     store.dispatch(action.toggleCurse(hero.id));
-    store.dispatch(action.startBattle(hero.id));
+    store.dispatch(action.startBattle(hero.id, 16));
 
     const { container } = render(<ModalHost />);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
@@ -82,6 +82,43 @@ describe("ModalHost v0.4", () => {
     expect(store.getState().battle?.monsters).toHaveLength(2);
     expect(store.getState().battle?.monsters[1].power).toBe(14);
     expect(store.getState().modal.kind).toBe("none");
+  });
+
+  it("first-monster: спрашивает силу, отмена не создаёт бой, подтверждение создаёт бой с введённой силой", async () => {
+    setupParty(false);
+    const hero = store.getState().characters[0];
+    store.dispatch(action.startBattle(hero.id));
+    render(<ModalHost />);
+
+    expect(screen.getByRole("heading", { name: "Первый монстр" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Отмена" }));
+    expect(store.getState().battle).toBeNull();
+
+    store.dispatch(action.startBattle(hero.id));
+    fireEvent.change(await screen.findByLabelText("Точная сила первого монстра"), {
+      target: { value: "7" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Начать бой" }));
+
+    expect(store.getState().battle?.monsters).toHaveLength(1);
+    expect(store.getState().battle?.monsters[0].power).toBe(7);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("проклятый герой: curse-alert показывается до запроса первого монстра", () => {
+    setupParty(false);
+    const hero = store.getState().characters[0];
+    store.dispatch(action.toggleCurse(hero.id));
+    store.dispatch(action.startBattle(hero.id));
+    render(<ModalHost />);
+
+    expect(screen.getByText("Проклятие в бою!")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Первый монстр" })).toBeNull();
+    expect(store.getState().battle).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Понял, учту в бою" }));
+    expect(screen.getByRole("heading", { name: "Первый монстр" })).toBeInTheDocument();
+    expect(store.getState().battle).toBeNull();
   });
 
   it("helper: выбор помощника добавляет его в бой, а проклятый помощник поднимает curse-alert", () => {

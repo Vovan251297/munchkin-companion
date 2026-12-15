@@ -64,7 +64,7 @@ describe("StatsScreen (v0.4 Tavern UI)", () => {
     store.dispatch(action.createRoom("Гимли"));
     store.dispatch(action.startParty());
     const heroId = store.getState().characters[0].id;
-    store.dispatch(action.startBattle(heroId));
+    store.dispatch(action.startBattle(heroId, 16));
     store.dispatch(action.finishBattle("win"));
     store.dispatch(action.recordEvent("stolenGood", heroId));
     store.dispatch(action.setStatsTab("party"));

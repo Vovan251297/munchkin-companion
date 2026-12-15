@@ -48,6 +48,12 @@ describe("CharacterScreen v0.4", () => {
     expect(c.cls2).toBe("Вор");
 
     fireEvent.click(screen.getByRole("button", { name: "Начать бой" }));
+    // Проклятый герой: сначала обязательное предупреждение, бой ещё не создан.
+    expect(store.getState().battle).toBeNull();
+    expect(store.getState().modal.kind).toBe("curse-alert");
+
+    store.dispatch(action.openModal({ kind: "first-monster", charId: c.id, curseConfirmed: true }));
+    store.dispatch(action.startBattle(c.id, 16));
     expect(store.getState().battle?.heroId).toBe(c.id);
     expect(store.getState().screen).toBe("battle");
   });
@@ -74,7 +80,7 @@ describe("CharacterScreen v0.4", () => {
 
   it("обычный игрок во время своего активного боя или при просмотре чужого персонажа видит контролы заблокированными", () => {
     const hero = store.getState().characters.find((x) => x.profileId === store.getState().localPlayerId)!;
-    store.dispatch(action.startBattle(hero.id));
+    store.dispatch(action.startBattle(hero.id, 16));
     store.dispatch(action.setRole("player"));
     store.dispatch(action.openCharacter(hero.id));
     store.dispatch(action.go("character"));

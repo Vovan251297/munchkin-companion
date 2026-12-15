@@ -120,6 +120,7 @@ function requestCurseAcks(
   deps: ReducerDeps,
   char: SessionCharacter,
   participant: "hero" | "helper",
+  skipAudience: "admin" | "owner" | null = null,
 ): void {
   if (!char.cursed) return;
   if (!s.battle) return;
@@ -130,6 +131,8 @@ function requestCurseAcks(
     ? ["admin"]
     : ["admin", "owner"];
   for (const audience of audiences) {
+    // Хост уже подтвердил проклятие до старта боя: не показываем ему alert повторно.
+    if (audience === skipAudience) continue;
     const exists = s.curseAcks.some(
       (ack) =>
         ack.battleKey === key &&
@@ -717,17 +720,44 @@ export function reduce(
 
     case "startBattle": {
       if (state.role !== "admin") return state;
-      if (state.battle) return setToast(cloneState(state), "На комнату только один активный бой");
       const hero = findChar(state, action.charId);
       if (!hero) return state;
+      if (state.battle) return setToast(cloneState(state), "На комнату только один активный бой");
+
+      if (action.power === undefined) {
+        // Первый шаг без создания боя: сначала предупреждение о проклятии,
+        // затем запрос силы первого монстра.
+        const s = cloneState(state);
+        s.modal = hero.cursed
+          ? {
+              kind: "curse-alert",
+              text: `У персонажа ${hero.name} есть проклятие. Изучите карточку перед боем.`,
+              charId: hero.id,
+            }
+          : { kind: "first-monster", charId: hero.id };
+        return s;
+      }
+
+      const monsterPower = Math.round(action.power);
+      if (!Number.isFinite(monsterPower) || monsterPower < 1) {
+        return setToast(cloneState(state), "Введите силу монстра от 1");
+      }
+      // Если хост уже подтвердил проклятие в модалке первого шага,
+      // не показываем ему тот же alert второй раз.
+      const curseConfirmed =
+        state.modal.kind === "first-monster" &&
+        state.modal.charId === hero.id &&
+        state.modal.curseConfirmed === true;
+
       const s = cloneState(state);
       s.timerRunning = false;
       s.timerLeft = s.settings.fightSeconds;
       s.curseAcks = [];
       s.battle = {
+        id: deps.newId(),
         heroId: hero.id,
         helperId: null,
-        monsters: [{ id: deps.newId(), name: "Монстр 1", power: 16 }],
+        monsters: [{ id: deps.newId(), name: "Монстр 1", power: monsterPower }],
         heroBonus: 0,
         heroDebuff: 0,
         monsterBonus: 0,
@@ -736,11 +766,9 @@ export function reduce(
       };
       updateMaxPower(s, hero.id);
       pushEvent(s, deps, `Начат бой персонажа ${hero.name}`, hero.id, "battle");
-      requestCurseAcks(s, deps, hero, "hero");
+      requestCurseAcks(s, deps, hero, "hero", curseConfirmed ? "admin" : null);
       s.screen = "battle";
-      s.modal = hero.cursed
-        ? { kind: "curse-alert", text: `У персонажа ${hero.name} есть проклятие. Изучите карточку перед боем.` }
-        : { kind: "none" };
+      s.modal = { kind: "none" };
       syncCurseModal(s);
       return s;
     }
@@ -1113,7 +1141,10 @@ export const action = {
   toggleHalfBlood: (charId: string): Action => ({ type: "toggleHalfBlood", charId }),
   toggleSuperMunchkin: (charId: string): Action => ({ type: "toggleSuperMunchkin", charId }),
   toggleCurse: (charId: string): Action => ({ type: "toggleCurse", charId }),
-  startBattle: (charId: string): Action => ({ type: "startBattle", charId }),
+  startBattle: (charId: string, power?: number): Action =>
+    power === undefined
+      ? { type: "startBattle", charId }
+      : { type: "startBattle", charId, power },
   addHelper: (charId: string): Action => ({ type: "addHelper", charId }),
   removeHelper: (): Action => ({ type: "removeHelper" }),
   addMonster: (power: number): Action => ({ type: "addMonster", power }),

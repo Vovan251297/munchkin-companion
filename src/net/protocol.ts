@@ -136,16 +136,24 @@ function isCurseAck(value: unknown): value is CurseAck {
   );
 }
 
-function isBattle(value: unknown): value is Battle {
-  return (
-    isRecord(value) &&
-    isString(value.heroId) &&
-    Array.isArray(value.monsters) &&
-    value.monsters.every(
+function parseBattle(value: unknown): Battle | null {
+  if (
+    !isRecord(value) ||
+    !isString(value.heroId) ||
+    !Array.isArray(value.monsters) ||
+    !value.monsters.every(
       (m) => isRecord(m) && isString(m.id) && isString(m.name) && isFiniteNumber(m.power),
-    ) &&
-    isFiniteNumber(value.startedAt)
-  );
+    ) ||
+    !isFiniteNumber(value.startedAt)
+  ) {
+    return null;
+  }
+  const battle = value as unknown as Battle;
+  // Совместимость со старыми снимками без id: ключ боя уже уникален.
+  return {
+    ...battle,
+    id: isString(value.id) && value.id ? value.id : `${battle.heroId}:${battle.startedAt}`,
+  };
 }
 
 function isDiceRoll(value: unknown): value is DiceRoll {
@@ -165,7 +173,7 @@ function parseRoomSnapshot(value: unknown): RoomSnapshot | null {
     !isPartySettings(value.settings) ||
     !Array.isArray(value.characters) ||
     !value.characters.every(isCharacter) ||
-    !(value.battle === null || isBattle(value.battle)) ||
+    !(value.battle === null || parseBattle(value.battle)) ||
     !Array.isArray(value.events) ||
     !value.events.every(isEvent) ||
     !(value.diceValue === null || isFiniteNumber(value.diceValue)) ||
@@ -188,7 +196,7 @@ function parseRoomSnapshot(value: unknown): RoomSnapshot | null {
     partyStarted: snapshot.partyStarted,
     settings: snapshot.settings,
     characters: snapshot.characters,
-    battle: snapshot.battle,
+    battle: value.battle === null ? null : parseBattle(value.battle),
     events: snapshot.events,
     diceValue: snapshot.diceValue,
     diceRoll: snapshot.diceRoll,
@@ -392,6 +400,8 @@ export function extractRoomSnapshot(state: GameState, revision: number): RoomSna
 export function applyRoomSnapshot(localState: GameState, snapshot: RoomSnapshot): GameState {
   const base = cloneState(localState);
   const incoming = structuredClone(snapshot);
+  const previousBattleId = base.battle?.id ?? null;
+  const incomingBattleId = incoming.battle?.id ?? null;
   const next: GameState = {
     ...base,
     // Локальная идентичность и история принадлежат устройству.
@@ -420,7 +430,16 @@ export function applyRoomSnapshot(localState: GameState, snapshot: RoomSnapshot)
   const own = next.characters.find((c) => c.profileId === base.localPlayerId);
   if (own) next.activeCharacterId = own.id;
 
-  if (next.screen === "lobby" && next.partyStarted) next.screen = "player";
+  // Автопереход ровно один раз на старт конкретного боя: только по смене id.
+  // Обновления силы/монстров в том же бою не возвращают игрока с других экранов.
+  if (incomingBattleId && incomingBattleId !== previousBattleId) {
+    next.screen = "battle";
+  } else if (!incomingBattleId && next.screen === "battle") {
+    // Бой завершён или удалён: не оставляем клиента на пустом экране боя.
+    next.screen = next.role === "admin" ? "admin" : "player";
+  } else if (next.screen === "lobby" && next.partyStarted) {
+    next.screen = "player";
+  }
 
   const pending = viewerCurseAck(next);
   if (pending) {

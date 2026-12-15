@@ -370,15 +370,7 @@ function ParticipantModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-function CurseAlertModal({ ack, onAck }: { ack: CurseAck; onAck: () => void }) {
-  const state = useGame();
-  const c = findChar(state, ack.charId);
-  const participant = ack.participant === "hero" ? "герой" : "помощник";
-  const text =
-    ack.audience === "admin"
-      ? `В бою участвует ${participant} ${c?.name ?? "персонаж"} с отметкой проклятия.`
-      : `Ваш персонаж ${c?.name ?? "персонаж"} участвует в бою как ${participant} с отметкой проклятия.`;
-
+function CurseAlertDialog({ text, onAck }: { text: string; onAck: () => void }) {
   return (
     <TavernModal
       title="Проклятие в бою!"
@@ -406,6 +398,82 @@ function CurseAlertModal({ ack, onAck }: { ack: CurseAck; onAck: () => void }) {
   );
 }
 
+function CurseAlertModal({ ack, onAck }: { ack: CurseAck; onAck: () => void }) {
+  const state = useGame();
+  const c = findChar(state, ack.charId);
+  const participant = ack.participant === "hero" ? "герой" : "помощник";
+  const text =
+    ack.audience === "admin"
+      ? `В бою участвует ${participant} ${c?.name ?? "персонаж"} с отметкой проклятия.`
+      : `Ваш персонаж ${c?.name ?? "персонаж"} участвует в бою как ${participant} с отметкой проклятия.`;
+  return <CurseAlertDialog text={text} onAck={onAck} />;
+}
+
+function FirstMonsterModal({ charId, onClose }: { charId: string; onClose: () => void }) {
+  const state = useGame();
+  const dispatch = useDispatch();
+  const hero = findChar(state, charId);
+  const [powerValue, setPowerValue] = useState(1);
+  const [error, setError] = useState<string | undefined>(undefined);
+
+  const setPower = (value: number) => {
+    setPowerValue(Math.max(1, Math.min(999, Math.round(value))));
+    if (error) setError(undefined);
+  };
+
+  const submit = (e?: FormEvent) => {
+    e?.preventDefault();
+    const power = Math.round(powerValue);
+    if (!Number.isFinite(power) || power < 1) {
+      setError("Введите силу монстра от 1");
+      return;
+    }
+    dispatch(action.startBattle(charId, power));
+  };
+
+  return (
+    <TavernModal title="Первый монстр" icon={<MonsterIcon size={18} />} onClose={onClose}>
+      <form className="tavern-modal-form" onSubmit={submit}>
+        <p className="tavern-table-note">
+          {hero ? `${hero.name} вступает в бой. ` : ""}Укажите силу первого монстра.
+        </p>
+        <div className="tavern-modal-field-row">
+          <span className="tavern-setting-label">Сила монстра</span>
+          <TavernStepper
+            label="Сила первого монстра"
+            value={powerValue}
+            min={1}
+            max={999}
+            step={1}
+            onChange={setPower}
+          />
+        </div>
+        <TavernInput
+          id="first-monster-power"
+          type="number"
+          min={1}
+          max={999}
+          aria-label="Точная сила первого монстра"
+          value={String(powerValue)}
+          error={error}
+          onChange={(e) => {
+            const parsed = Number(e.target.value);
+            if (Number.isFinite(parsed) && e.target.value !== "") setPower(parsed);
+          }}
+        />
+        <div className="tavern-modal-actions">
+          <TavernButton variant="primary" size="action" type="submit">
+            Начать бой
+          </TavernButton>
+          <button type="button" className="tavern-modal-cancel" onClick={onClose}>
+            Отмена
+          </button>
+        </div>
+      </form>
+    </TavernModal>
+  );
+}
+
 export function ModalHost() {
   const state = useGame();
   const dispatch = useDispatch();
@@ -418,11 +486,26 @@ export function ModalHost() {
   if (curseAck) {
     return <CurseAlertModal ack={curseAck} onAck={() => dispatch(action.ackCurse(curseAck.id))} />;
   }
-  if (modal.kind === "none" || modal.kind === "curse-alert") return null;
+  if (modal.kind === "curse-alert") {
+    // Предупреждение перед стартом боя: подтверждение открывает ввод первого монстра.
+    const charId = modal.charId;
+    if (!charId) return null;
+    return (
+      <CurseAlertDialog
+        text={modal.text}
+        onAck={() =>
+          dispatch(action.openModal({ kind: "first-monster", charId, curseConfirmed: true }))
+        }
+      />
+    );
+  }
+  if (modal.kind === "none") return null;
 
   switch (modal.kind) {
     case "monster":
       return <MonsterModal editId={modal.editId} onClose={close} />;
+    case "first-monster":
+      return <FirstMonsterModal charId={modal.charId} onClose={close} />;
     case "helper":
       return <HelperModal onClose={close} />;
     case "result":

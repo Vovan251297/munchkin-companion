@@ -41,7 +41,7 @@ describe("справочник эпических правил", () => {
       "Легендарный",
     ]);
     expect(EPIC_ENHANCERS.every((ability) => ability.kind === "enhancer")).toBe(true);
-    expect(EPIC_ABILITIES).toHaveLength(13);
+    expect(EPIC_ABILITIES).toHaveLength(14);
   });
 
   it("даёт официальные названия способностей, включая Приручалу у человека", () => {
@@ -50,6 +50,8 @@ describe("справочник эпических правил", () => {
     expect(getEpicRaceAbility("Дварф")?.title).toBe("Длань господня");
     expect(getEpicRaceAbility("Халфлинг")?.title).toBe("Барыга");
     expect(getEpicRaceAbility("Орк")?.title).toBe("Харчкин");
+    expect(getEpicRaceAbility("Гном")?.title).toBe("Пройдоха");
+    expect(getEpicRaceAbility("Гном")?.description).toContain("две карты сокровищ");
     expect(getEpicClassAbility("Воин")?.title).toBe("Качок");
     expect(getEpicClassAbility("Вор")?.title).toBe("Грабёж средь бела дня");
     expect(getEpicClassAbility("Волшебник")?.title).toBe("Избежитель");
@@ -95,6 +97,15 @@ describe("getCharacterEpicAbilities", () => {
     );
     expect(idsOf(human)).toEqual(["race-human", "class-warrior"]);
     expect(human[0].title).toBe("Приручала");
+
+    const gnome = getCharacterEpicAbilities(
+      epicChar({ race: "Гном", cls: NO_CLASS }),
+      epicSettings,
+    );
+    expect(idsOf(gnome)).toEqual(["race-gnome"]);
+    expect(gnome[0].title).toBe("Пройдоха");
+    expect(getCharacterEpicAbilities({ ...epicChar({ race: "Гном", cls: NO_CLASS }), level: 9 }, epicSettings)).toEqual([]);
+    expect(getCharacterEpicAbilities(epicChar({ race: "Гном", cls: NO_CLASS }), normalSettings)).toEqual([]);
 
     const elfRogue = getCharacterEpicAbilities(
       epicChar({ level: 19, race: "Эльф", cls: "Вор" }),

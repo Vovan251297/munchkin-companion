@@ -89,7 +89,7 @@ describe("HomeScreen v0.4", () => {
 
     const heroId = store.getState().characters[0].id;
     store.dispatch(action.setRole("admin"));
-    store.dispatch(action.startBattle(heroId));
+    store.dispatch(action.startBattle(heroId, 16));
     store.dispatch(action.setRole("player"));
     store.dispatch(action.go("home"));
     rerender(<App />);

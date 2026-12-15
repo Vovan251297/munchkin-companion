@@ -310,6 +310,15 @@ export function normalizeState(partial: Partial<GameState>, base: GameState): Ga
     battle: partial.battle ?? null,
   };
 
+  // Старые сохранения не знали id боя: стабильный синтетический id нужен
+  // для автоперехода клиентов по смене battle.id.
+  if (next.battle && !next.battle.id) {
+    next.battle = {
+      ...next.battle,
+      id: `legacy-${next.battle.heroId}-${next.battle.startedAt}`,
+    };
+  }
+
   // Старые сохранения несут activeTurnId; в v0.4 очереди ходов нет.
   delete (next as unknown as Record<string, unknown>).activeTurnId;
 

@@ -222,7 +222,7 @@ describe("права администратора", () => {
 
   it("нельзя удалить участника активного боя, но можно постороннего", () => {
     const deps = makeDeps();
-    const started = reduce(baseState(), action.startBattle("h1"), deps);
+    const started = reduce(baseState(), action.startBattle("h1", 16), deps);
     expect(started.battle?.heroId).toBe("h1");
 
     const blocked = reduce(started, action.deleteCharacter("h1"), deps);
@@ -257,7 +257,7 @@ describe("права администратора", () => {
 describe("bestMargin", () => {
   it("первая подтверждённая победа фиксирует даже отрицательный перевес", () => {
     const deps = makeDeps();
-    const started = reduce(baseState(), action.startBattle("h1"), deps);
+    const started = reduce(baseState(), action.startBattle("h1", 16), deps);
     // Герой 1 уровня против монстра силой 16.
     const finished = reduce(started, action.finishBattle("win"), deps);
 
@@ -267,39 +267,39 @@ describe("bestMargin", () => {
 
   it("в следующих победах сохраняется наибольший подписанный перевес", () => {
     const deps = makeDeps();
-    let s = reduce(baseState(), action.startBattle("h1"), deps);
+    let s = reduce(baseState(), action.startBattle("h1", 16), deps);
     s = reduce(s, action.finishBattle("win"), deps);
     expect(hero(s).bestMargin).toBe(-15);
 
     // Бонус +10 → перевес -5, он больше прежнего -15.
     s = reduce(s, action.setBonus("h1", 10), deps);
-    s = reduce(s, action.startBattle("h1"), deps);
+    s = reduce(s, action.startBattle("h1", 16), deps);
     s = reduce(s, action.finishBattle("win"), deps);
     expect(hero(s).bestMargin).toBe(-5);
 
     // Бонус +20 → перевес +5.
     s = reduce(s, action.setBonus("h1", 20), deps);
-    s = reduce(s, action.startBattle("h1"), deps);
+    s = reduce(s, action.startBattle("h1", 16), deps);
     s = reduce(s, action.finishBattle("win"), deps);
     expect(hero(s).bestMargin).toBe(5);
 
     // Снова отрицательный перевес не должен затирать лучший результат.
     s = reduce(s, action.setBonus("h1", 0), deps);
-    s = reduce(s, action.startBattle("h1"), deps);
+    s = reduce(s, action.startBattle("h1", 16), deps);
     s = reduce(s, action.finishBattle("win"), deps);
     expect(hero(s).bestMargin).toBe(5);
   });
 
   it("поражение не меняет bestMargin, а первая победа после него пишется напрямую", () => {
     const deps = makeDeps();
-    let s = reduce(baseState(), action.startBattle("h1"), deps);
+    let s = reduce(baseState(), action.startBattle("h1", 16), deps);
     s = reduce(s, action.setBonus("h1", 20), deps);
     s = reduce(s, action.finishBattle("loss"), deps);
     expect(hero(s).bestMargin).toBe(0);
     expect(hero(s).wins).toBe(0);
 
     s = reduce(s, action.setBonus("h1", 0), deps);
-    s = reduce(s, action.startBattle("h1"), deps);
+    s = reduce(s, action.startBattle("h1", 16), deps);
     s = reduce(s, action.finishBattle("win"), deps);
     expect(hero(s).bestMargin).toBe(-15);
   });
@@ -312,7 +312,7 @@ describe("личный максимум силы", () => {
     Object.assign(hero(s), { level: 5, bonus: 3, maxPower: 8 });
     Object.assign(helper(s), { level: 7, bonus: 9, maxPower: 16 });
 
-    let next = reduce(s, action.startBattle("h1"), deps);
+    let next = reduce(s, action.startBattle("h1", 16), deps);
     expect(hero(next).maxPower).toBe(8);
     expect(helper(next).maxPower).toBe(16);
 
@@ -352,7 +352,7 @@ describe("личный максимум силы", () => {
     const deps = makeDeps();
     let s = baseState();
     Object.assign(hero(s), { level: 1, bonus: 0, maxPower: 1 });
-    s = reduce(s, action.startBattle("h1"), deps);
+    s = reduce(s, action.startBattle("h1", 16), deps);
     s = reduce(s, action.battleMod("heroDebuff", 5), deps);
     expect(hero(s).maxPower).toBe(1);
     expect(s.battle?.heroDebuff).toBe(5);

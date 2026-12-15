@@ -106,7 +106,7 @@ describe("CharacterScreen", () => {
 describe("BattleScreen", () => {
   it("степперы меняют модификаторы боя и пересчитывают разницу сил", () => {
     const hero = charByProfile("p1");
-    store.dispatch(action.startBattle(hero.id));
+    store.dispatch(action.startBattle(hero.id, 16));
 
     const started = store.getState().battle!;
     expect(started.heroId).toBe(hero.id);
@@ -138,7 +138,7 @@ describe("BattleScreen", () => {
     store.dispatch(action.setRace2(hero.id, "Эльф"));
     store.dispatch(action.toggleSuperMunchkin(hero.id));
     store.dispatch(action.setClass2(hero.id, "Вор"));
-    store.dispatch(action.startBattle(hero.id));
+    store.dispatch(action.startBattle(hero.id, 16));
 
     const view = render(<BattleScreen />);
     expect(screen.getByTestId("own-battle-card")).toHaveTextContent("Человек / Эльф");
@@ -153,7 +153,7 @@ describe("BattleScreen", () => {
   it("админ продлевает и завершает таймер боя, игрок видит значение без кнопок", () => {
     const hero = charByProfile("p1");
     store.dispatch(action.toggleTimerSetting("fight"));
-    store.dispatch(action.startBattle(hero.id));
+    store.dispatch(action.startBattle(hero.id, 16));
 
     const view = render(<BattleScreen />);
     expect(screen.getByTestId("timer-value")).toHaveTextContent("01:00");

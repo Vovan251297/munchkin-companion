@@ -64,6 +64,7 @@ interface ClientHarness {
   snapshots: RoomSnapshot[];
   getState(): GameState;
   getStatus(): LanStatus;
+  setScreen(screen: GameState["screen"]): void;
 }
 
 type ClientTimingOptions = Partial<
@@ -133,6 +134,9 @@ function makeClient(
     snapshots,
     getState: () => state,
     getStatus: () => session.getStatus(),
+    setScreen: (screen) => {
+      state = { ...state, screen };
+    },
   };
 }
 
@@ -312,7 +316,7 @@ describe("LAN: права игрока", () => {
     expect(JSON.stringify(h.getState())).toBe(before);
     expect(charOf(h.getState(), "player-a").race).toBe("Дварф");
 
-    h.dispatch(action.startBattle(charA.id));
+    h.dispatch(action.startBattle(charA.id, 16));
     h.host.broadcastState();
     const inBattle = JSON.stringify(h.getState());
     a.session.sendIntent({ type: "setRace", charId: charA.id, value: "Орк" });
@@ -331,7 +335,7 @@ describe("LAN: бой, проклятие и кубик", () => {
 
     const charA = charOf(h.getState(), "player-a");
     h.dispatch(action.toggleCurse(charA.id));
-    h.dispatch(action.startBattle(charA.id));
+    h.dispatch(action.startBattle(charA.id, 16));
     h.host.broadcastState();
 
     expect(a.getState().battle?.heroId).toBe(charA.id);
@@ -608,5 +612,44 @@ describe("LAN: регрессии устойчивости связи (Task 061)
 
     sendSpy.mockRestore();
     a.session.stop();
+  });
+
+  it("новый бой один раз переводит клиентов на battle, обновления того же боя не возвращают их с других экранов, а конец боя возвращает на стол", () => {
+    const h = makeHost();
+    const a = makeClient(h.hub, h.roomCode, "player-a", "Игрок A");
+    const b = makeClient(h.hub, h.roomCode, "player-b", "Игрок B");
+    h.dispatch(action.startParty());
+    h.host.broadcastState();
+
+    // Клиенты не на экране боя: его ещё нет.
+    a.setScreen("character");
+    b.setScreen("journal");
+
+    const charA = charOf(h.getState(), "player-a");
+    h.dispatch(action.startBattle(charA.id, 5));
+    h.host.broadcastState();
+
+    expect(a.getState().screen).toBe("battle");
+    expect(b.getState().screen).toBe("battle");
+    const battleId = h.getState().battle!.id;
+
+    // Обновления того же боя не должны перебрасывать игрока обратно.
+    a.setScreen("rules");
+    h.dispatch(action.addMonster(3));
+    h.host.broadcastState();
+    expect(h.getState().battle!.id).toBe(battleId);
+    expect(a.getState().screen).toBe("rules");
+    expect(a.getState().battle!.monsters).toHaveLength(2);
+    expect(b.getState().screen).toBe("battle");
+
+    // Завершение боя: оставшийся на battle возвращается на стол, rules не трогаем.
+    h.dispatch(action.finishBattle("win"));
+    h.host.broadcastState();
+    expect(b.getState().battle).toBeNull();
+    expect(b.getState().screen).toBe("player");
+    expect(a.getState().screen).toBe("rules");
+
+    a.session.stop();
+    b.session.stop();
   });
 });
