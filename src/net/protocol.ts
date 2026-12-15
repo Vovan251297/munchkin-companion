@@ -42,7 +42,13 @@ export interface RoomSnapshot {
   revision: number;
 }
 
-export type RoomClosedReason = "party-deleted";
+export type RoomClosedReason = "party-deleted" | "party-finished";
+
+export interface PartyFinishedPayload {
+  reason: "party-finished";
+  winnerIds: string[];
+  winnerNames: string[];
+}
 
 /** Белый список того, что обычный игрок вправе просить у авторитативного хоста. */
 export type PlayerIntent =
@@ -68,7 +74,13 @@ export type HostMessage =
   | { v: 1; type: "snapshot"; snapshot: RoomSnapshot }
   | { v: 1; type: "error"; code: LanErrorCode; message: string }
   | { v: 1; type: "pong"; rev: number; ts?: number }
-  | { v: 1; type: "roomClosed"; reason: RoomClosedReason };
+  | {
+      v: 1;
+      type: "roomClosed";
+      reason: RoomClosedReason;
+      winnerIds?: string[];
+      winnerNames?: string[];
+    };
 
 export type LanMessage = ClientMessage | HostMessage;
 
@@ -358,10 +370,27 @@ export function parseHostMessage(raw: string): HostMessage | null {
           ...(isFiniteNumber(value.ts) ? { ts: value.ts } : {}),
         };
       }
-      case "roomClosed":
-        return value.reason === "party-deleted"
-          ? { v: LAN_PROTOCOL_VERSION, type: "roomClosed", reason: "party-deleted" }
-          : null;
+      case "roomClosed": {
+        if (value.reason === "party-deleted") {
+          return { v: LAN_PROTOCOL_VERSION, type: "roomClosed", reason: "party-deleted" };
+        }
+        if (value.reason === "party-finished") {
+          const winnerIds = Array.isArray(value.winnerIds)
+            ? value.winnerIds.filter((id): id is string => typeof id === "string")
+            : [];
+          const winnerNames = Array.isArray(value.winnerNames)
+            ? value.winnerNames.filter((n): n is string => typeof n === "string")
+            : [];
+          return {
+            v: LAN_PROTOCOL_VERSION,
+            type: "roomClosed",
+            reason: "party-finished",
+            winnerIds,
+            winnerNames,
+          };
+        }
+        return null;
+      }
       default:
         return null;
     }

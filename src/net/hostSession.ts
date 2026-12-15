@@ -35,7 +35,10 @@ export interface HostSessionOptions {
 export interface HostSession {
   broadcastState(): void;
   /** Сообщает всем подключённым клиентам, что комната закрыта хостом. */
-  closeRoom(reason?: RoomClosedReason): void;
+  closeRoom(
+    reason?: RoomClosedReason,
+    payload?: { winnerIds?: string[]; winnerNames?: string[] },
+  ): void;
   getConnectedPeerIds(): string[];
   getRevision(): number;
   stop(): void;
@@ -200,8 +203,21 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     }
   };
 
-  const closeRoom = (reason: RoomClosedReason = "party-deleted"): void => {
-    const raw = encodeLanMessage({ v: LAN_PROTOCOL_VERSION, type: "roomClosed", reason });
+  const closeRoom = (
+    reason: RoomClosedReason = "party-deleted",
+    payload?: { winnerIds?: string[]; winnerNames?: string[] },
+  ): void => {
+    const raw = encodeLanMessage({
+      v: LAN_PROTOCOL_VERSION,
+      type: "roomClosed",
+      reason,
+      ...(reason === "party-finished"
+        ? {
+            winnerIds: payload?.winnerIds ?? [],
+            winnerNames: payload?.winnerNames ?? [],
+          }
+        : {}),
+    });
     for (const peerId of [...peers.keys()]) safeSend(peerId, raw);
   };
 

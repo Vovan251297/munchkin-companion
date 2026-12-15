@@ -269,6 +269,22 @@ export function SettingsScreen() {
                 {isAdmin && (
                   <div className="tavern-settings-party-item">
                     <TavernButton
+                      variant="primary"
+                      size="action"
+                      fullWidth
+                      onClick={() => dispatch(action.openFinishPartyModal())}
+                    >
+                      Завершить партию
+                    </TavernButton>
+                    <p className="tavern-table-note">
+                      Зафиксирует победителя, сохранит партию в историю и закроет комнату.
+                    </p>
+                  </div>
+                )}
+
+                {isAdmin && (
+                  <div className="tavern-settings-party-item">
+                    <TavernButton
                       variant="parchment"
                       size="action"
                       fullWidth

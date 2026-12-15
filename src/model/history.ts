@@ -36,6 +36,10 @@ export interface SessionHistoryEntry extends SessionCounts {
   comboChoices: Record<string, number>;
   /** Снимок журнала комнаты на момент архивирования: время и автор сохранены. */
   events: EventRecord[];
+  /** Участвовал ли этот профиль в победе завершённой партии. */
+  winner: boolean;
+  /** Имена победителей партии (сохраняются в записи для аудита/отображения). */
+  winnerNames: string[];
 }
 
 /** История по профилям: profileId → завершённые участия в партиях. JSON-сериализуема. */
@@ -47,6 +51,10 @@ export interface ArchiveMeta {
   archivedAt?: number;
   /** Журнал текущей комнаты; сохраняется снимком в каждом участии. */
   events?: readonly EventRecord[];
+  /** Победители завершённой партии (profileId персонажей комнаты). */
+  winnerIds?: readonly string[];
+  /** Имена победителей на момент завершения. */
+  winnerNames?: readonly string[];
 }
 
 /** Текущая партия, которую можно добавить к истории без архивирования. */
@@ -90,15 +98,16 @@ export function makeSessionKey(roomCode: string, sessionCharacterId: string): st
 
 function entryFromCharacter(
   character: SessionCharacter,
-  roomCode: string,
+  meta: ArchiveMeta,
   archivedAt: number,
-  events: readonly EventRecord[],
 ): SessionHistoryEntry {
+  const winnerIds = meta.winnerIds ?? [];
+  const winnerNames = meta.winnerNames ?? [];
   return {
-    sessionKey: makeSessionKey(roomCode, character.id),
+    sessionKey: makeSessionKey(meta.roomCode, character.id),
     profileId: character.profileId,
     sessionCharacterId: character.id,
-    roomCode,
+    roomCode: meta.roomCode,
     name: character.name,
     archivedAt,
     maxPower: character.maxPower,
@@ -118,7 +127,9 @@ function entryFromCharacter(
     classChoices: { ...character.classChoices },
     comboChoices: { ...character.comboChoices },
     // Копия журнала: архив не зависит от очистки активного журнала новой комнаты.
-    events: events.map((event) => ({ ...event })),
+    events: (meta.events ?? []).map((event) => ({ ...event })),
+    winner: winnerIds.includes(character.id),
+    winnerNames: winnerNames.map((name) => String(name)),
   };
 }
 
@@ -135,12 +146,7 @@ export function archiveSession(
   const entries = history[character.profileId] ?? [];
   if (entries.some((entry) => entry.sessionKey === sessionKey)) return history;
 
-  const entry = entryFromCharacter(
-    character,
-    meta.roomCode,
-    meta.archivedAt ?? Date.now(),
-    meta.events ?? [],
-  );
+  const entry = entryFromCharacter(character, meta, meta.archivedAt ?? Date.now());
   return { ...history, [character.profileId]: [...entries, entry] };
 }
 

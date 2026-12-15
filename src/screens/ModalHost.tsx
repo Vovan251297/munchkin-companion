@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type FormEvent, type ReactNode } from "reac
 import { useDispatch, useGame } from "../store/store";
 import { action } from "../model/reducer";
 import { findChar, power, viewerCurseAck } from "../model/state";
-import type { CurseAck, ModalState } from "../model/types";
+import type { CurseAck, ModalState, PartyRoomSummary } from "../model/types";
 import { charDetail } from "./shared";
 import {
   CloseIcon,
@@ -225,6 +225,13 @@ function ResultModal({ onClose }: { onClose: () => void }) {
           onClick={() => dispatch(action.finishBattle("loss"))}
         >
           Победа монстра
+        </TavernButton>
+        <TavernButton
+          variant="parchment"
+          size="action"
+          onClick={() => dispatch(action.finishBattle("monsters-discarded"))}
+        >
+          Монстры скинуты
         </TavernButton>
       </div>
       <button type="button" className="tavern-modal-cancel" onClick={onClose}>
@@ -474,6 +481,117 @@ function FirstMonsterModal({ charId, onClose }: { charId: string; onClose: () =>
   );
 }
 
+function FinishPartyModal({
+  suggestedWinnerIds,
+  triggeredByWinLevel,
+  onClose,
+}: {
+  suggestedWinnerIds: string[];
+  triggeredByWinLevel: boolean;
+  onClose: () => void;
+}) {
+  const state = useGame();
+  const dispatch = useDispatch();
+  const [selected, setSelected] = useState<string[]>(suggestedWinnerIds);
+  const [error, setError] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    setSelected(suggestedWinnerIds);
+  }, [suggestedWinnerIds.join("|")]);
+
+  const toggle = (id: string) => {
+    setError(undefined);
+    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const confirm = () => {
+    if (selected.length === 0) {
+      setError("Выберите хотя бы одного победителя");
+      return;
+    }
+    dispatch(action.finishParty(selected));
+  };
+
+  return (
+    <TavernModal title={triggeredByWinLevel ? "Победный уровень достигнут" : "Завершить партию"} onClose={onClose}>
+      <p className="tavern-table-note">
+        {triggeredByWinLevel
+          ? "Кто победил в этой партии? Можно выбрать несколько победителей."
+          : "Выберите победителя или нескольких победителей, затем завершите партию."}
+      </p>
+      <div className="tavern-modal-list" role="group" aria-label="Победители партии">
+        {state.characters.map((c) => {
+          const checked = selected.includes(c.id);
+          return (
+            <label key={c.id} className="tavern-modal-candidate" style={{ cursor: "pointer" }}>
+              <input
+                type="checkbox"
+                checked={checked}
+                onChange={() => toggle(c.id)}
+                aria-label={`Победитель: ${c.name}`}
+              />
+              <div className="tavern-modal-candidate-info">
+                <div className="tavern-battle-entry-head">
+                  <HeroIcon size={16} />
+                  <span className="tavern-battle-entry-name">{c.name}</span>
+                </div>
+                <span className="tavern-battle-entry-sub">Ур. {c.level} · {charDetail(c)}</span>
+              </div>
+            </label>
+          );
+        })}
+      </div>
+      {error && <p className="tavern-table-note" role="alert">{error}</p>}
+      <div className="tavern-modal-actions">
+        <TavernButton variant="primary" size="action" onClick={confirm}>
+          Завершить партию
+        </TavernButton>
+        <button type="button" className="tavern-modal-cancel" onClick={onClose}>
+          {triggeredByWinLevel ? "Продолжить партию" : "Отмена"}
+        </button>
+      </div>
+    </TavernModal>
+  );
+}
+
+function PartyFinishedModal({
+  winnerNames,
+  roomSummary,
+  onClose,
+}: {
+  winnerNames: string[];
+  roomSummary: PartyRoomSummary;
+  onClose: () => void;
+}) {
+  const dispatch = useDispatch();
+  return (
+    <TavernModal title="Партия завершена" onClose={onClose}>
+      <p className="tavern-table-note">
+        Победитель: <strong>{winnerNames.length > 0 ? winnerNames.join(", ") : "—"}</strong>
+      </p>
+      <p className="tavern-table-note">
+        Комната {roomSummary.roomCode || "—"} · участников: {roomSummary.participants} · боёв: {roomSummary.battles}
+      </p>
+      <div className="tavern-modal-actions">
+        <TavernButton
+          variant="primary"
+          size="action"
+          onClick={() => {
+            dispatch(action.closeModal());
+            dispatch(action.go("stats"));
+            dispatch(action.setStatsTab("all"));
+          }}
+        >
+          История партий
+        </TavernButton>
+        <button type="button" className="tavern-modal-cancel" onClick={onClose}>
+          На главную
+        </button>
+      </div>
+    </TavernModal>
+  );
+}
+
 export function ModalHost() {
   const state = useGame();
   const dispatch = useDispatch();
@@ -516,6 +634,22 @@ export function ModalHost() {
       return <GameEventModal charId={modal.charId} onClose={close} />;
     case "new-participant":
       return <ParticipantModal onClose={close} />;
+    case "finish-party":
+      return (
+        <FinishPartyModal
+          suggestedWinnerIds={modal.suggestedWinnerIds}
+          triggeredByWinLevel={modal.triggeredByWinLevel}
+          onClose={close}
+        />
+      );
+    case "party-finished":
+      return (
+        <PartyFinishedModal
+          winnerNames={modal.winnerNames}
+          roomSummary={modal.roomSummary}
+          onClose={close}
+        />
+      );
     default:
       return null;
   }

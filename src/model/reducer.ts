@@ -170,13 +170,18 @@ function archiveParticipants(
   s: GameState,
   deps: ReducerDeps,
   characters: readonly SessionCharacter[],
+  options: { winnerIds?: readonly string[]; winnerNames?: readonly string[] } = {},
 ): void {
   if (characters.length === 0) return;
   const previous = s.history ?? {};
+  const winnerIds = options.winnerIds ?? [];
+  const winnerNames = options.winnerNames ?? [];
   s.history = archiveCharacters(previous, characters, {
     roomCode: s.roomCode,
     archivedAt: deps.now(),
     events: s.events,
+    winnerIds,
+    winnerNames,
   });
   for (const character of characters) {
     const sessionKey = makeSessionKey(s.roomCode, character.id);
@@ -184,9 +189,25 @@ function archiveParticipants(
       (entry) => entry.sessionKey === sessionKey,
     );
     if (alreadyArchived) continue;
-    const profile = s.profiles.find((p) => p.id === character.profileId);
-    if (profile) profile.plays = (profile.plays ?? 0) + 1;
+    let profile = s.profiles.find((p) => p.id === character.profileId);
+    if (!profile) {
+      profile = { id: character.profileId, name: character.name, plays: 0, wins: 0 };
+      s.profiles.push(profile);
+    }
+    profile.plays = (profile.plays ?? 0) + 1;
+    if (winnerIds.includes(character.id)) profile.wins = (profile.wins ?? 0) + 1;
   }
+}
+
+function defaultWinnerIds(s: GameState): string[] {
+  if (s.characters.length === 0) return [];
+  const maxLevel = Math.max(...s.characters.map((c) => c.level));
+  return s.characters.filter((c) => c.level === maxLevel).map((c) => c.id);
+}
+
+function partyRoomSummary(s: GameState): { roomCode: string; participants: number; battles: number } {
+  const battles = s.events.filter((event) => event.kind === "battle" && event.label.startsWith("Бой ")).length;
+  return { roomCode: s.roomCode, participants: s.characters.length, battles };
 }
 
 /**
@@ -210,6 +231,7 @@ const OUTCOME_LABEL: Record<Outcome, string> = {
   win: "победа игроков",
   loss: "поражение игроков",
   escape: "побег",
+  "monsters-discarded": "монстры скинуты",
 };
 
 export function reduce(
@@ -367,6 +389,73 @@ export function reduce(
       return s;
     }
 
+    case "openFinishPartyModal": {
+      if (state.role !== "admin") return state;
+      if (state.characters.length === 0) return state;
+      const s = cloneState(state);
+      s.modal = {
+        kind: "finish-party",
+        suggestedWinnerIds: defaultWinnerIds(s),
+        triggeredByWinLevel: false,
+      };
+      return s;
+    }
+
+    case "finishParty": {
+      const confirmedByHost = action.confirmedByHost === true;
+      if (state.role !== "admin" && !confirmedByHost) return state;
+      if (state.characters.length === 0) {
+        return setToast(cloneState(state), "Нет активной партии для завершения");
+      }
+      const requestedIds = Array.isArray(action.winnerIds) ? action.winnerIds : [];
+      const uniqueRequested = [...new Set(requestedIds.filter((id): id is string => typeof id === "string" && id.length > 0))];
+      const winners = uniqueRequested
+        .map((id) => findChar(state, id))
+        .filter((c): c is SessionCharacter => c !== undefined);
+      if (winners.length === 0) {
+        return setToast(cloneState(state), "Выберите хотя бы одного победителя");
+      }
+      const winnerIds = winners.map((c) => c.id);
+      const winnerNames =
+        Array.isArray(action.winnerNames) && action.winnerNames.length > 0
+          ? action.winnerNames.filter((n): n is string => typeof n === "string" && n.trim().length > 0)
+          : winners.map((c) => c.name);
+
+      const s = cloneState(state);
+      const summary = partyRoomSummary(s);
+      // Завершение партии закрывает активный бой, если он ещё шёл.
+      if (s.battle) {
+        s.battle = null;
+        s.curseAcks = [];
+        s.timerRunning = false;
+        s.timerLeft = s.settings.turnSeconds;
+      }
+      pushEvent(
+        s,
+        deps,
+        `Партия завершена. Победитель: ${winnerNames.join(", ")}`,
+        "party",
+        "party",
+      );
+      archiveParticipants(s, deps, s.characters, { winnerIds, winnerNames });
+
+      s.roomCode = "";
+      s.partyStarted = false;
+      s.characters = [];
+      s.activeCharacterId = "";
+      s.battle = null;
+      s.curseAcks = [];
+      s.events = [];
+      s.diceValue = null;
+      s.diceRoll = null;
+      s.timerRunning = false;
+      s.timerLeft = s.settings.turnSeconds;
+      s.toast = "";
+      s.screen = "home";
+      s.modal = { kind: "party-finished", winnerNames, roomSummary: summary };
+      return s;
+    }
+
     case "reset-party": {
       // Новая игра тем же составом: комната, LAN-сессия и история не трогаются.
       if (state.role !== "admin") return state;
@@ -500,9 +589,13 @@ export function reduce(
       }
       const s = cloneState(state);
       const target = findChar(s, action.charId)!;
+      const prevLevel = target.level;
       target.level = Math.max(1, target.level + action.delta);
       updateMaxPower(s, target.id);
       pushEvent(s, deps, `${target.name}: уровень изменён на ${target.level}`, target.id, "level");
+      if (prevLevel < s.settings.winLevel && target.level >= s.settings.winLevel) {
+        s.modal = { kind: "finish-party", suggestedWinnerIds: [target.id], triggeredByWinLevel: true };
+      }
       return s;
     }
 
@@ -524,9 +617,13 @@ export function reduce(
       if (!c || state.role !== "admin") return state;
       const s = cloneState(state);
       const target = findChar(s, action.charId)!;
+      const prevLevel = target.level;
       target.level = Math.max(1, Math.round(action.value));
       updateMaxPower(s, target.id);
       pushEvent(s, deps, `${target.name}: уровень установлен ${target.level}`, target.id, "level");
+      if (prevLevel < s.settings.winLevel && target.level >= s.settings.winLevel) {
+        s.modal = { kind: "finish-party", suggestedWinnerIds: [target.id], triggeredByWinLevel: true };
+      }
       return s;
     }
 
@@ -856,6 +953,7 @@ export function reduce(
         if (action.outcome === "win") hero.wins += 1;
         if (action.outcome === "loss") hero.losses += 1;
         if (action.outcome === "escape") hero.escapes += 1;
+        if (action.outcome === "monsters-discarded") hero.otherOutcomes += 1;
         const delta = heroTotal(s, battle) - monsterTotal(battle);
         if (action.outcome === "win") {
           // Первая подтверждённая победа фиксирует перевес даже отрицательным,
@@ -1145,6 +1243,16 @@ export const action = {
     power === undefined
       ? { type: "startBattle", charId }
       : { type: "startBattle", charId, power },
+  openFinishPartyModal: (): Action => ({ type: "openFinishPartyModal" }),
+  finishParty: (
+    winnerIds: string[],
+    options: { winnerNames?: string[]; confirmedByHost?: boolean } = {},
+  ): Action => ({
+    type: "finishParty",
+    winnerIds,
+    ...(options.winnerNames ? { winnerNames: options.winnerNames } : {}),
+    ...(options.confirmedByHost ? { confirmedByHost: true } : {}),
+  }),
   addHelper: (charId: string): Action => ({ type: "addHelper", charId }),
   removeHelper: (): Action => ({ type: "removeHelper" }),
   addMonster: (power: number): Action => ({ type: "addMonster", power }),

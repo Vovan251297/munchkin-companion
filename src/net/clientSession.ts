@@ -29,7 +29,7 @@ export interface ClientSessionOptions {
   onSnapshot: (snapshot: RoomSnapshot) => void;
   onError?: (code: LanErrorCode, message: string) => void;
   onStatusChange?: (status: LanStatus) => void;
-  onRoomClosed?: (reason: RoomClosedReason) => void;
+  onRoomClosed?: (reason: RoomClosedReason, payload?: { winnerIds: string[]; winnerNames: string[] }) => void;
   /** Интервал отправки ping, мс. */
   heartbeatIntervalMs?: number;
   /** Таймаут отсутствия любого пакета от хоста, мс. */
@@ -232,7 +232,10 @@ export function createClientSession(options: ClientSessionOptions): ClientSessio
     scheduleReconnect();
   };
 
-  const handleRoomClosed = (reason: RoomClosedReason): void => {
+  const handleRoomClosed = (
+    reason: RoomClosedReason,
+    payload?: { winnerIds: string[]; winnerNames: string[] },
+  ): void => {
     allowAutoReconnect = false;
     stopped = true;
     userDisconnected = true;
@@ -250,7 +253,7 @@ export function createClientSession(options: ClientSessionOptions): ClientSessio
       opened = false;
     }
     setStatus("disconnected");
-    options.onRoomClosed?.(reason);
+    options.onRoomClosed?.(reason, payload);
   };
 
   const handleMessage = (raw: string): void => {
@@ -299,7 +302,14 @@ export function createClientSession(options: ClientSessionOptions): ClientSessio
       return;
     }
     if (msg.type === "roomClosed") {
-      handleRoomClosed(msg.reason);
+      if (msg.reason === "party-finished") {
+        handleRoomClosed(msg.reason, {
+          winnerIds: msg.winnerIds ?? [],
+          winnerNames: msg.winnerNames ?? [],
+        });
+      } else {
+        handleRoomClosed(msg.reason);
+      }
       return;
     }
     if (msg.type === "pong" && msg.rev > lastRevision && status === "connected") {

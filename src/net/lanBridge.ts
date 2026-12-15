@@ -160,13 +160,30 @@ export function createLanBridge(options: LanBridgeOptions): LanBridge {
     update({ mode: "offline", status: "idle", connectedPeers: 0, lastError: null });
   };
 
-  const handleClientRoomClosed = (reason: RoomClosedReason): void => {
-    if (reason !== "party-deleted") return;
-    // Комнату удалил хост: автопереподключение уже остановлено сессией.
-    teardown();
-    update({ mode: "offline", status: "idle", connectedPeers: 0, lastError: null });
-    store.dispatch(action.deleteParty());
-    store.dispatch(action.toast("Хост удалил партию"));
+  const handleClientRoomClosed = (
+    reason: RoomClosedReason,
+    payload?: { winnerIds: string[]; winnerNames: string[] },
+  ): void => {
+    if (reason === "party-deleted") {
+      // Комнату удалил хост: автопереподключение уже остановлено сессией.
+      teardown();
+      update({ mode: "offline", status: "idle", connectedPeers: 0, lastError: null });
+      store.dispatch(action.deleteParty());
+      store.dispatch(action.toast("Хост удалил партию"));
+      return;
+    }
+    if (reason === "party-finished") {
+      // Хост завершил партию: сохраняем её локально и показываем итог.
+      teardown();
+      update({ mode: "offline", status: "idle", connectedPeers: 0, lastError: null });
+      store.dispatch(
+        action.finishParty(payload?.winnerIds ?? [], {
+          winnerNames: payload?.winnerNames ?? [],
+          confirmedByHost: true,
+        }),
+      );
+      return;
+    }
   };
 
   const startHosting = (endpoint?: string): void => {
@@ -282,7 +299,7 @@ export function createLanBridge(options: LanBridgeOptions): LanBridge {
         update({ lastError: `${code}: ${message}` });
       },
       onStatusChange: (status) => update({ status }),
-      onRoomClosed: (reason) => handleClientRoomClosed(reason),
+      onRoomClosed: (reason, payload) => handleClientRoomClosed(reason, payload),
       heartbeatIntervalMs: options.heartbeatIntervalMs,
       heartbeatTimeoutMs: options.heartbeatTimeoutMs,
       pingIntervalMs: options.pingIntervalMs,
@@ -317,6 +334,36 @@ export function createLanBridge(options: LanBridgeOptions): LanBridge {
           void closeRoom("party-deleted").then(() => store.dispatch(actionArg));
           return;
         }
+      }
+      if (actionType === "finishParty") {
+        if (current.mode === "host" && host) {
+          const winnerIds = Array.isArray((actionArg as { winnerIds?: unknown }).winnerIds)
+            ? ((actionArg as { winnerIds: unknown[] }).winnerIds.filter((id): id is string => typeof id === "string"))
+            : [];
+          const state = store.getState();
+          const validWinnerIds = winnerIds.filter((id) => state.characters.some((c) => c.id === id));
+          if (validWinnerIds.length === 0) {
+            store.dispatch(actionArg);
+            return;
+          }
+          const winnerNames = validWinnerIds
+            .map((id) => state.characters.find((c) => c.id === id)?.name)
+            .filter((name): name is string => typeof name === "string" && name.length > 0);
+          void (async () => {
+            const closingHost = host;
+            closingRoom = true;
+            closingHost?.closeRoom("party-finished", { winnerIds: validWinnerIds, winnerNames });
+            if (roomClosedFlushDelayMs > 0) {
+              await new Promise<void>((resolve) => setTimeout(resolve, roomClosedFlushDelayMs));
+            }
+            teardown();
+            update({ mode: "offline", status: "idle", connectedPeers: 0, lastError: null });
+            store.dispatch({ ...(actionArg as object), winnerIds: validWinnerIds, winnerNames } as Action);
+          })();
+          return;
+        }
+        // Обычный клиент не завершает партию сам; подтверждённое завершение приходит через roomClosed.
+        if (current.mode === "client") return;
       }
       if (current.mode !== "client" || current.status !== "connected") {
         store.dispatch(actionArg);

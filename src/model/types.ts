@@ -4,7 +4,10 @@ import type { SessionHistory } from "./history";
 
 export type Gender = "Мужской" | "Женский" | "Не выбран";
 export type Role = "admin" | "player";
-export type Outcome = "win" | "loss" | "escape";
+/** Исход боя. `monsters-discarded` — монстров сбросили/очаровали/убрали из боя. */
+export type BattleOutcome = "win" | "loss" | "escape" | "monsters-discarded";
+/** Исторический алиас BattleOutcome для существующих экранов и тестов. */
+export type Outcome = BattleOutcome;
 
 export type ScreenId =
   | "home"
@@ -150,7 +153,26 @@ export type ModalState =
   | { kind: "game-event"; charId: string }
   | { kind: "new-participant" }
   | { kind: "first-monster"; charId: string; curseConfirmed?: boolean }
-  | { kind: "curse-alert"; text: string; charId?: string };
+  | { kind: "curse-alert"; text: string; charId?: string }
+  | {
+      kind: "finish-party";
+      /** Кого отметить по умолчанию: игроки с максимальным уровнем или достигший winLevel. */
+      suggestedWinnerIds: string[];
+      /** true, если модалка открыта автоматически при пересечении winLevel. */
+      triggeredByWinLevel: boolean;
+    }
+  | {
+      kind: "party-finished";
+      winnerNames: string[];
+      roomSummary: PartyRoomSummary;
+    };
+
+/** Итоговая сводка завершённой партии для модалки результата. */
+export interface PartyRoomSummary {
+  roomCode: string;
+  participants: number;
+  battles: number;
+}
 
 export interface GameState {
   screen: ScreenId;
@@ -222,6 +244,15 @@ export type Action =
   | { type: "removeMonster"; id: string }
   | { type: "battleMod"; key: BattleModKey; delta: number }
   | { type: "finishBattle"; outcome: Outcome }
+  | { type: "openFinishPartyModal" }
+  | {
+      type: "finishParty";
+      winnerIds: string[];
+      /** Имена из пакета хоста: нужны клиенту, если его снимок комнаты устарел. */
+      winnerNames?: string[];
+      /** Подтверждение хоста по LAN: клиент применяет завершение локально. */
+      confirmedByHost?: boolean;
+    }
   | { type: "markDead"; charId: string }
   | { type: "resetCharacter"; charId: string }
   | { type: "deleteCharacter"; charId: string }

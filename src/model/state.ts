@@ -167,6 +167,9 @@ function normalizeHistoryEntry(value: unknown, profileId: string): SessionHistor
   const sessionKey = String(value.sessionKey ?? "");
   const sessionCharacterId = String(value.sessionCharacterId ?? "");
   if (!sessionKey || !sessionCharacterId) return null;
+  const winnerNames = Array.isArray(value.winnerNames)
+    ? value.winnerNames.filter((n): n is string => typeof n === "string")
+    : [];
   return {
     sessionKey,
     profileId: String(value.profileId ?? profileId),
@@ -190,6 +193,8 @@ function normalizeHistoryEntry(value: unknown, profileId: string): SessionHistor
     classChoices: normalizeCountMap(value.classChoices),
     comboChoices: normalizeCountMap(value.comboChoices),
     events: normalizeEvents(value.events),
+    winner: value.winner === true,
+    winnerNames,
   };
 }
 
@@ -277,6 +282,7 @@ export function normalizeState(partial: Partial<GameState>, base: GameState): Ga
       ...entry,
       profileId: localPlayerId,
       events: entry.events.map((event) => ({ ...event })),
+      winnerNames: [...entry.winnerNames],
     }));
   }
 

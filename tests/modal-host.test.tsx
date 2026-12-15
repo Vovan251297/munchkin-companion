@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 describe("ModalHost v0.4", () => {
-  it("result: рендерит ровно 3 исхода без «Другое завершение» и завершает бой", () => {
+  it("result: рендерит 4 исхода включая «Монстры скинуты» и завершает бой", () => {
     store.dispatch(action.openModal({ kind: "result" }));
     const { rerender } = render(<ModalHost />);
 
@@ -32,6 +32,7 @@ describe("ModalHost v0.4", () => {
     expect(screen.getByRole("button", { name: "Победа игрока" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Смывка" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Победа монстра" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Монстры скинуты" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Другое завершение/i })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Победа игрока" }));
@@ -48,6 +49,12 @@ describe("ModalHost v0.4", () => {
     store.dispatch(action.openModal({ kind: "result" }));
     rerender(<ModalHost />);
     fireEvent.click(screen.getByRole("button", { name: "Победа монстра" }));
+    expect(store.getState().battle).toBeNull();
+
+    setupParty(true);
+    store.dispatch(action.openModal({ kind: "result" }));
+    rerender(<ModalHost />);
+    fireEvent.click(screen.getByRole("button", { name: "Монстры скинуты" }));
     expect(store.getState().battle).toBeNull();
   });
 
