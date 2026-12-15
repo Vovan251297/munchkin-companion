@@ -27,6 +27,7 @@ import {
   findChar,
   heroTotal,
   isBattleParticipant,
+  isThief,
   makeChar,
   MAX_TIMER_SECONDS,
   MAX_WIN_LEVEL,
@@ -1077,6 +1078,22 @@ export function reduce(
       return s;
     }
 
+    case "recordTheft": {
+      const c = findChar(state, action.charId);
+      if (!c || !isThief(c)) return state;
+      // Обычный игрок фиксирует воровство только за своего персонажа;
+      // хост-администратор может отмечать любого Вора.
+      if (state.role !== "admin" && c.profileId !== state.localPlayerId) return state;
+      const s = cloneState(state);
+      const target = findChar(s, action.charId)!;
+      if (action.success) target.stolenGood += 1;
+      else target.stolenBad += 1;
+      const label = action.success ? "воровство — удачно" : "воровство — провал";
+      pushEvent(s, deps, `${target.name}: ${label}`, target.id, "game-event");
+      s.modal = { kind: "none" };
+      return s;
+    }
+
     case "rollDice": {
       const s = cloneState(state);
       const value = 1 + Math.floor(deps.random() * 6);
@@ -1267,6 +1284,7 @@ export const action = {
   deleteCharacter: (charId: string): Action => ({ type: "deleteCharacter", charId }),
   addParticipant: (name: string): Action => ({ type: "addParticipant", name }),
   recordEvent: (key: RareEventKey, charId: string): Action => ({ type: "recordEvent", key, charId }),
+  recordTheft: (charId: string, success: boolean): Action => ({ type: "recordTheft", charId, success }),
   rollDice: (rollerId?: string): Action => ({ type: "rollDice", rollerId }),
   dismissDice: (rollId: string): Action => ({ type: "dismissDice", rollId }),
   toggleTimer: (): Action => ({ type: "toggleTimer" }),

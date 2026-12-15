@@ -418,6 +418,11 @@ export function power(c: SessionCharacter): number {
   return c.level + c.bonus;
 }
 
+/** Класс «Вор» как основной или как второй при активном Суперманчкине. */
+export function isThief(c: SessionCharacter): boolean {
+  return c.cls === "Вор" || (c.superMunchkin && c.cls2 === "Вор");
+}
+
 /**
  * Личная боевая сила участника: его уровень и бонус плюс временные
  * бонус/штраф стороны игроков. Базовая сила второго участника сюда не входит.

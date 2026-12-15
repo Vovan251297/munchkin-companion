@@ -661,4 +661,59 @@ describe("LAN: регрессии удаления партии (Task 061)", () 
 
     net.cleanup();
   });
+
+  it("клиент-Вор синхронизирует удачную и провальную кражу всем участникам", () => {
+    const net = makePartyNetwork(10);
+    const charA = charOf(net.hostStore.getState(), "player-a");
+    net.bridgeA.dispatch(action.setClass(charA.id, "Вор"));
+    expect(charOf(net.hostStore.getState(), "player-a").cls).toBe("Вор");
+
+    // Итент выбирает владельца по персонажу, поэтому маппинг проверяем с состоянием.
+    expect(actionToPlayerIntent(action.recordTheft(charA.id, true), net.storeA.getState())).toEqual({
+      type: "recordTheft",
+      playerId: "player-a",
+      success: true,
+    });
+
+    net.bridgeA.dispatch(action.recordTheft(charA.id, true));
+    expect(charOf(net.hostStore.getState(), "player-a").stolenGood).toBe(1);
+    expect(charOf(net.storeA.getState(), "player-a").stolenGood).toBe(1);
+    expect(charOf(net.storeB.getState(), "player-a").stolenGood).toBe(1);
+    expect(
+      net.hostStore.getState().events.some((e) => e.label === "Игрок A: воровство — удачно"),
+    ).toBe(true);
+    expect(
+      net.storeB.getState().events.some((e) => e.label === "Игрок A: воровство — удачно"),
+    ).toBe(true);
+
+    net.bridgeA.dispatch(action.recordTheft(charA.id, false));
+    expect(charOf(net.hostStore.getState(), "player-a").stolenBad).toBe(1);
+    expect(charOf(net.storeA.getState(), "player-a").stolenBad).toBe(1);
+    expect(charOf(net.storeB.getState(), "player-a").stolenBad).toBe(1);
+    expect(
+      net.storeB.getState().events.some((e) => e.label === "Игрок A: воровство — провал"),
+    ).toBe(true);
+
+    net.cleanup();
+  });
+
+  it("хост отклоняет воровство от клиента-не-Вора и за чужого персонажа", () => {
+    const net = makePartyNetwork(10);
+    const charA = charOf(net.hostStore.getState(), "player-a");
+    const charB = charOf(net.hostStore.getState(), "player-b");
+
+    // Клиент B пытается записать кражу за своего не-Вора.
+    net.bridgeB.dispatch(action.recordTheft(charB.id, true));
+    expect(net.bridgeB.getSnapshot().lastError).toContain("FORBIDDEN");
+    expect(charOf(net.hostStore.getState(), "player-b").stolenGood).toBe(0);
+
+    // Делаем A Вором; клиент B пытается записать кражу чужому персонажу.
+    net.hostStore.dispatch(action.setClass(charA.id, "Вор"));
+    net.bridgeB.dispatch(action.recordTheft(charA.id, true));
+    expect(net.bridgeB.getSnapshot().lastError).toContain("FORBIDDEN");
+    expect(charOf(net.hostStore.getState(), "player-a").stolenGood).toBe(0);
+    expect(charOf(net.storeA.getState(), "player-a").stolenGood).toBe(0);
+
+    net.cleanup();
+  });
 });

@@ -61,7 +61,8 @@ export type PlayerIntent =
   | { type: "toggleSuperMunchkin"; charId: string }
   | { type: "ackCurse"; ackId: string }
   | { type: "rollDice" }
-  | { type: "dismissDice"; rollId: string };
+  | { type: "dismissDice"; rollId: string }
+  | { type: "recordTheft"; playerId: string; success: boolean };
 
 export type ClientMessage =
   | { v: 1; type: "hello"; roomCode: string; playerId: string; playerName: string }
@@ -231,6 +232,7 @@ const INTENT_TYPES: readonly string[] = [
   "ackCurse",
   "rollDice",
   "dismissDice",
+  "recordTheft",
 ];
 
 export function isPlayerIntent(value: unknown): value is PlayerIntent {
@@ -252,6 +254,8 @@ export function isPlayerIntent(value: unknown): value is PlayerIntent {
       return isString(value.rollId);
     case "rollDice":
       return true;
+    case "recordTheft":
+      return isString(value.playerId) && isBoolean(value.success);
     default:
       return false;
   }

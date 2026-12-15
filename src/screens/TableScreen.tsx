@@ -5,6 +5,7 @@ import {
   formatTimer,
   heroTotal,
   isBattleParticipant,
+  isThief,
   monsterTotal,
   power,
 } from "../model/state";
@@ -182,6 +183,16 @@ export function TableScreen() {
                 <GenderGlyph gender={myChar.gender} />
                 <span>{charDetail(myChar)}</span>
               </div>
+
+              {isThief(myChar) && (
+                <button
+                  type="button"
+                  className="tavern-table-chip-btn"
+                  onClick={() => dispatch(action.openModal({ kind: "theft", charId: myChar.id }))}
+                >
+                  <span>Воровство</span>
+                </button>
+              )}
 
               {isAdmin ? (
                 <div className="tavern-table-admin-controls">

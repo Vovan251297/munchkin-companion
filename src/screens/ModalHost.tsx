@@ -332,6 +332,36 @@ function GameEventModal({ charId, onClose }: { charId: string; onClose: () => vo
   );
 }
 
+function TheftModal({ charId, onClose }: { charId: string; onClose: () => void }) {
+  const state = useGame();
+  const dispatch = useDispatch();
+  const c = findChar(state, charId);
+  const record = (success: boolean) => {
+    dispatch(action.recordTheft(charId, success));
+    // У клиента экшен уходит интентом хосту; модалку закрываем локально.
+    dispatch(action.closeModal());
+  };
+
+  return (
+    <TavernModal title="Воровство" onClose={onClose}>
+      <p className="tavern-table-note">
+        {c ? `${c.name}: ` : ""}выберите исход попытки кражи.
+      </p>
+      <div className="tavern-modal-outcomes">
+        <TavernButton variant="primary" size="action" onClick={() => record(true)}>
+          Удачно
+        </TavernButton>
+        <TavernButton variant="parchment" size="action" onClick={() => record(false)}>
+          Провал
+        </TavernButton>
+      </div>
+      <button type="button" className="tavern-modal-cancel" onClick={onClose}>
+        Отмена
+      </button>
+    </TavernModal>
+  );
+}
+
 function ParticipantModal({ onClose }: { onClose: () => void }) {
   const dispatch = useDispatch();
   const [name, setName] = useState("");
@@ -632,6 +662,8 @@ export function ModalHost() {
       return <ActionModal modal={modal} onClose={close} />;
     case "game-event":
       return <GameEventModal charId={modal.charId} onClose={close} />;
+    case "theft":
+      return <TheftModal charId={modal.charId} onClose={close} />;
     case "new-participant":
       return <ParticipantModal onClose={close} />;
     case "finish-party":

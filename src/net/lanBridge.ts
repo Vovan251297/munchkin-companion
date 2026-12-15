@@ -24,8 +24,13 @@ import {
 } from "./nativeLanTransport";
 
 /** Разрешённые игроку действия уходят хосту, всё остальное — локально. */
-export function actionToPlayerIntent(action: Action): PlayerIntent | null {
+export function actionToPlayerIntent(action: Action, state?: GameState): PlayerIntent | null {
   switch (action.type) {
+    case "recordTheft": {
+      const char = state?.characters.find((c) => c.id === action.charId);
+      if (!char) return null;
+      return { type: "recordTheft", playerId: char.profileId, success: action.success };
+    }
     case "setGender":
       return { type: "setGender", charId: action.charId, gender: action.gender };
     case "setRace":
@@ -370,7 +375,7 @@ export function createLanBridge(options: LanBridgeOptions): LanBridge {
         store.dispatch(actionArg);
         return;
       }
-      const intent = actionToPlayerIntent(actionArg);
+      const intent = actionToPlayerIntent(actionArg, store.getState());
       if (!intent) {
         store.dispatch(actionArg);
         return;

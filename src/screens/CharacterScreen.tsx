@@ -4,6 +4,7 @@ import {
   activeChar,
   canEditIdentity,
   isBattleParticipant,
+  isThief,
   power,
 } from "../model/state";
 import { CLASSES, GENDERS, RACES, SECOND_CLASSES } from "../model/constants";
@@ -327,6 +328,16 @@ export function CharacterScreen() {
             />
           )}
         </ParchmentCard>
+
+        {isThief(c) && (isAdmin || c.profileId === state.localPlayerId) && (
+          <TavernButton
+            variant="parchment"
+            size="action"
+            onClick={() => dispatch(action.openModal({ kind: "theft", charId: c.id }))}
+          >
+            Воровство
+          </TavernButton>
+        )}
 
         {isAdmin && state.partyStarted && !state.battle && (
           <TavernButton

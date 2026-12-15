@@ -1,7 +1,7 @@
 // Авторитативный хост комнаты: единственный источник истины для домена.
 // Клиентские интенты проверяются здесь до любого изменения состояния.
 import { action, defaultDeps, type ReducerDeps } from "../model/reducer";
-import { battleKey, cloneState, isBattleParticipant, makeChar } from "../model/state";
+import { battleKey, cloneState, isBattleParticipant, isThief, makeChar } from "../model/state";
 import type { Action, GameState } from "../model/types";
 import {
   LAN_PROTOCOL_VERSION,
@@ -61,6 +61,14 @@ function mapIntent(intent: PlayerIntent, playerId: string, state: GameState): Ac
     if (!ack || ack.acknowledged || ack.audience !== "owner") return null;
     if (ack.ownerProfileId !== playerId || ack.battleKey !== battleKey(state.battle)) return null;
     return action.ackCurse(intent.ackId);
+  }
+
+  if (intent.type === "recordTheft") {
+    // Только владелец и только за персонажа-Вора; иначе — FORBIDDEN.
+    if (intent.playerId !== playerId) return null;
+    const thief = state.characters.find((c) => c.profileId === playerId);
+    if (!thief || !isThief(thief)) return null;
+    return action.recordTheft(thief.id, intent.success);
   }
 
   const char = state.characters.find((c) => c.id === intent.charId);

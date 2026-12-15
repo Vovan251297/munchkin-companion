@@ -151,6 +151,7 @@ export type ModalState =
   | { kind: "result" }
   | { kind: "action"; action: "reset" | "delete"; charId: string }
   | { kind: "game-event"; charId: string }
+  | { kind: "theft"; charId: string }
   | { kind: "new-participant" }
   | { kind: "first-monster"; charId: string; curseConfirmed?: boolean }
   | { kind: "curse-alert"; text: string; charId?: string }
@@ -258,6 +259,7 @@ export type Action =
   | { type: "deleteCharacter"; charId: string }
   | { type: "addParticipant"; name: string }
   | { type: "recordEvent"; key: RareEventKey; charId: string }
+  | { type: "recordTheft"; charId: string; success: boolean }
   | { type: "rollDice"; rollerId?: string }
   | { type: "dismissDice"; rollId: string }
   | { type: "toggleTimer" }
