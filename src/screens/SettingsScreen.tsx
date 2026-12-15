@@ -50,10 +50,14 @@ export function SettingsScreen() {
     setPartyConfirm(null);
   };
 
-  const handleConfirmDeleteParty = () => {
-    lan.disconnectLan();
-    dispatch(action.deleteParty());
+  const handleConfirmDeleteParty = async () => {
     setPartyConfirm(null);
+    if (isAdmin && lan.mode === "host") {
+      await lan.closeRoom("party-deleted");
+    } else {
+      lan.disconnectLan();
+    }
+    dispatch(action.deleteParty());
   };
 
   const handleClearStorage = () => {

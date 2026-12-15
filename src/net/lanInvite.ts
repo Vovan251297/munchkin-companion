@@ -15,6 +15,8 @@ const OFFLINE_LAN: LanApi = {
   startHosting: () => {},
   connectToHost: () => {},
   disconnectLan: () => {},
+  requestSync: () => {},
+  closeRoom: async () => {},
 };
 
 /**

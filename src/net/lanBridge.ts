@@ -1,10 +1,15 @@
 // Связка чистого ядра LAN со стором приложения. Никакого DOM и React здесь нет:
 // React-провайдер живёт в lanContext.tsx и только подписывается на этот bridge.
 import type { Action, GameState } from "../model/types";
+import { action } from "../model/reducer";
 import { generatePlayerId } from "../model/state";
-import { applyRoomSnapshot, type PlayerIntent } from "./protocol";
+import { applyRoomSnapshot, type PlayerIntent, type RoomClosedReason } from "./protocol";
 import { createHostSession, type HostCommand, type HostSession } from "./hostSession";
-import { createClientSession, type ClientSession } from "./clientSession";
+import {
+  createClientSession,
+  type ClientSession,
+  type LanStatus,
+} from "./clientSession";
 import type { LanClientTransport, LanHostTransport } from "./transport";
 import {
   createWebSocketClientTransport,
@@ -61,13 +66,24 @@ export interface LanBridgeOptions {
     onStarted: (info: LanServerStartInfo) => void;
     onError: (message: string) => void;
   }) => LanHostTransport;
+  /** Тайминги heartbeat/переподключения клиента (для тестов). */
+  heartbeatIntervalMs?: number;
+  heartbeatTimeoutMs?: number;
+  pingIntervalMs?: number;
+  pongTimeoutMs?: number;
+  reconnectBaseDelayMs?: number;
+  reconnectDelayMs?: number;
+  reconnectMaxDelayMs?: number;
+  autoReconnect?: boolean;
+  /** Пауза на flush roomClosed перед остановкой сервера, мс. */
+  roomClosedFlushDelayMs?: number;
 }
 
 export type LanMode = "offline" | "host" | "client";
 
 export interface LanState {
   mode: LanMode;
-  status: "idle" | "connecting" | "connected" | "disconnected" | "error";
+  status: LanStatus;
   endpoint: string;
   connectedPeers: number;
   lastError: string | null;
@@ -79,6 +95,9 @@ export interface LanBridge {
   dispatch(action: Action): void;
   startHosting(endpoint?: string): void;
   connectToHost(options: { endpoint: string; roomCode: string; playerName?: string }): void;
+  requestSync(): void;
+  /** Рассылает roomClosed всем клиентам, ждёт flush и останавливает LAN. */
+  closeRoom(reason?: RoomClosedReason): Promise<void>;
   disconnectLan(): void;
   stop(): void;
 }
@@ -97,7 +116,14 @@ export function createLanBridge(options: LanBridgeOptions): LanBridge {
   let client: ClientSession | null = null;
   let unsubscribers: Array<() => void> = [];
   let suppressBroadcast = false;
+  let closingRoom = false;
   let hostGeneration = 0;
+  const roomClosedFlushDelayMs =
+    typeof options.roomClosedFlushDelayMs === "number" &&
+    Number.isFinite(options.roomClosedFlushDelayMs) &&
+    options.roomClosedFlushDelayMs >= 0
+      ? options.roomClosedFlushDelayMs
+      : 120;
 
   const update = (patch: Partial<LanState>): void => {
     current = { ...current, ...patch };
@@ -108,6 +134,7 @@ export function createLanBridge(options: LanBridgeOptions): LanBridge {
     hostGeneration += 1;
     unsubscribers.forEach((unsubscribe) => unsubscribe());
     unsubscribers = [];
+    closingRoom = false;
     client?.stop();
     host?.stop();
     client = null;
@@ -115,8 +142,36 @@ export function createLanBridge(options: LanBridgeOptions): LanBridge {
     suppressBroadcast = false;
   };
 
+  const closeRoom = async (reason: RoomClosedReason = "party-deleted"): Promise<void> => {
+    const generation = hostGeneration;
+    const closingHost = host;
+    if (closingHost && current.mode === "host") {
+      closingRoom = true;
+      closingHost.closeRoom(reason);
+      if (roomClosedFlushDelayMs > 0) {
+        // Даём TCP-фрейму roomClosed уйти до остановки сервера и сокетов.
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, roomClosedFlushDelayMs);
+        });
+      }
+    }
+    if (hostGeneration !== generation) return;
+    teardown();
+    update({ mode: "offline", status: "idle", connectedPeers: 0, lastError: null });
+  };
+
+  const handleClientRoomClosed = (reason: RoomClosedReason): void => {
+    if (reason !== "party-deleted") return;
+    // Комнату удалил хост: автопереподключение уже остановлено сессией.
+    teardown();
+    update({ mode: "offline", status: "idle", connectedPeers: 0, lastError: null });
+    store.dispatch(action.deleteParty());
+    store.dispatch(action.toast("Хост удалил партию"));
+  };
+
   const startHosting = (endpoint?: string): void => {
     teardown();
+    closingRoom = false;
     const generation = hostGeneration;
     const requestedEndpoint = endpoint ?? "";
     update({
@@ -167,7 +222,13 @@ export function createLanBridge(options: LanBridgeOptions): LanBridge {
 
     unsubscribers.push(
       store.subscribe(() => {
-        if (suppressBroadcast) return;
+        if (suppressBroadcast || closingRoom) return;
+        const nextState = store.getState();
+        if (!nextState.roomCode && nextState.characters.length === 0) {
+          // Партию удалили в обход SettingsScreen — всё равно закрываем комнату.
+          void closeRoom("party-deleted");
+          return;
+        }
         host?.broadcastState();
       }),
       transport.onPeerConnect((peerId) => {
@@ -189,6 +250,7 @@ export function createLanBridge(options: LanBridgeOptions): LanBridge {
 
   const connectToHost = (input: { endpoint: string; roomCode: string; playerName?: string }): void => {
     teardown();
+    closingRoom = false;
     const { endpoint, roomCode, playerName } = input;
     update({ mode: "client", status: "connecting", endpoint, connectedPeers: 0, lastError: null });
 
@@ -220,6 +282,15 @@ export function createLanBridge(options: LanBridgeOptions): LanBridge {
         update({ lastError: `${code}: ${message}` });
       },
       onStatusChange: (status) => update({ status }),
+      onRoomClosed: (reason) => handleClientRoomClosed(reason),
+      heartbeatIntervalMs: options.heartbeatIntervalMs,
+      heartbeatTimeoutMs: options.heartbeatTimeoutMs,
+      pingIntervalMs: options.pingIntervalMs,
+      pongTimeoutMs: options.pongTimeoutMs,
+      reconnectBaseDelayMs: options.reconnectBaseDelayMs,
+      reconnectDelayMs: options.reconnectDelayMs,
+      reconnectMaxDelayMs: options.reconnectMaxDelayMs,
+      autoReconnect: options.autoReconnect,
     });
     client.connect();
   };
@@ -232,20 +303,38 @@ export function createLanBridge(options: LanBridgeOptions): LanBridge {
         listeners.delete(listener);
       };
     },
-    dispatch: (action) => {
+    dispatch: (actionArg) => {
+      const actionType = (actionArg as { type: string }).type;
+      if (actionType === "delete-party") {
+        if (current.mode === "client") {
+          // Клиент удаляет партию только у себя; комнату хоста не трогаем.
+          teardown();
+          update({ mode: "offline", status: "idle", connectedPeers: 0, lastError: null });
+          store.dispatch(actionArg);
+          return;
+        }
+        if (current.mode === "host" && host) {
+          void closeRoom("party-deleted").then(() => store.dispatch(actionArg));
+          return;
+        }
+      }
       if (current.mode !== "client" || current.status !== "connected") {
-        store.dispatch(action);
+        store.dispatch(actionArg);
         return;
       }
-      const intent = actionToPlayerIntent(action);
+      const intent = actionToPlayerIntent(actionArg);
       if (!intent) {
-        store.dispatch(action);
+        store.dispatch(actionArg);
         return;
       }
       client?.sendIntent(intent);
     },
     startHosting,
     connectToHost,
+    requestSync: () => {
+      if (current.mode === "client") client?.requestSync();
+    },
+    closeRoom,
     disconnectLan: () => {
       teardown();
       update({

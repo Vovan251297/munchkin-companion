@@ -448,3 +448,152 @@ describe("LanBridge и стор", () => {
     expect(store.getState().characters[0].level).toBe(7);
   });
 });
+
+describe("LAN: регрессии удаления партии (Task 061)", () => {
+  interface PartyNetwork {
+    hub: MemoryLanHub;
+    hostStore: TestStore;
+    storeA: TestStore;
+    storeB: TestStore;
+    hostBridge: LanBridge;
+    bridgeA: LanBridge;
+    bridgeB: LanBridge;
+    cleanup(): void;
+  }
+
+  function makePartyNetwork(flushDelayMs: number): PartyNetwork {
+    const deps = makeDeps();
+    const hub = new MemoryLanHub();
+    const hostStore = makeHostStore(deps);
+    const storeA = makeClientStore("player-a", "Игрок A", deps);
+    const storeB = makeClientStore("player-b", "Игрок B", deps);
+    const hostBridge = createLanBridge({
+      store: hostStore,
+      hostTransportFactory: () => hub.hostTransport,
+      roomClosedFlushDelayMs: flushDelayMs,
+    });
+    const timings = {
+      heartbeatIntervalMs: 10,
+      heartbeatTimeoutMs: 60,
+      reconnectBaseDelayMs: 10,
+      reconnectMaxDelayMs: 20,
+    };
+    const bridgeA = createLanBridge({
+      store: storeA,
+      clientTransportFactory: () => hub.createClientTransport("player-a"),
+      ...timings,
+    });
+    const bridgeB = createLanBridge({
+      store: storeB,
+      clientTransportFactory: () => hub.createClientTransport("player-b"),
+      ...timings,
+    });
+
+    hostBridge.startHosting("memory://host");
+    bridgeA.connectToHost({
+      endpoint: "memory://a",
+      roomCode: hostStore.getState().roomCode,
+      playerName: "Игрок A",
+    });
+    bridgeB.connectToHost({
+      endpoint: "memory://b",
+      roomCode: hostStore.getState().roomCode,
+      playerName: "Игрок B",
+    });
+    hostStore.dispatch(action.startParty());
+
+    return {
+      hub,
+      hostStore,
+      storeA,
+      storeB,
+      hostBridge,
+      bridgeA,
+      bridgeB,
+      cleanup: () => {
+        bridgeA.stop();
+        bridgeB.stop();
+        hostBridge.stop();
+      },
+    };
+  }
+
+  it("удаление партии хостом очищает партию у всех клиентов, выводит на home и не даёт реконнектиться", async () => {
+    const net = makePartyNetwork(30);
+    expect(net.storeA.getState().screen).toBe("player");
+    expect(net.storeB.getState().screen).toBe("player");
+    expect(net.hub.getPeerIds()).toHaveLength(2);
+
+    net.hostBridge.dispatch(action.deleteParty());
+
+    await vi.waitFor(() => {
+      expect(net.hostStore.getState().roomCode).toBe("");
+      expect(net.hostStore.getState().characters).toHaveLength(0);
+    });
+    expect(net.hostBridge.getSnapshot()).toMatchObject({ mode: "offline", status: "idle" });
+
+    for (const store of [net.storeA, net.storeB]) {
+      expect(store.getState().roomCode).toBe("");
+      expect(store.getState().characters).toHaveLength(0);
+      expect(store.getState().screen).toBe("home");
+      expect(store.getState().toast).toBe("Хост удалил партию");
+    }
+    expect(net.bridgeA.getSnapshot()).toMatchObject({ mode: "offline", status: "idle" });
+    expect(net.bridgeB.getSnapshot()).toMatchObject({ mode: "offline", status: "idle" });
+    expect(net.hub.getPeerIds()).toHaveLength(0);
+
+    // Ждём, пока сработали бы таймеры реконнекта/heartbeat: клиенты не возвращаются.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(net.hub.getPeerIds()).toHaveLength(0);
+    expect(net.bridgeA.getSnapshot()).toMatchObject({ mode: "offline", status: "idle" });
+    expect(net.bridgeB.getSnapshot()).toMatchObject({ mode: "offline", status: "idle" });
+    expect(net.storeA.getState().screen).toBe("home");
+    expect(net.storeB.getState().screen).toBe("home");
+    expect(net.storeA.getState().toast).toBe("Хост удалил партию");
+    expect(net.storeB.getState().toast).toBe("Хост удалил партию");
+
+    net.cleanup();
+  });
+
+  it("удаление партии обычным клиентом отключает только его, а партия хоста и других живёт", async () => {
+    const net = makePartyNetwork(20);
+    const hostCharactersBefore = net.hostStore.getState().characters.length;
+    expect(net.hub.getPeerIds()).toHaveLength(2);
+
+    // SettingsScreen обычного клиента: локальное удаление без закрытия комнаты хоста.
+    net.bridgeA.disconnectLan();
+    net.bridgeA.dispatch(action.deleteParty());
+
+    expect(net.storeA.getState().roomCode).toBe("");
+    expect(net.storeA.getState().characters).toHaveLength(0);
+    expect(net.storeA.getState().screen).toBe("home");
+    expect(net.bridgeA.getSnapshot()).toMatchObject({ mode: "offline", status: "idle" });
+    expect(net.hub.getPeerIds()).toEqual(["player-b"]);
+
+    expect(net.hostBridge.getSnapshot()).toMatchObject({
+      mode: "host",
+      status: "connected",
+      connectedPeers: 1,
+    });
+    expect(net.hostStore.getState().roomCode).not.toBe("");
+    expect(net.hostStore.getState().partyStarted).toBe(true);
+    expect(net.hostStore.getState().characters).toHaveLength(hostCharactersBefore);
+    expect(net.storeB.getState().roomCode).toBe(net.hostStore.getState().roomCode);
+    expect(net.storeB.getState().screen).toBe("player");
+    expect(net.storeB.getState().characters).toHaveLength(hostCharactersBefore);
+    expect(net.bridgeB.getSnapshot()).toMatchObject({ mode: "client", status: "connected" });
+
+    // Партия хоста продолжает синхронизироваться со вторым клиентом.
+    const hostCharId = net.hostStore.getState().characters[0].id;
+    net.hostStore.dispatch(action.setLevel(hostCharId, 6));
+    expect(net.storeB.getState().characters.find((c) => c.id === hostCharId)?.level).toBe(6);
+
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(net.hub.getPeerIds()).toEqual(["player-b"]);
+    expect(net.bridgeA.getSnapshot()).toMatchObject({ mode: "offline", status: "idle" });
+    expect(net.hostStore.getState().partyStarted).toBe(true);
+    expect(net.storeB.getState().screen).toBe("player");
+
+    net.cleanup();
+  });
+});

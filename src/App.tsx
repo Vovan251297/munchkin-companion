@@ -155,14 +155,32 @@ function AppContent() {
     return () => clearInterval(id);
   }, [state.timerRunning, dispatch]);
 
-  // Сброс старого тоста при переходе на другой экран.
+  // Сброс старого тоста при переходе на другой экран. Уведомление о закрытии
+  // комнаты хостом не сбрасываем: оно появляется одновременно с переходом на home.
   const prevScreenRef = useRef(state.screen);
   useEffect(() => {
     if (prevScreenRef.current !== state.screen) {
       prevScreenRef.current = state.screen;
-      if (state.toast) dispatch(action.clearToast());
+      if (state.toast && state.toast !== "Хост удалил партию") dispatch(action.clearToast());
     }
   }, [state.screen, state.toast, dispatch]);
+
+  // Возврат приложения/вкладки на передний план: запрашиваем полный снимок,
+  // а если соединение успело умереть — клиент запускает переподключение.
+  const requestSyncRef = useRef(lan.requestSync);
+  requestSyncRef.current = lan.requestSync;
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") requestSyncRef.current();
+    };
+    const onOnline = () => requestSyncRef.current();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("online", onOnline);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("online", onOnline);
+    };
+  }, []);
 
   // Автосброс тоста.
   useEffect(() => {

@@ -12,6 +12,7 @@ import {
   type ClientMessage,
   type LanErrorCode,
   type PlayerIntent,
+  type RoomClosedReason,
   type RoomSnapshot,
 } from "./protocol";
 import type { LanHostTransport } from "./transport";
@@ -33,6 +34,8 @@ export interface HostSessionOptions {
 
 export interface HostSession {
   broadcastState(): void;
+  /** Сообщает всем подключённым клиентам, что комната закрыта хостом. */
+  closeRoom(reason?: RoomClosedReason): void;
   getConnectedPeerIds(): string[];
   getRevision(): number;
   stop(): void;
@@ -89,19 +92,53 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const peers = new Map<string, string>();
   let revision = 0;
 
+  const dropPeer = (peerId: string): void => {
+    peers.delete(peerId);
+    try {
+      transport.disconnect(peerId);
+    } catch {
+      // Транспорт мог уже закрыть сокет самостоятельно.
+    }
+  };
+
+  /**
+   * Отправка одному пиру никогда не должна ронять цикл рассылки остальным:
+   * при ошибке записи проблемный сокет закрывается и удаляется из комнаты.
+   */
+  const safeSend = (peerId: string, raw: string): boolean => {
+    try {
+      transport.sendTo(peerId, raw);
+      return true;
+    } catch {
+      dropPeer(peerId);
+      return false;
+    }
+  };
+
   const sendError = (peerId: string, code: LanErrorCode, message: string): void => {
-    transport.sendTo(peerId, encodeLanMessage({ v: LAN_PROTOCOL_VERSION, type: "error", code, message }));
+    safeSend(
+      peerId,
+      encodeLanMessage({ v: LAN_PROTOCOL_VERSION, type: "error", code, message }),
+    );
   };
 
   const sendSnapshot = (peerId: string, snapshot: RoomSnapshot): void => {
-    transport.sendTo(peerId, encodeLanMessage({ v: LAN_PROTOCOL_VERSION, type: "snapshot", snapshot }));
+    safeSend(
+      peerId,
+      encodeLanMessage({ v: LAN_PROTOCOL_VERSION, type: "snapshot", snapshot }),
+    );
+  };
+
+  const sendCurrentSnapshot = (peerId: string): void => {
+    const snapshot = extractRoomSnapshot(getState(), revision);
+    sendSnapshot(peerId, snapshot);
   };
 
   const broadcastState = (): void => {
     revision += 1;
     const snapshot = extractRoomSnapshot(getState(), revision);
     const raw = encodeLanMessage({ v: LAN_PROTOCOL_VERSION, type: "snapshot", snapshot });
-    for (const peerId of peers.keys()) transport.sendTo(peerId, raw);
+    for (const peerId of [...peers.keys()]) safeSend(peerId, raw);
   };
 
   const handleHello = (
@@ -111,7 +148,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     const current = getState();
     if (msg.roomCode.trim().toUpperCase() !== current.roomCode.trim().toUpperCase()) {
       sendError(peerId, "WRONG_ROOM_CODE", "Неверный код комнаты");
-      transport.disconnect(peerId);
+      dropPeer(peerId);
       return;
     }
     // Пустой playerId нельзя превращать в «анонимного» владельца персонажа:
@@ -119,7 +156,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     // анонимов получили бы общий profileId "".
     if (!msg.playerId.trim()) {
       sendError(peerId, "FORBIDDEN", "Не указан идентификатор игрока");
-      transport.disconnect(peerId);
+      dropPeer(peerId);
       return;
     }
 
@@ -147,7 +184,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     peers.set(peerId, msg.playerId);
     revision += 1;
     const snapshot = extractRoomSnapshot(getState(), revision);
-    transport.sendTo(
+    const welcomeSent = safeSend(
       peerId,
       encodeLanMessage({
         v: LAN_PROTOCOL_VERSION,
@@ -157,9 +194,15 @@ export function createHostSession(options: HostSessionOptions): HostSession {
         snapshot,
       }),
     );
-    for (const other of peers.keys()) {
+    if (!welcomeSent) return;
+    for (const other of [...peers.keys()]) {
       if (other !== peerId) sendSnapshot(other, snapshot);
     }
+  };
+
+  const closeRoom = (reason: RoomClosedReason = "party-deleted"): void => {
+    const raw = encodeLanMessage({ v: LAN_PROTOCOL_VERSION, type: "roomClosed", reason });
+    for (const peerId of [...peers.keys()]) safeSend(peerId, raw);
   };
 
   const handleMessage = (peerId: string, raw: string): void => {
@@ -175,7 +218,23 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     }
 
     if (msg.type === "ping") {
-      transport.sendTo(peerId, encodeLanMessage({ v: LAN_PROTOCOL_VERSION, type: "pong", ts: msg.ts }));
+      const pongSent = safeSend(
+        peerId,
+        encodeLanMessage({
+          v: LAN_PROTOCOL_VERSION,
+          type: "pong",
+          rev: revision,
+          ...(msg.ts !== undefined ? { ts: msg.ts } : {}),
+        }),
+      );
+      if (!pongSent) return;
+      if (msg.lastRev !== undefined && msg.lastRev !== revision) {
+        sendCurrentSnapshot(peerId);
+      }
+      return;
+    }
+    if (msg.type === "syncRequest") {
+      sendCurrentSnapshot(peerId);
       return;
     }
     if (msg.type === "hello") {
@@ -207,6 +266,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
   return {
     broadcastState,
+    closeRoom,
     getConnectedPeerIds: () => [...peers.keys()],
     getRevision: () => revision,
     stop: () => {

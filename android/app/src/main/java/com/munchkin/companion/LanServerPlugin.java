@@ -33,6 +33,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -45,6 +46,7 @@ public class LanServerPlugin extends Plugin {
     private static final int DEFAULT_PORT = 8787;
     private static final int MAX_HEADER_BYTES = 8192;
     private static final int MAX_PAYLOAD_BYTES = 8 * 1024 * 1024;
+    private static final int MAX_OUTBOUND_QUEUE = 256;
 
     private static final int OPCODE_TEXT = 0x1;
     private static final int OPCODE_CLOSE = 0x8;
@@ -178,13 +180,13 @@ public class LanServerPlugin extends Plugin {
             call.reject("Пир не найден", "PEER_NOT_FOUND");
             return;
         }
-        try {
-            sendFrame(conn, OPCODE_TEXT, payload.getBytes(StandardCharsets.UTF_8));
-            call.resolve();
-        } catch (IOException error) {
-            emitError("Ошибка отправки пиру: " + error.getMessage());
-            call.reject("Ошибка отправки пиру", error);
+        if (!enqueueFrame(conn, OPCODE_TEXT, payload.getBytes(StandardCharsets.UTF_8))) {
+            emitError("Ошибка отправки пиру: соединение переполнено или закрыто");
+            conn.close();
+            call.reject("Ошибка отправки пиру", "PEER_NOT_FOUND");
+            return;
         }
+        call.resolve();
     }
 
     @PluginMethod
@@ -198,8 +200,11 @@ public class LanServerPlugin extends Plugin {
         for (ClientConn conn : new ArrayList<>(clients.values())) {
             if (conn.closed.get()) continue;
             try {
-                sendFrame(conn, OPCODE_TEXT, data);
-            } catch (IOException error) {
+                if (!enqueueFrame(conn, OPCODE_TEXT, data)) {
+                    emitError("Ошибка рассылки пиру: соединение переполнено или закрыто");
+                    conn.close();
+                }
+            } catch (RuntimeException error) {
                 emitError("Ошибка рассылки пиру: " + error.getMessage());
                 conn.close();
             }
@@ -216,12 +221,9 @@ public class LanServerPlugin extends Plugin {
         }
         ClientConn conn = clients.get(peerId);
         if (conn != null) {
-            try {
-                sendFrame(conn, OPCODE_CLOSE, new byte[0]);
-            } catch (IOException ignored) {
-                // Сокет уже закрыт — всё равно удаляем пира.
-            }
-            conn.close();
+            // Сначала отдаём уже поставленные в очередь кадры (например, error),
+            // затем закрываем соединение после кадра CLOSE.
+            if (!enqueueFrame(conn, OPCODE_CLOSE, new byte[0], true)) conn.close();
         }
         call.resolve();
     }
@@ -266,6 +268,7 @@ public class LanServerPlugin extends Plugin {
                     }
                     ClientConn conn = new ClientConn(client);
                     clients.put(conn.peerId, conn);
+                    conn.startWriter();
                     JSObject data = new JSObject();
                     data.put("peerId", conn.peerId);
                     notifyListeners("peerConnect", data);
@@ -341,11 +344,11 @@ public class LanServerPlugin extends Plugin {
                 if (frame == null) break;
 
                 if (frame.opcode == OPCODE_CLOSE) {
-                    sendFrame(conn, OPCODE_CLOSE, new byte[0]);
+                    enqueueFrame(conn, OPCODE_CLOSE, new byte[0], true);
                     break;
                 }
                 if (frame.opcode == OPCODE_PING) {
-                    sendFrame(conn, OPCODE_PONG, frame.payload);
+                    if (!enqueueFrame(conn, OPCODE_PONG, frame.payload)) break;
                     continue;
                 }
                 if (frame.opcode == OPCODE_PONG || frame.opcode != OPCODE_TEXT) continue;
@@ -400,7 +403,38 @@ public class LanServerPlugin extends Plugin {
         return buffer;
     }
 
-    private void sendFrame(ClientConn conn, int opcode, byte[] payload) throws IOException {
+    private boolean enqueueFrame(ClientConn conn, int opcode, byte[] payload) {
+        return enqueueFrame(conn, opcode, payload, false);
+    }
+
+    /**
+     * Кадры пишутся в отдельном потоке на каждого клиента. Медленный или мёртвый
+     * сокет не блокирует вызывающий поток и не задерживает рассылку остальным.
+     */
+    private boolean enqueueFrame(ClientConn conn, int opcode, byte[] payload, boolean closeAfter) {
+        if (conn.closed.get()) return false;
+        return conn.outgoing.offer(new OutboundFrame(opcode, payload, closeAfter));
+    }
+
+    private void writerLoop(ClientConn conn) {
+        try {
+            while (!conn.closed.get()) {
+                OutboundFrame frame = conn.outgoing.take();
+                writeFrame(conn, frame.opcode, frame.payload);
+                if (frame.closeAfter) break;
+            }
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+        } catch (IOException error) {
+            if (!conn.closed.get()) emitError("Ошибка отправки пиру: " + error.getMessage());
+        } catch (RuntimeException error) {
+            if (!conn.closed.get()) emitError("Ошибка отправки пиру: " + error.getMessage());
+        } finally {
+            conn.close();
+        }
+    }
+
+    private void writeFrame(ClientConn conn, int opcode, byte[] payload) throws IOException {
         ByteArrayOutputStream frame = new ByteArrayOutputStream();
         frame.write(0x80 | opcode);
         int length = payload.length;
@@ -498,13 +532,28 @@ public class LanServerPlugin extends Plugin {
         }
     }
 
+    private static final class OutboundFrame {
+        final int opcode;
+        final byte[] payload;
+        final boolean closeAfter;
+
+        OutboundFrame(int opcode, byte[] payload, boolean closeAfter) {
+            this.opcode = opcode;
+            this.payload = payload;
+            this.closeAfter = closeAfter;
+        }
+    }
+
     private final class ClientConn {
         final String peerId;
         final Socket socket;
         final InputStream in;
         final OutputStream out;
+        final LinkedBlockingQueue<OutboundFrame> outgoing =
+            new LinkedBlockingQueue<>(MAX_OUTBOUND_QUEUE);
         final AtomicBoolean closed = new AtomicBoolean(false);
         volatile Thread reader;
+        volatile Thread writer;
 
         ClientConn(Socket socket) throws IOException {
             this.peerId = UUID.randomUUID().toString();
@@ -513,9 +562,21 @@ public class LanServerPlugin extends Plugin {
             this.out = socket.getOutputStream();
         }
 
+        void startWriter() {
+            Thread thread = new Thread(() -> LanServerPlugin.this.writerLoop(this), "lan-writer-" + peerId);
+            thread.setDaemon(true);
+            writer = thread;
+            thread.start();
+        }
+
         void close() {
             if (!closed.compareAndSet(false, true)) return;
             clients.remove(peerId);
+            outgoing.clear();
+            Thread writerThread = writer;
+            if (writerThread != null && writerThread != Thread.currentThread()) {
+                writerThread.interrupt();
+            }
             try {
                 socket.close();
             } catch (IOException ignored) {

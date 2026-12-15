@@ -93,6 +93,11 @@ export function createNativeLanHostTransport(
     void pending.catch(reportError);
   };
 
+  const dropPeer = (peerId: string): void => {
+    if (!peers.delete(peerId)) return;
+    disconnectEvents.emit(peerId);
+  };
+
   const listen = (eventName: string, handler: (data: Record<string, unknown>) => void): void => {
     try {
       const pending = plugin.addListener(eventName, handler);
@@ -145,7 +150,16 @@ export function createNativeLanHostTransport(
     },
     sendTo: (peerId, raw) => {
       if (!started) return;
-      safely(plugin.sendTo({ peerId, payload: raw }));
+      try {
+        void plugin.sendTo({ peerId, payload: raw }).catch((error) => {
+          // Мёртвый пир больше не должен участвовать в следующих рассылках.
+          reportError(error);
+          dropPeer(peerId);
+        });
+      } catch (error) {
+        reportError(error);
+        dropPeer(peerId);
+      }
     },
     broadcast: (raw) => {
       if (!started) return;

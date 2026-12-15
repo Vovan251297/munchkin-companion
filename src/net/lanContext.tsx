@@ -10,6 +10,7 @@ import {
 } from "react";
 import type { Action } from "../model/types";
 import { DispatchContext, store } from "../store/store";
+import type { RoomClosedReason } from "./protocol";
 import { createLanBridge, type LanBridge, type LanState } from "./lanBridge";
 
 export interface LanApi extends LanState {
@@ -20,6 +21,10 @@ export interface LanApi extends LanState {
     playerName?: string,
   ): void;
   disconnectLan(): void;
+  /** Запрашивает полный снимок или переподключается, если сокет мёртв. */
+  requestSync(): void;
+  /** Закрывает LAN-комнату для всех клиентов (удаление партии хостом). */
+  closeRoom(reason?: RoomClosedReason): Promise<void>;
 }
 
 const LanContext = createContext<LanApi | null>(null);
@@ -44,6 +49,8 @@ export function LanProvider({ children }: { children: ReactNode }) {
         bridge.connectToHost(options);
       },
       disconnectLan: () => bridge.disconnectLan(),
+      requestSync: () => bridge.requestSync(),
+      closeRoom: (reason) => bridge.closeRoom(reason),
     }),
     [bridge, state],
   );

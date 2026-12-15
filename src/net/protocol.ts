@@ -36,8 +36,13 @@ export interface RoomSnapshot {
   curseAcks: CurseAck[];
   timerRunning: boolean;
   timerLeft: number;
+  /** Монотонный номер ревизии состояния комнаты на хосте. */
+  rev: number;
+  /** @deprecated Алиас `rev` для обратной совместимости. */
   revision: number;
 }
+
+export type RoomClosedReason = "party-deleted";
 
 /** Белый список того, что обычный игрок вправе просить у авторитативного хоста. */
 export type PlayerIntent =
@@ -55,13 +60,15 @@ export type PlayerIntent =
 export type ClientMessage =
   | { v: 1; type: "hello"; roomCode: string; playerId: string; playerName: string }
   | { v: 1; type: "intent"; playerId: string; intent: PlayerIntent }
-  | { v: 1; type: "ping"; ts: number };
+  | { v: 1; type: "ping"; ts?: number; lastRev?: number }
+  | { v: 1; type: "syncRequest" };
 
 export type HostMessage =
   | { v: 1; type: "welcome"; roomCode: string; playerId: string; snapshot: RoomSnapshot }
   | { v: 1; type: "snapshot"; snapshot: RoomSnapshot }
   | { v: 1; type: "error"; code: LanErrorCode; message: string }
-  | { v: 1; type: "pong"; ts: number };
+  | { v: 1; type: "pong"; rev: number; ts?: number }
+  | { v: 1; type: "roomClosed"; reason: RoomClosedReason };
 
 export type LanMessage = ClientMessage | HostMessage;
 
@@ -150,25 +157,47 @@ function isDiceRoll(value: unknown): value is DiceRoll {
   );
 }
 
-function isRoomSnapshot(value: unknown): value is RoomSnapshot {
-  return (
-    isRecord(value) &&
-    isString(value.roomCode) &&
-    isBoolean(value.partyStarted) &&
-    isPartySettings(value.settings) &&
-    Array.isArray(value.characters) &&
-    value.characters.every(isCharacter) &&
-    (value.battle === null || isBattle(value.battle)) &&
-    Array.isArray(value.events) &&
-    value.events.every(isEvent) &&
-    (value.diceValue === null || isFiniteNumber(value.diceValue)) &&
-    (value.diceRoll === null || isDiceRoll(value.diceRoll)) &&
-    Array.isArray(value.curseAcks) &&
-    value.curseAcks.every(isCurseAck) &&
-    isBoolean(value.timerRunning) &&
-    isFiniteNumber(value.timerLeft) &&
-    isFiniteNumber(value.revision)
-  );
+function parseRoomSnapshot(value: unknown): RoomSnapshot | null {
+  if (
+    !isRecord(value) ||
+    !isString(value.roomCode) ||
+    !isBoolean(value.partyStarted) ||
+    !isPartySettings(value.settings) ||
+    !Array.isArray(value.characters) ||
+    !value.characters.every(isCharacter) ||
+    !(value.battle === null || isBattle(value.battle)) ||
+    !Array.isArray(value.events) ||
+    !value.events.every(isEvent) ||
+    !(value.diceValue === null || isFiniteNumber(value.diceValue)) ||
+    !(value.diceRoll === null || isDiceRoll(value.diceRoll)) ||
+    !Array.isArray(value.curseAcks) ||
+    !value.curseAcks.every(isCurseAck) ||
+    !isBoolean(value.timerRunning) ||
+    !isFiniteNumber(value.timerLeft)
+  ) {
+    return null;
+  }
+  const hasRev = isFiniteNumber(value.rev);
+  const hasLegacyRevision = isFiniteNumber(value.revision);
+  if (!hasRev && !hasLegacyRevision) return null;
+  const rev = hasRev ? (value.rev as number) : (value.revision as number);
+  const revision = hasLegacyRevision ? (value.revision as number) : rev;
+  const snapshot = value as unknown as RoomSnapshot;
+  return {
+    roomCode: snapshot.roomCode,
+    partyStarted: snapshot.partyStarted,
+    settings: snapshot.settings,
+    characters: snapshot.characters,
+    battle: snapshot.battle,
+    events: snapshot.events,
+    diceValue: snapshot.diceValue,
+    diceRoll: snapshot.diceRoll,
+    curseAcks: snapshot.curseAcks,
+    timerRunning: snapshot.timerRunning,
+    timerLeft: snapshot.timerLeft,
+    rev,
+    revision,
+  };
 }
 
 const INTENT_TYPES: readonly string[] = [
@@ -248,10 +277,18 @@ export function parseClientMessage(raw: string): ClientMessage | null {
               intent: value.intent,
             }
           : null;
-      case "ping":
-        return isFiniteNumber(value.ts)
-          ? { v: LAN_PROTOCOL_VERSION, type: "ping", ts: value.ts }
-          : null;
+      case "ping": {
+        if (value.ts !== undefined && !isFiniteNumber(value.ts)) return null;
+        if (value.lastRev !== undefined && !isFiniteNumber(value.lastRev)) return null;
+        return {
+          v: LAN_PROTOCOL_VERSION,
+          type: "ping",
+          ...(isFiniteNumber(value.ts) ? { ts: value.ts } : {}),
+          ...(isFiniteNumber(value.lastRev) ? { lastRev: value.lastRev } : {}),
+        };
+      }
+      case "syncRequest":
+        return { v: LAN_PROTOCOL_VERSION, type: "syncRequest" };
       default:
         return null;
     }
@@ -265,22 +302,24 @@ export function parseHostMessage(raw: string): HostMessage | null {
     const value: unknown = JSON.parse(raw);
     if (!isRecord(value) || value.v !== LAN_PROTOCOL_VERSION || !isString(value.type)) return null;
     switch (value.type) {
-      case "welcome":
-        return isString(value.roomCode) &&
-          isString(value.playerId) &&
-          isRoomSnapshot(value.snapshot)
+      case "welcome": {
+        const snapshot = parseRoomSnapshot(value.snapshot);
+        return isString(value.roomCode) && isString(value.playerId) && snapshot
           ? {
               v: LAN_PROTOCOL_VERSION,
               type: "welcome",
               roomCode: value.roomCode,
               playerId: value.playerId,
-              snapshot: value.snapshot,
+              snapshot,
             }
           : null;
-      case "snapshot":
-        return isRoomSnapshot(value.snapshot)
-          ? { v: LAN_PROTOCOL_VERSION, type: "snapshot", snapshot: value.snapshot }
+      }
+      case "snapshot": {
+        const snapshot = parseRoomSnapshot(value.snapshot);
+        return snapshot
+          ? { v: LAN_PROTOCOL_VERSION, type: "snapshot", snapshot }
           : null;
+      }
       case "error": {
         const codes: readonly string[] = [
           "WRONG_ROOM_CODE",
@@ -300,9 +339,20 @@ export function parseHostMessage(raw: string): HostMessage | null {
             }
           : null;
       }
-      case "pong":
-        return isFiniteNumber(value.ts)
-          ? { v: LAN_PROTOCOL_VERSION, type: "pong", ts: value.ts }
+      case "pong": {
+        if (value.ts !== undefined && !isFiniteNumber(value.ts)) return null;
+        if (!isFiniteNumber(value.rev) && !isFiniteNumber(value.ts)) return null;
+        const rev = isFiniteNumber(value.rev) ? value.rev : -1;
+        return {
+          v: LAN_PROTOCOL_VERSION,
+          type: "pong",
+          rev,
+          ...(isFiniteNumber(value.ts) ? { ts: value.ts } : {}),
+        };
+      }
+      case "roomClosed":
+        return value.reason === "party-deleted"
+          ? { v: LAN_PROTOCOL_VERSION, type: "roomClosed", reason: "party-deleted" }
           : null;
       default:
         return null;
@@ -330,6 +380,7 @@ export function extractRoomSnapshot(state: GameState, revision: number): RoomSna
     curseAcks: copy.curseAcks,
     timerRunning: copy.timerRunning,
     timerLeft: copy.timerLeft,
+    rev: revision,
     revision,
   };
 }
