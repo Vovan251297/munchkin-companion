@@ -155,4 +155,37 @@ describe("ModalHost v0.4", () => {
     expect(store.getState().characters.some((c) => c.name === "Геральт")).toBe(true);
     expect(store.getState().modal.kind).toBe("none");
   });
+
+  it("finish-party: при triggeredByWinLevel показывает подсказку, даёт выбрать несколько победителей и открывает party-finished", () => {
+    setupParty(false);
+    const [c1, c2] = store.getState().characters;
+    store.dispatch(
+      action.openModal({
+        kind: "finish-party",
+        suggestedWinnerIds: [c1.id],
+        triggeredByWinLevel: true,
+      }),
+    );
+    render(<ModalHost />);
+
+    expect(screen.getByRole("heading", { name: "Победный уровень достигнут" })).toBeInTheDocument();
+
+    // Снятие единственного победителя показывает валидацию
+    fireEvent.click(screen.getByLabelText(`Победитель: ${c1.name}`));
+    fireEvent.click(screen.getByRole("button", { name: "Зафиксировать победу" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Выберите хотя бы одного победителя");
+
+    // Совместная победа двух игроков
+    fireEvent.click(screen.getByLabelText(`Победитель: ${c1.name}`));
+    fireEvent.click(screen.getByLabelText(`Победитель: ${c2.name}`));
+    fireEvent.click(screen.getByRole("button", { name: "Зафиксировать победу" }));
+
+    expect(store.getState().modal.kind).toBe("party-finished");
+    expect(screen.getByRole("heading", { name: "Партия завершена" })).toBeInTheDocument();
+    expect(screen.getByText(`${c1.name}, ${c2.name}`)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "История партий" }));
+    expect(store.getState().screen).toBe("stats");
+    expect(store.getState().modal.kind).toBe("none");
+  });
 });

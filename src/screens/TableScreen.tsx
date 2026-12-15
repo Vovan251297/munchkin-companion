@@ -184,16 +184,6 @@ export function TableScreen() {
                 <span>{charDetail(myChar)}</span>
               </div>
 
-              {isThief(myChar) && (
-                <button
-                  type="button"
-                  className="tavern-table-chip-btn"
-                  onClick={() => dispatch(action.openModal({ kind: "theft", charId: myChar.id }))}
-                >
-                  <span>Воровство</span>
-                </button>
-              )}
-
               {isAdmin ? (
                 <div className="tavern-table-admin-controls">
                   <div className="tavern-table-steppers">
@@ -265,6 +255,16 @@ export function TableScreen() {
                     </button>
                   </div>
 
+                  {isThief(myChar) && (
+                    <button
+                      type="button"
+                      className="tavern-table-chip-btn tavern-table-chip-btn--full"
+                      onClick={() => dispatch(action.openModal({ kind: "theft", charId: myChar.id }))}
+                    >
+                      <span>Воровство</span>
+                    </button>
+                  )}
+
                   {!state.battle && (
                     <TavernButton
                       variant="primary"
@@ -279,6 +279,15 @@ export function TableScreen() {
                 </div>
               ) : (
                 <div className="tavern-table-player-actions">
+                  {isThief(myChar) && (
+                    <button
+                      type="button"
+                      className="tavern-table-chip-btn tavern-table-chip-btn--full"
+                      onClick={() => dispatch(action.openModal({ kind: "theft", charId: myChar.id }))}
+                    >
+                      <span>Воровство</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="tavern-table-chip-btn tavern-table-chip-btn--full"

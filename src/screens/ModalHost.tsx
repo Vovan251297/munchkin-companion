@@ -6,12 +6,16 @@ import type { CurseAck, ModalState, PartyRoomSummary } from "../model/types";
 import { charDetail } from "./shared";
 import {
   CloseIcon,
+  CrownIcon,
   CurseIcon,
   HelperIcon,
   HeroIcon,
+  LevelIcon,
   MonsterIcon,
   ParchmentCard,
   PowerIcon,
+  ScrollIcon,
+  SwordsIcon,
   TavernButton,
   TavernInput,
   TavernStepper,
@@ -200,7 +204,7 @@ function ResultModal({ onClose }: { onClose: () => void }) {
   const dispatch = useDispatch();
 
   return (
-    <TavernModal title="Завершить бой" onClose={onClose}>
+    <TavernModal title="Завершить бой" icon={<SwordsIcon size={18} />} onClose={onClose}>
       <p className="tavern-table-note">
         Выберите исход вручную. Уровни и бонусы не изменятся автоматически.
       </p>
@@ -343,15 +347,26 @@ function TheftModal({ charId, onClose }: { charId: string; onClose: () => void }
   };
 
   return (
-    <TavernModal title="Воровство" onClose={onClose}>
-      <p className="tavern-table-note">
-        {c ? `${c.name}: ` : ""}выберите исход попытки кражи.
+    <TavernModal title="Воровство" icon={<SwordsIcon size={18} />} onClose={onClose}>
+      <p className="tavern-table-note tavern-theft-lead">
+        {c ? (
+          <>
+            <strong>{c.name}</strong>: выберите исход попытки кражи.
+          </>
+        ) : (
+          "Выберите исход попытки кражи."
+        )}
       </p>
       <div className="tavern-modal-outcomes">
         <TavernButton variant="primary" size="action" onClick={() => record(true)}>
           Удачно
         </TavernButton>
-        <TavernButton variant="parchment" size="action" onClick={() => record(false)}>
+        <TavernButton
+          variant="parchment"
+          size="action"
+          className="tavern-btn--danger-subtle"
+          onClick={() => record(false)}
+        >
           Провал
         </TavernButton>
       </div>
@@ -543,19 +558,27 @@ function FinishPartyModal({
   };
 
   return (
-    <TavernModal title={triggeredByWinLevel ? "Победный уровень достигнут" : "Завершить партию"} onClose={onClose}>
-      <p className="tavern-table-note">
+    <TavernModal
+      title={triggeredByWinLevel ? "Победный уровень достигнут" : "Завершить партию"}
+      icon={<CrownIcon size={18} />}
+      onClose={onClose}
+    >
+      <p className={triggeredByWinLevel ? "tavern-finish-party-banner" : "tavern-table-note"}>
         {triggeredByWinLevel
-          ? "Кто победил в этой партии? Можно выбрать несколько победителей."
+          ? "Кто победил в этой партии? Можно выбрать одного или нескольких победителей."
           : "Выберите победителя или нескольких победителей, затем завершите партию."}
       </p>
-      <div className="tavern-modal-list" role="group" aria-label="Победители партии">
+      <div className="tavern-modal-list tavern-finish-party-list" role="group" aria-label="Победители партии">
         {state.characters.map((c) => {
           const checked = selected.includes(c.id);
           return (
-            <label key={c.id} className="tavern-modal-candidate" style={{ cursor: "pointer" }}>
+            <label
+              key={c.id}
+              className={`tavern-modal-candidate tavern-winner-option${checked ? " tavern-winner-option--selected" : ""}`}
+            >
               <input
                 type="checkbox"
+                className="tavern-winner-checkbox"
                 checked={checked}
                 onChange={() => toggle(c.id)}
                 aria-label={`Победитель: ${c.name}`}
@@ -565,16 +588,27 @@ function FinishPartyModal({
                   <HeroIcon size={16} />
                   <span className="tavern-battle-entry-name">{c.name}</span>
                 </div>
-                <span className="tavern-battle-entry-sub">Ур. {c.level} · {charDetail(c)}</span>
+                <span className="tavern-battle-entry-sub">{charDetail(c)}</span>
               </div>
+              <span
+                className="tavern-power-pill tavern-power-pill--xs tavern-power-pill--level"
+                aria-label={`Уровень ${c.level}`}
+              >
+                <LevelIcon size={13} />
+                <strong>{c.level}</strong>
+              </span>
             </label>
           );
         })}
       </div>
-      {error && <p className="tavern-table-note" role="alert">{error}</p>}
+      {error && (
+        <p className="tavern-field-error" role="alert">
+          {error}
+        </p>
+      )}
       <div className="tavern-modal-actions">
         <TavernButton variant="primary" size="action" onClick={confirm}>
-          Завершить партию
+          {triggeredByWinLevel ? "Зафиксировать победу" : "Завершить партию"}
         </TavernButton>
         <button type="button" className="tavern-modal-cancel" onClick={onClose}>
           {triggeredByWinLevel ? "Продолжить партию" : "Отмена"}
@@ -595,17 +629,37 @@ function PartyFinishedModal({
 }) {
   const dispatch = useDispatch();
   return (
-    <TavernModal title="Партия завершена" onClose={onClose}>
-      <p className="tavern-table-note">
-        Победитель: <strong>{winnerNames.length > 0 ? winnerNames.join(", ") : "—"}</strong>
-      </p>
-      <p className="tavern-table-note">
-        Комната {roomSummary.roomCode || "—"} · участников: {roomSummary.participants} · боёв: {roomSummary.battles}
-      </p>
+    <TavernModal title="Партия завершена" icon={<CrownIcon size={18} />} onClose={onClose}>
+      <div className="tavern-victory-box">
+        <span className="tavern-victory-crown" aria-hidden="true">
+          <CrownIcon size={24} />
+        </span>
+        <span className="tavern-victory-label">
+          {winnerNames.length > 1 ? "Победители" : "Победитель"}
+        </span>
+        <strong className="tavern-victory-names">
+          {winnerNames.length > 0 ? winnerNames.join(", ") : "—"}
+        </strong>
+      </div>
+      <div className="tavern-victory-summary">
+        <div className="tavern-victory-stat">
+          <span>Комната</span>
+          <strong>{roomSummary.roomCode || "—"}</strong>
+        </div>
+        <div className="tavern-victory-stat">
+          <span>Участников</span>
+          <strong>{roomSummary.participants}</strong>
+        </div>
+        <div className="tavern-victory-stat">
+          <span>Боёв</span>
+          <strong>{roomSummary.battles}</strong>
+        </div>
+      </div>
       <div className="tavern-modal-actions">
         <TavernButton
           variant="primary"
           size="action"
+          icon={<ScrollIcon size={18} />}
           onClick={() => {
             dispatch(action.closeModal());
             dispatch(action.go("stats"));

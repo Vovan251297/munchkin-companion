@@ -333,6 +333,7 @@ export function CharacterScreen() {
           <TavernButton
             variant="parchment"
             size="action"
+            fullWidth
             onClick={() => dispatch(action.openModal({ kind: "theft", charId: c.id }))}
           >
             Воровство

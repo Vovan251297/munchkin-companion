@@ -6,6 +6,7 @@ import { useTheme } from "../theme";
 import {
   BookIcon,
   CloseIcon,
+  CrownIcon,
   GearIcon,
   ParchmentCard,
   ScrollIcon,
@@ -272,6 +273,7 @@ export function SettingsScreen() {
                       variant="primary"
                       size="action"
                       fullWidth
+                      icon={<CrownIcon size={18} />}
                       onClick={() => dispatch(action.openFinishPartyModal())}
                     >
                       Завершить партию
@@ -300,9 +302,10 @@ export function SettingsScreen() {
 
                 <div className="tavern-settings-party-item">
                   <TavernButton
-                    variant="primary"
+                    variant="parchment"
                     size="action"
                     fullWidth
+                    className="tavern-btn--danger-subtle"
                     icon={<TrashIcon size={18} />}
                     onClick={() => setPartyConfirm("delete")}
                   >

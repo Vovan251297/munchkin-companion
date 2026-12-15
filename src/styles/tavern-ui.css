@@ -2411,6 +2411,127 @@
   min-width: 0;
 }
 
+.tavern-modal-outcomes .tavern-btn,
+.tavern-modal-actions .tavern-btn {
+  width: 100%;
+  min-height: var(--tavern-tap-min, 44px);
+}
+
+.tavern-btn--danger-subtle {
+  color: #7E1F1D;
+}
+
+.tavern-finish-party-banner {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--tavern-gold, #DEAD6E);
+  border-left: 3px solid var(--tavern-burgundy, #5E201E);
+  background-color: var(--tavern-parchment-light, #EFE0C7);
+  color: var(--tavern-wood, #341D19);
+  font-family: var(--tavern-font-sans);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.tavern-finish-party-list {
+  max-height: 42vh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.tavern-winner-option {
+  cursor: pointer;
+}
+
+.tavern-winner-option--selected {
+  border-color: var(--tavern-burgundy, #5E201E);
+  box-shadow: inset 3px 0 0 var(--tavern-burgundy, #5E201E);
+}
+
+.tavern-winner-checkbox {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--tavern-burgundy, #5E201E);
+  cursor: pointer;
+}
+
+.tavern-victory-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--tavern-gold, #DEAD6E);
+  background-color: var(--tavern-parchment-light, #EFE0C7);
+  text-align: center;
+}
+
+.tavern-victory-crown {
+  display: inline-flex;
+  color: var(--tavern-burgundy, #5E201E);
+}
+
+.tavern-victory-label {
+  font-family: var(--tavern-font-sans);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--tavern-bronze, #594929);
+}
+
+.tavern-victory-names {
+  font-family: var(--tavern-font-serif);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--tavern-wood, #341D19);
+  overflow-wrap: anywhere;
+}
+
+.tavern-victory-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--tavern-space-2, 8px);
+  min-width: 0;
+}
+
+.tavern-victory-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border-radius: 8px;
+  border: 1px solid var(--tavern-parchment-edge, #C9A678);
+  background-color: var(--tavern-parchment-light, #EFE0C7);
+  text-align: center;
+  min-width: 0;
+}
+
+.tavern-victory-stat span {
+  font-family: var(--tavern-font-sans);
+  font-size: 0.6875rem;
+  color: var(--tavern-bronze, #594929);
+}
+
+.tavern-victory-stat strong {
+  font-family: var(--tavern-font-serif);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--tavern-wood, #341D19);
+  font-variant-numeric: tabular-nums;
+}
+
+.tavern-theft-lead {
+  color: var(--tavern-wood, #341D19);
+}
+
 .tavern-modal-field-row {
   display: flex;
   align-items: center;
@@ -3923,6 +4044,29 @@
 :root[data-theme="dungeon"] .tavern-lan-banner-icon,
 :root[data-theme="arcane"] .tavern-lan-banner-icon {
   color: #F29B9B;
+}
+
+:root[data-theme="dungeon"] .tavern-btn--danger-subtle,
+:root[data-theme="arcane"] .tavern-btn--danger-subtle {
+  color: #F29B9B;
+}
+
+:root[data-theme="dungeon"] .tavern-finish-party-banner,
+:root[data-theme="arcane"] .tavern-finish-party-banner,
+:root[data-theme="dungeon"] .tavern-winner-option--selected,
+:root[data-theme="arcane"] .tavern-winner-option--selected {
+  border-color: var(--tavern-gold-bright);
+  box-shadow: inset 3px 0 0 var(--tavern-gold-bright);
+}
+
+:root[data-theme="dungeon"] .tavern-winner-checkbox,
+:root[data-theme="arcane"] .tavern-winner-checkbox {
+  accent-color: var(--tavern-gold-bright);
+}
+
+:root[data-theme="dungeon"] .tavern-victory-crown,
+:root[data-theme="arcane"] .tavern-victory-crown {
+  color: var(--tavern-gold-bright);
 }
 
 /* ── RulesScreen 5 Sections & Epic Callout (v0.4) ─────────────────────── */
