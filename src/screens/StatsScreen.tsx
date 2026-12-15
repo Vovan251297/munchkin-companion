@@ -100,12 +100,17 @@ export function StatsScreen() {
     state.characters.find((ch) => ch.profileId === state.localPlayerId) ??
     findChar(state, state.activeCharacterId) ??
     null;
-  const profileId = myChar?.profileId ?? state.localPlayerId ?? state.selectedProfileId;
+  const localPlayerId = (state.localPlayerId ?? "").trim();
+  const fallbackProfileId = (state.selectedProfileId ?? "").trim();
+  // После удаления партии персонажей нет, но локальная личность и история
+  // остаются: «За всё время» ищем архив по localPlayerId, а не по пустому слоту.
+  const profileId = myChar?.profileId || localPlayerId || fallbackProfileId;
   const profile = findProfile(state, profileId);
 
   const allTime = state.statsTab === "all";
   const history = state.history ?? {};
   const archived = history[profileId] ?? [];
+  const archivedWins = archived.filter((entry) => entry.winner === true).length;
   const currentKey = myChar ? makeSessionKey(state.roomCode, myChar.id) : "";
   const currentArchived = currentKey
     ? archived.some((entry) => entry.sessionKey === currentKey)
@@ -117,8 +122,9 @@ export function StatsScreen() {
     myChar ? { character: myChar, roomCode: state.roomCode } : undefined,
   );
   const totalParties =
-    (profile?.plays ?? archived.length) +
+    Math.max(profile?.plays ?? 0, archived.length) +
     (state.partyStarted && myChar && !currentArchived ? 1 : 0);
+  const totalPartyWins = Math.max(profile?.wins ?? 0, archivedWins);
 
   const playerTitle = myChar?.name ?? (state.lastUsedName || profile?.name || "Игрок");
 
@@ -136,7 +142,7 @@ export function StatsScreen() {
         ["Получено проклятий", summary.cursesGot],
         ["Брошено проклятий", summary.cursesThrown],
         ["Всего партий", totalParties],
-        ["Побед в партиях", profile?.wins ?? 0],
+        ["Побед в партиях", totalPartyWins],
       ]
     : myChar
       ? [

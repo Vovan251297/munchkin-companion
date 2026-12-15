@@ -35,6 +35,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Локальный WebSocket-сервер хоста для LAN-партий. Реализует RFC 6455 на чистой
@@ -252,7 +253,28 @@ public class LanServerPlugin extends Plugin {
             }
         }
         if (thread != null) thread.interrupt();
-        for (ClientConn conn : new ArrayList<>(clients.values())) conn.close();
+        List<ClientConn> remaining = new ArrayList<>(clients.values());
+        // Даём writer-потокам реально записать и сбросить в сокеты уже
+        // поставленные кадры (например, roomClosed), прежде чем закрывать
+        // соединения. Ограничено коротким таймаутом, чтобы не зависнуть.
+        long deadline = System.currentTimeMillis() + 500L;
+        while (System.currentTimeMillis() < deadline) {
+            boolean drained = true;
+            for (ClientConn conn : remaining) {
+                if (!conn.closed.get() && conn.pending.get() > 0) {
+                    drained = false;
+                    break;
+                }
+            }
+            if (drained) break;
+            try {
+                Thread.sleep(10L);
+            } catch (InterruptedException error) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        for (ClientConn conn : remaining) conn.close();
         clients.clear();
     }
 
@@ -413,14 +435,23 @@ public class LanServerPlugin extends Plugin {
      */
     private boolean enqueueFrame(ClientConn conn, int opcode, byte[] payload, boolean closeAfter) {
         if (conn.closed.get()) return false;
-        return conn.outgoing.offer(new OutboundFrame(opcode, payload, closeAfter));
+        conn.pending.incrementAndGet();
+        if (!conn.outgoing.offer(new OutboundFrame(opcode, payload, closeAfter))) {
+            conn.pending.decrementAndGet();
+            return false;
+        }
+        return true;
     }
 
     private void writerLoop(ClientConn conn) {
         try {
             while (!conn.closed.get()) {
                 OutboundFrame frame = conn.outgoing.take();
-                writeFrame(conn, frame.opcode, frame.payload);
+                try {
+                    writeFrame(conn, frame.opcode, frame.payload);
+                } finally {
+                    conn.pending.decrementAndGet();
+                }
                 if (frame.closeAfter) break;
             }
         } catch (InterruptedException error) {
@@ -551,6 +582,7 @@ public class LanServerPlugin extends Plugin {
         final OutputStream out;
         final LinkedBlockingQueue<OutboundFrame> outgoing =
             new LinkedBlockingQueue<>(MAX_OUTBOUND_QUEUE);
+        final AtomicInteger pending = new AtomicInteger(0);
         final AtomicBoolean closed = new AtomicBoolean(false);
         volatile Thread reader;
         volatile Thread writer;
@@ -572,7 +604,9 @@ public class LanServerPlugin extends Plugin {
         void close() {
             if (!closed.compareAndSet(false, true)) return;
             clients.remove(peerId);
-            outgoing.clear();
+            while (outgoing.poll() != null) {
+                pending.decrementAndGet();
+            }
             Thread writerThread = writer;
             if (writerThread != null && writerThread != Thread.currentThread()) {
                 writerThread.interrupt();

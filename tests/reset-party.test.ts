@@ -10,9 +10,12 @@ import {
   applyRoomSnapshot,
   createClientSession,
   createHostSession,
+  createLanBridge,
+  type BridgeStore,
   type ClientSession,
   type HostCommand,
   type HostSession,
+  type LanBridge,
   type LanErrorCode,
   type LanStatus,
   type MemoryClientTransport,
@@ -121,6 +124,10 @@ function makeHost(): LanHarness {
     deps,
   });
   return { hub, host, deps, roomCode: state.roomCode, dispatch, getState: () => state };
+}
+
+function charOf(state: GameState, profileId: string) {
+  return state.characters.find((c) => c.profileId === profileId)!;
 }
 
 interface ClientHarness {
@@ -273,6 +280,152 @@ describe("LAN: синхронизация resetParty", () => {
     expect(client.session.getStatus()).toBe("connected");
     expect(h.host.getConnectedPeerIds()).toEqual(["player-a"]);
   });
+
+  it("через lanBridge сбрасывает хоста и двух клиентов в бою, оставляя LAN подключённой", () => {
+    const deps = makeDeps();
+    const hub = new MemoryLanHub();
+    const createStore = (initial: GameState, initialDispatch?: HostCommand): {
+      store: BridgeStore;
+      getState(): GameState;
+    } => {
+      let state = initialDispatch
+        ? typeof initialDispatch === "function"
+          ? initialDispatch(initial)
+          : reduce(initial, initialDispatch, deps)
+        : initial;
+      const listeners = new Set<() => void>();
+      const commit = (next: GameState): void => {
+        if (next === state) return;
+        state = next;
+        listeners.forEach((l) => l());
+      };
+      return {
+        store: {
+          getState: () => state,
+          dispatch: (act) => commit(reduce(state, act, deps)),
+          applyUpdater: (updater) => commit(updater(state)),
+          subscribe: (listener) => {
+            listeners.add(listener);
+            return () => {
+              listeners.delete(listener);
+            };
+          },
+        },
+        getState: () => state,
+      };
+    };
+
+    const makeClientSide = (playerId: string, name: string) => {
+      const base = createInitialState(1_000);
+      return createStore({
+        ...base,
+        screen: "lobby",
+        role: "player",
+        localPlayerId: playerId,
+        selectedProfileId: playerId,
+        lastUsedName: name,
+        partyStarted: false,
+        characters: [],
+        events: [],
+        curseAcks: [],
+        battle: null,
+        diceValue: null,
+        modal: { kind: "none" },
+        activeCharacterId: "",
+      });
+    };
+    const host = createStore(createInitialState(1_000), action.createRoom("Хост"));
+    const clientA = makeClientSide("player-a", "Игрок A");
+    const clientB = makeClientSide("player-b", "Игрок B");
+
+    const hostBridge: LanBridge = createLanBridge({
+      store: host.store,
+      hostTransportFactory: () => hub.hostTransport,
+    });
+    const bridgeA = createLanBridge({
+      store: clientA.store,
+      clientTransportFactory: () => hub.createClientTransport("player-a"),
+    });
+    const bridgeB = createLanBridge({
+      store: clientB.store,
+      clientTransportFactory: () => hub.createClientTransport("player-b"),
+    });
+    hostBridge.startHosting("memory://host");
+    bridgeA.connectToHost({
+      endpoint: "memory://a",
+      roomCode: host.getState().roomCode,
+      playerName: "Игрок A",
+    });
+    bridgeB.connectToHost({
+      endpoint: "memory://b",
+      roomCode: host.getState().roomCode,
+      playerName: "Игрок B",
+    });
+    host.store.dispatch(action.startParty());
+
+    const charA = host.getState().characters.find((c) => c.profileId === "player-a")!;
+    const charB = host.getState().characters.find((c) => c.profileId === "player-b")!;
+    host.store.dispatch(action.setLevel(charA.id, 7));
+    host.store.dispatch(action.setBonus(charB.id, 4));
+    host.store.dispatch(action.setRace(charA.id, "Эльф"));
+    host.store.dispatch(action.setClass(charB.id, "Вор"));
+    host.store.dispatch(action.startBattle(charA.id, 16));
+
+    expect(clientA.getState().screen).toBe("battle");
+    expect(clientB.getState().screen).toBe("battle");
+    expect(clientA.getState().battle).not.toBeNull();
+    expect(clientB.getState().battle).not.toBeNull();
+
+    // Путь SettingsScreen: dispatch через LAN-мост хоста.
+    hostBridge.dispatch(action.resetParty());
+
+    for (const side of [host, clientA, clientB]) {
+      const state = side.getState();
+      expect(state.characters).toHaveLength(3);
+      for (const c of state.characters) {
+        expect(c.level).toBe(1);
+        expect(c.bonus).toBe(0);
+        expect(c.race).toBe("Человек");
+        expect(c.cls).toBe("Без класса");
+        expect(c.race2).toBeNull();
+        expect(c.cls2).toBeNull();
+        expect(c.halfBlood).toBe(false);
+        expect(c.superMunchkin).toBe(false);
+        expect(c.cursed).toBe(false);
+      }
+      expect(state.battle).toBeNull();
+      expect(state.diceRoll).toBeNull();
+      expect(state.events).toHaveLength(1);
+      expect(state.events[0].label).toBe("Партия сброшена — начата новая игра");
+    }
+    for (const side of [clientA, clientB]) {
+      expect(side.getState().screen).toBe("player");
+      expect(side.getState().role).toBe("player");
+      const own = side.getState().characters.find(
+        (c) => c.profileId === side.getState().localPlayerId,
+      )!;
+      expect(side.getState().selectedProfileId).toBe(side.getState().localPlayerId);
+      expect(side.getState().activeCharacterId).toBe(own.id);
+    }
+    expect(hostBridge.getSnapshot()).toMatchObject({ mode: "host", status: "connected" });
+    expect(bridgeA.getSnapshot()).toMatchObject({ mode: "client", status: "connected" });
+    expect(bridgeB.getSnapshot()).toMatchObject({ mode: "client", status: "connected" });
+    expect(hub.getPeerIds()).toHaveLength(2);
+
+    // После сброса правки (разрешённые интенты через UI-мост клиентов)
+    // продолжают синхронизироваться без реконнекта.
+    bridgeA.dispatch(action.setRace(charA.id, "Дварф"));
+    bridgeB.dispatch(action.setRace(charB.id, "Орк"));
+    expect(charOf(host.getState(), "player-a").race).toBe("Дварф");
+    expect(charOf(host.getState(), "player-b").race).toBe("Орк");
+    expect(charOf(clientA.getState(), "player-b").race).toBe("Орк");
+    expect(charOf(clientB.getState(), "player-a").race).toBe("Дварф");
+    expect(hub.getPeerIds()).toHaveLength(2);
+
+    bridgeA.stop();
+    bridgeB.stop();
+    hostBridge.stop();
+  });
 });
 
 describe("action.deleteParty", () => {
@@ -286,7 +439,7 @@ describe("action.deleteParty", () => {
       expect(next.partyStarted).toBe(false);
       expect(next.characters).toEqual([]);
       expect(next.activeCharacterId).toBe("");
-      expect(next.localPlayerId).toBe("");
+      expect(next.localPlayerId).toBe(state.localPlayerId);
       expect(next.battle).toBeNull();
       expect(next.curseAcks).toEqual([]);
       expect(next.events).toEqual([]);
@@ -297,12 +450,13 @@ describe("action.deleteParty", () => {
       expect(next.screen).toBe("home");
       expect(next.toast).toBe("Партия удалена");
 
-      // История и личные настройки переживают удаление партии без новой записи.
+      // История, профили и личность устройства переживают удаление партии без новой записи.
       expect(next.history).toEqual(state.history);
       expect(next.lastUsedName).toBe(state.lastUsedName);
-      expect(next.selectedProfileId).toBe(state.selectedProfileId);
+      expect(next.selectedProfileId).toBe("");
       expect(next.settings).toEqual(state.settings);
       expect(next.profiles).toEqual(state.profiles);
+      expect(next.toast).toBe("Партия удалена");
     }
   });
 });

@@ -52,7 +52,7 @@ export function SettingsScreen() {
 
   const handleConfirmDeleteParty = async () => {
     setPartyConfirm(null);
-    if (isAdmin && lan.mode === "host") {
+    if (lan.mode === "host") {
       await lan.closeRoom("party-deleted");
     } else {
       lan.disconnectLan();

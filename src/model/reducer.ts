@@ -485,7 +485,9 @@ export function reduce(
       s.partyStarted = false;
       s.characters = [];
       s.activeCharacterId = "";
-      s.localPlayerId = "";
+      // Идентичность устройства и накопленная статистика сохраняются:
+      // удаляется только текущая партия, а не профиль/история «За всё время».
+      s.selectedProfileId = "";
       s.battle = null;
       s.curseAcks = [];
       s.events = [];

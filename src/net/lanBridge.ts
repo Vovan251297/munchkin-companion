@@ -271,8 +271,9 @@ export function createLanBridge(options: LanBridgeOptions): LanBridge {
     const { endpoint, roomCode, playerName } = input;
     update({ mode: "client", status: "connecting", endpoint, connectedPeers: 0, lastError: null });
 
-    // После «Удалить партию» localPlayerId пуст. Если отправить пустой id,
-    // хост создаст персонажа с profileId "" и не пустит его к правкам.
+    // localPlayerId переживает «Удалить партию», но на случай старого
+    // сохранения с пустым id генерируем новый, иначе хост создаст персонажа
+    // с profileId "" и не пустит его к правкам.
     const playerId = store.getState().localPlayerId.trim() || generatePlayerId();
     store.applyUpdater((prev) => ({
       ...prev,

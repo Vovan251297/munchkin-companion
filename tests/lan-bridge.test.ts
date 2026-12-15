@@ -518,12 +518,66 @@ describe("LAN: регрессии удаления партии (Task 061)", () 
     };
   }
 
-  it("удаление партии хостом очищает партию у всех клиентов, выводит на home и не даёт реконнектиться", async () => {
+  it("удаление партии хостом очищает партию у всех клиентов, выводит на home, не даёт реконнектиться и сохраняет статистику", async () => {
     const net = makePartyNetwork(30);
     expect(net.storeA.getState().screen).toBe("player");
     expect(net.storeB.getState().screen).toBe("player");
     expect(net.hub.getPeerIds()).toHaveLength(2);
 
+    const seedHistory = (store: TestStore, profileId: string) => {
+      const base = store.getState();
+      store.applyUpdater((prev) => ({
+        ...prev,
+        profiles: [
+          ...prev.profiles.filter((p) => p.id !== profileId),
+          { id: profileId, name: `Профиль ${profileId}`, plays: 2, wins: 1 },
+        ],
+        history: {
+          ...prev.history,
+          [profileId]: [
+            {
+              sessionKey: `OLD:${profileId}`,
+              profileId,
+              sessionCharacterId: `char-${profileId}`,
+              roomCode: "OLD",
+              name: `Профиль ${profileId}`,
+              archivedAt: 500,
+              maxPower: 12,
+              fights: 4,
+              wins: 2,
+              losses: 1,
+              escapes: 1,
+              otherOutcomes: 0,
+              assists: 1,
+              stolenGood: 1,
+              stolenBad: 0,
+              cursesGot: 0,
+              cursesThrown: 1,
+              bestMargin: 3,
+              raceChoices: { Эльф: 2 },
+              classChoices: { Вор: 2 },
+              comboChoices: {},
+              events: [],
+              winner: true,
+              winnerNames: ["Профиль"],
+            },
+          ],
+        },
+      }));
+      return base.localPlayerId;
+    };
+    const localIdA = seedHistory(net.storeA, "player-a");
+    const localIdB = seedHistory(net.storeB, "player-b");
+    const profilesBeforeA = net.storeA.getState().profiles;
+    const profilesBeforeB = net.storeB.getState().profiles;
+    const historyBeforeA = net.storeA.getState().history;
+    const historyBeforeB = net.storeB.getState().history;
+    const hostLocalIdBefore = net.hostStore.getState().localPlayerId;
+    const hostProfilesBefore = net.hostStore.getState().profiles;
+    const hostHistoryBefore = net.hostStore.getState().history;
+
+    // Путь SettingsScreen: closeRoom(party-deleted), затем локальный delete-party.
+    await net.hostBridge.closeRoom("party-deleted");
     net.hostBridge.dispatch(action.deleteParty());
 
     await vi.waitFor(() => {
@@ -531,6 +585,9 @@ describe("LAN: регрессии удаления партии (Task 061)", () 
       expect(net.hostStore.getState().characters).toHaveLength(0);
     });
     expect(net.hostBridge.getSnapshot()).toMatchObject({ mode: "offline", status: "idle" });
+    expect(net.hostStore.getState().localPlayerId).toBe(hostLocalIdBefore);
+    expect(net.hostStore.getState().profiles).toEqual(hostProfilesBefore);
+    expect(net.hostStore.getState().history).toEqual(hostHistoryBefore);
 
     for (const store of [net.storeA, net.storeB]) {
       expect(store.getState().roomCode).toBe("");
@@ -538,6 +595,14 @@ describe("LAN: регрессии удаления партии (Task 061)", () 
       expect(store.getState().screen).toBe("home");
       expect(store.getState().toast).toBe("Хост удалил партию");
     }
+    expect(net.storeA.getState().localPlayerId).toBe(localIdA);
+    expect(net.storeB.getState().localPlayerId).toBe(localIdB);
+    expect(net.storeA.getState().profiles).toEqual(profilesBeforeA);
+    expect(net.storeB.getState().profiles).toEqual(profilesBeforeB);
+    expect(net.storeA.getState().history).toEqual(historyBeforeA);
+    expect(net.storeB.getState().history).toEqual(historyBeforeB);
+    expect(net.storeA.getState().history["player-a"]).toHaveLength(1);
+    expect(net.storeB.getState().history["player-b"]).toHaveLength(1);
     expect(net.bridgeA.getSnapshot()).toMatchObject({ mode: "offline", status: "idle" });
     expect(net.bridgeB.getSnapshot()).toMatchObject({ mode: "offline", status: "idle" });
     expect(net.hub.getPeerIds()).toHaveLength(0);
