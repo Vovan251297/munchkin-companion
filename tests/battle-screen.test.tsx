@@ -1,15 +1,17 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { BattleScreen } from "../src/screens/BattleScreen";
 import { App } from "../src/App";
 import { action } from "../src/model/reducer";
 import { store } from "../src/store/store";
+import * as net from "../src/net";
 
-function setupBattle(role: "admin" | "player" = "admin", start = true) {
+function setupBattle(role: "admin" | "player" = "admin", start = true, extra: string[] = []) {
   localStorage.clear();
   store.dispatch(action.createRoom("Гимли"));
   store.dispatch(action.addParticipant("Лютик"));
+  for (const name of extra) store.dispatch(action.addParticipant(name));
   store.dispatch(action.startParty());
   if (start) {
     const hero = store.getState().characters[0];
@@ -23,6 +25,7 @@ function setupBattle(role: "admin" | "player" = "admin", start = true) {
 beforeEach(() => setupBattle("admin", true));
 
 afterEach(() => {
+  vi.restoreAllMocks();
   cleanup();
   localStorage.clear();
 });
@@ -86,5 +89,123 @@ describe("BattleScreen v0.4", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Стол" }));
     expect(store.getState().screen).toBe("admin");
+  });
+});
+
+describe("BattleScreen: игроки за столом", () => {
+  it("показывает карточки всех игроков с силой, уровнем, характеристиками и маркерами", () => {
+    setupBattle("admin", true, ["Каспар", "Мелисента"]);
+    const helper = store.getState().characters[1];
+    store.dispatch(action.addHelper(helper.id));
+    render(<BattleScreen />);
+
+    const roster = screen.getByTestId("battle-table-roster");
+    expect(within(roster).getAllByRole("button")).toHaveLength(4);
+
+    const hero = store.getState().characters[0];
+    const heroCard = roster.querySelector('[data-battle-role="hero"]') as HTMLElement;
+    const helperCard = roster.querySelector('[data-battle-role="helper"]') as HTMLElement;
+
+    expect(heroCard).toHaveTextContent(hero.name);
+    expect(heroCard).toHaveTextContent("Герой");
+    expect(heroCard).toHaveTextContent("Вы");
+    expect(heroCard).toHaveTextContent(`Ур. ${hero.level}`);
+    expect(heroCard).toHaveTextContent("Бон. +0");
+    expect(helperCard).toHaveTextContent(helper.name);
+    expect(helperCard).toHaveTextContent("Помощник");
+
+    expect(within(heroCard).getByRole("img", { name: "Проклят" })).toBeInTheDocument();
+    expect(within(heroCard).getByRole("img", { name: "Хост" })).toBeInTheDocument();
+
+    for (const c of store.getState().characters) {
+      expect(within(roster).getByText(c.name)).toBeInTheDocument();
+    }
+  });
+
+  it("клик по карточке игрока открывает его CharacterScreen", () => {
+    setupBattle("admin", true, ["Каспар"]);
+    render(<BattleScreen />);
+
+    const roster = screen.getByTestId("battle-table-roster");
+    const target = store.getState().characters[2];
+    fireEvent.click(within(roster).getByText(target.name));
+
+    expect(store.getState().screen).toBe("character");
+    expect(store.getState().activeCharacterId).toBe(target.id);
+  });
+
+  it("держит ровный список при 2, 4 и 6 игроках за столом", () => {
+    const variants: Array<[number, string[]]> = [
+      [2, []],
+      [4, ["Каспар", "Мелисента"]],
+      [6, ["Каспар", "Мелисента", "Бруно", "Тилла"]],
+    ];
+    for (const [count, extra] of variants) {
+      setupBattle("admin", true, extra);
+      const view = render(<BattleScreen />);
+      expect(within(screen.getByTestId("battle-table-roster")).getAllByRole("button")).toHaveLength(
+        count,
+      );
+      view.unmount();
+    }
+  });
+});
+
+describe("BattleScreen: индикатор LAN-связи", () => {
+  function mockLan(overrides: Partial<ReturnType<typeof net.useSafeLan>>) {
+    return {
+      mode: "client" as const,
+      status: "connected" as const,
+      endpoint: "ws://192.168.1.2:8080",
+      roomCode: "ABC12",
+      clientCount: 1,
+      lastError: null,
+      startHosting: vi.fn(),
+      connectToHost: vi.fn(),
+      disconnectLan: vi.fn(),
+      requestSync: vi.fn(),
+      closeRoom: vi.fn(),
+      ...overrides,
+    };
+  }
+
+  it("при reconnecting у клиента показывает баннер и вызывает requestSync() по кнопке «Обновить»", () => {
+    const requestSync = vi.fn();
+    vi.spyOn(net, "useSafeLan").mockReturnValue(
+      mockLan({ mode: "client", status: "reconnecting", requestSync }),
+    );
+
+    setupBattle("player", true);
+    render(<BattleScreen />);
+
+    const banner = screen.getByTestId("lan-status-banner");
+    expect(banner).toHaveTextContent("Переподключение к хосту…");
+
+    fireEvent.click(within(banner).getByRole("button", { name: "Обновить" }));
+    expect(requestSync).toHaveBeenCalledTimes(1);
+  });
+
+  it("при disconnected у клиента показывает сообщение о потере связи и кнопку «Обновить»", () => {
+    const requestSync = vi.fn();
+    vi.spyOn(net, "useSafeLan").mockReturnValue(
+      mockLan({ mode: "client", status: "disconnected", endpoint: "", clientCount: 0, requestSync }),
+    );
+
+    setupBattle("player", true);
+    render(<BattleScreen />);
+
+    const banner = screen.getByTestId("lan-status-banner");
+    expect(banner).toHaveTextContent("Связь с хостом потеряна");
+    fireEvent.click(within(banner).getByRole("button", { name: "Обновить" }));
+    expect(requestSync).toHaveBeenCalledTimes(1);
+  });
+
+  it("при стабильном подключении (connected) не показывает баннер LAN-связи", () => {
+    vi.spyOn(net, "useSafeLan").mockReturnValue(mockLan({ mode: "client", status: "connected" }));
+
+    setupBattle("player", true);
+    render(<BattleScreen />);
+
+    expect(screen.queryByTestId("lan-status-banner")).toBeNull();
   });
 });

@@ -9,3 +9,4 @@ export * from "./TavernDiceBar";
 export * from "./TavernDiceOverlay";
 export * from "./TavernQrCode";
 export * from "./TavernQrScannerModal";
+export * from "./LanStatusBanner";

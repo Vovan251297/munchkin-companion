@@ -14,10 +14,12 @@ import {
   BookIcon,
   ClockIcon,
   CloseIcon,
+  CrownIcon,
   CurseIcon,
   GearIcon,
   HelperIcon,
   HeroIcon,
+  LanStatusBanner,
   MinusIcon,
   MonsterIcon,
   ParchmentCard,
@@ -34,6 +36,7 @@ import {
   TavernTopBar,
   UsersIcon,
 } from "../components/tavern";
+import { useSafeLan } from "../net";
 
 function formatDelta(h: number, m: number): string {
   const diff = h - m;
@@ -45,6 +48,7 @@ function formatDelta(h: number, m: number): string {
 export function BattleScreen() {
   const state = useGame();
   const dispatch = useDispatch();
+  const lan = useSafeLan();
   const admin = state.role === "admin";
   const tableScreen = admin ? "admin" : "player";
 
@@ -106,6 +110,13 @@ export function BattleScreen() {
             </div>
           )}
         </TavernTopBar>
+
+        <LanStatusBanner
+          active={lan.mode !== "offline"}
+          isClient={lan.mode === "client"}
+          status={lan.status}
+          onResync={() => lan.requestSync()}
+        />
 
         <div className="tavern-battle-stack">
           {!b ? (
@@ -398,20 +409,72 @@ export function BattleScreen() {
                 )}
               </ParchmentCard>
 
-              {me && (
-                <ParchmentCard className="tavern-battle-own-card">
-                  <div className="tavern-battle-own-row" data-testid="own-battle-card">
-                    <div>
-                      <strong className="tavern-battle-entry-name">{me.name}</strong>
-                      <div className="tavern-battle-entry-sub">{charDetail(me)}</div>
-                    </div>
-                    <span className="tavern-battle-entry-power">
-                      <PowerIcon size={15} />
-                      <strong>{personalBattlePower(me, b)}</strong>
-                    </span>
-                  </div>
-                </ParchmentCard>
-              )}
+              <ParchmentCard title={`Игроки за столом (${state.characters.length})`}>
+                <div className="tavern-battle-table-grid" data-testid="battle-table-roster">
+                  {state.characters.map((c, index) => {
+                    const isHero = b.heroId === c.id;
+                    const isHelper = b.helperId === c.id;
+                    const isMe = c.id === me?.id;
+                    // Как и в лобби, хост — первый участник комнаты; на его
+                    // устройстве хостом считается собственный персонаж.
+                    const isHost = index === 0 || (admin && c.profileId === state.localPlayerId);
+                    const signedBonus = c.bonus >= 0 ? `+${c.bonus}` : `${c.bonus}`;
+                    const cardClass = [
+                      "tavern-battle-table-card",
+                      isHero ? "tavern-battle-table-card--hero" : "",
+                      isHelper ? "tavern-battle-table-card--helper" : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ");
+
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        className={cardClass}
+                        data-testid={isMe ? "own-battle-card" : "battle-table-card"}
+                        data-battle-role={isHero ? "hero" : isHelper ? "helper" : "table"}
+                        onClick={() => dispatch(action.openCharacter(c.id))}
+                      >
+                        <span className="tavern-battle-table-top">
+                          <span className="tavern-battle-table-name">{c.name}</span>
+                          <span className="tavern-battle-table-marks">
+                            {isHost && <CrownIcon size={13} title="Хост" />}
+                            {c.cursed && <CurseIcon size={13} title="Проклят" />}
+                          </span>
+                        </span>
+                        <span className="tavern-battle-table-power">
+                          <PowerIcon size={16} className="tavern-battle-table-power-icon" />
+                          <strong>{personalBattlePower(c, b)}</strong>
+                          <span className="tavern-battle-table-power-sub">
+                            Ур. {c.level} · Бон. {signedBonus}
+                          </span>
+                        </span>
+                        <span className="tavern-battle-table-traits">{charDetail(c)}</span>
+                        {(isMe || isHero || isHelper) && (
+                          <span className="tavern-battle-table-badges">
+                            {isMe && (
+                              <span className="tavern-battle-table-badge tavern-battle-table-badge--self">
+                                Вы
+                              </span>
+                            )}
+                            {isHero && (
+                              <span className="tavern-battle-table-badge tavern-battle-table-badge--hero">
+                                Герой
+                              </span>
+                            )}
+                            {isHelper && (
+                              <span className="tavern-battle-table-badge tavern-battle-table-badge--helper">
+                                Помощник
+                              </span>
+                            )}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </ParchmentCard>
 
               {admin && (
                 <TavernButton

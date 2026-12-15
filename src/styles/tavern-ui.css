@@ -1806,6 +1806,8 @@
   gap: var(--tavern-gap, 12px);
   width: 100%;
   min-width: 0;
+  /* Запас под FAB кубика d6: последняя карточка не уходит под кнопку. */
+  padding-bottom: var(--tavern-space-4, 16px);
 }
 
 .tavern-battle-score-grid {
@@ -2024,6 +2026,228 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--tavern-space-2, 8px);
+}
+
+/* Игроки за столом внизу боя: карточки всех участников партии */
+.tavern-battle-table-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tavern-space-2, 8px);
+  min-width: 0;
+}
+
+@media (min-width: 360px) {
+  .tavern-battle-table-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.tavern-battle-table-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  margin: 0;
+  border: 1px solid var(--tavern-parchment-edge, #C9A678);
+  border-radius: 8px;
+  background-color: var(--tavern-parchment-light, #EFE0C7);
+  color: var(--tavern-wood, #341D19);
+  font-family: var(--tavern-font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tavern-battle-table-card:hover {
+  border-color: var(--tavern-bronze, #594929);
+}
+
+.tavern-battle-table-card:focus-visible {
+  outline: 2px solid var(--tavern-gold-bright, #F0C98D);
+  outline-offset: 2px;
+}
+
+/* Участники текущего боя визуально отличаются от остальных игроков. */
+.tavern-battle-table-card--hero {
+  border-color: var(--tavern-burgundy, #5E201E);
+  box-shadow: inset 3px 0 0 var(--tavern-burgundy, #5E201E);
+}
+
+.tavern-battle-table-card--helper {
+  border-color: var(--tavern-gold, #DEAD6E);
+  box-shadow: inset 3px 0 0 var(--tavern-gold, #DEAD6E);
+}
+
+.tavern-battle-table-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tavern-battle-table-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--tavern-font-serif);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--tavern-wood, #341D19);
+}
+
+.tavern-battle-table-marks {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--tavern-bronze, #594929);
+}
+
+.tavern-battle-table-power {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-family: var(--tavern-font-serif);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--tavern-wood, #341D19);
+}
+
+.tavern-battle-table-power-icon {
+  flex: 0 0 auto;
+  color: var(--tavern-burgundy, #5E201E);
+}
+
+.tavern-battle-table-power-sub {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--tavern-font-sans);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--tavern-bronze, #594929);
+}
+
+.tavern-battle-table-traits {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--tavern-font-sans);
+  font-size: 0.75rem;
+  line-height: 1.25;
+  color: var(--tavern-bronze, #594929);
+}
+
+.tavern-battle-table-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tavern-battle-table-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--tavern-parchment-edge, #C9A678);
+  font-family: var(--tavern-font-sans);
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.tavern-battle-table-badge--self {
+  background-color: var(--tavern-gold, #DEAD6E);
+  border-color: var(--tavern-bronze, #594929);
+  color: var(--tavern-wood-deep, #241310);
+}
+
+.tavern-battle-table-badge--hero {
+  background-color: var(--tavern-burgundy, #5E201E);
+  border-color: var(--tavern-burgundy, #5E201E);
+  color: var(--tavern-parchment, #E5CCAA);
+}
+
+.tavern-battle-table-badge--helper {
+  background-color: var(--tavern-gold, #DEAD6E);
+  border-color: var(--tavern-bronze, #594929);
+  color: var(--tavern-wood-deep, #241310);
+}
+
+/* Индикатор LAN-связи: только в активной сессии и только при проблеме */
+.tavern-lan-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--tavern-space-2, 8px);
+  width: 100%;
+  min-width: 0;
+  margin: 0 0 var(--tavern-space-3, 12px);
+  padding: 6px 8px 6px 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--tavern-parchment-edge, #C9A678);
+  border-left: 3px solid var(--tavern-bronze, #594929);
+  border-radius: 8px;
+  background-color: var(--tavern-parchment-light, #EFE0C7);
+  color: var(--tavern-wood, #341D19);
+  font-family: var(--tavern-font-sans);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.tavern-lan-banner--warn {
+  border-left-color: var(--tavern-burgundy, #5E201E);
+}
+
+.tavern-lan-banner-icon {
+  flex: 0 0 auto;
+  color: var(--tavern-burgundy, #5E201E);
+}
+
+.tavern-lan-banner-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tavern-lan-banner-btn {
+  flex: 0 0 auto;
+  min-width: var(--tavern-tap-min, 44px);
+  min-height: var(--tavern-tap-min, 44px);
+  padding: 0 12px;
+  margin: 0;
+  border: 1px solid var(--tavern-bronze, #594929);
+  border-radius: 8px;
+  background-color: var(--tavern-parchment-light, #EFE0C7);
+  color: var(--tavern-wood, #341D19);
+  font-family: var(--tavern-font-sans);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tavern-lan-banner-btn:focus-visible {
+  outline: 2px solid var(--tavern-gold-bright, #F0C98D);
+  outline-offset: 2px;
+}
+
+/* Модалка первого монстра: шаги формы кратны 4px */
+.tavern-first-monster-form {
+  gap: var(--tavern-space-3, 12px);
+}
+
+.tavern-first-monster-form .tavern-modal-field-row {
+  align-items: center;
 }
 
 .tavern-battle-timer-actions {
@@ -3632,6 +3856,34 @@
 :root[data-theme="arcane"] .tavern-qr-frame {
   background-color: #FFFFFF;
   border-color: var(--tavern-gold);
+}
+
+:root[data-theme="dungeon"] .tavern-battle-table-power-icon,
+:root[data-theme="arcane"] .tavern-battle-table-power-icon {
+  color: var(--tavern-gold-bright);
+}
+
+:root[data-theme="dungeon"] .tavern-battle-table-card--hero,
+:root[data-theme="arcane"] .tavern-battle-table-card--hero {
+  border-color: #D87A7A;
+  box-shadow: inset 3px 0 0 #D87A7A;
+}
+
+:root[data-theme="dungeon"] .tavern-battle-table-badge--hero,
+:root[data-theme="arcane"] .tavern-battle-table-badge--hero {
+  background-color: #8E2727;
+  border-color: #D87A7A;
+  color: #FFF1EE;
+}
+
+:root[data-theme="dungeon"] .tavern-lan-banner--warn,
+:root[data-theme="arcane"] .tavern-lan-banner--warn {
+  border-left-color: #D87A7A;
+}
+
+:root[data-theme="dungeon"] .tavern-lan-banner-icon,
+:root[data-theme="arcane"] .tavern-lan-banner-icon {
+  color: #F29B9B;
 }
 
 /* ── RulesScreen 5 Sections & Epic Callout (v0.4) ─────────────────────── */

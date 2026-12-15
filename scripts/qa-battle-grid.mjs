@@ -170,7 +170,7 @@ async function main() {
       }
       const [hero, helper] = store.getState().characters;
       store.dispatch(action.toggleCurse(hero.id));
-      store.dispatch(action.startBattle(hero.id));
+      store.dispatch(action.startBattle(hero.id, 8));
       store.dispatch(action.addHelper(helper.id));
       store.dispatch(action.addMonster(12));
       store.dispatch(action.battleMod("heroBonus", 3));
@@ -179,7 +179,7 @@ async function main() {
       store.dispatch(action.go("battle"));
     });
     await page.waitForSelector(".tavern-battle-stack");
-    const ackBtn = page.locator('button:has-text("Понятно, проверил карту")');
+    const ackBtn = page.locator('button:has-text("Понял, учту в бою")');
     if (await ackBtn.isVisible()) {
       await ackBtn.click();
     }

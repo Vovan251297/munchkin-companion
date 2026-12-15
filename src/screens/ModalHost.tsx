@@ -433,7 +433,7 @@ function FirstMonsterModal({ charId, onClose }: { charId: string; onClose: () =>
 
   return (
     <TavernModal title="Первый монстр" icon={<MonsterIcon size={18} />} onClose={onClose}>
-      <form className="tavern-modal-form" onSubmit={submit}>
+      <form className="tavern-modal-form tavern-first-monster-form" onSubmit={submit}>
         <p className="tavern-table-note">
           {hero ? `${hero.name} вступает в бой. ` : ""}Укажите силу первого монстра.
         </p>
